@@ -1,130 +1,130 @@
-# HalluScope – Proactive Hallucination Risk Estimation
+# HalluScope
 
-A local LLM application with uncertainty-based hallucination detection. HalluScope estimates hallucination risk **at inference time** by analyzing model-internal signals (token probabilities) during generation, triggering clarification questions when risk is high.
+## Overview
 
-## 🎯 Key Concept
+HalluScope is a model-agnostic reliability layer for Large Language Models. During inference, it computes a **Hallucination Risk Index (HRI ∈ [0, 1])** from token-level uncertainty signals — log-probability variance, confidence decay, mean log-probability, and (for local models) Semantic Energy and Representation Collapse Detection — and uses that score to classify each response as **LOW**, **MEDIUM**, or **HIGH** risk. When risk crosses the calibrated HIGH threshold, an intervention service replaces the LLM's answer with a clarification request rather than passing potentially hallucinated content to the user.
 
-Unlike retrieval-based fact-checking, HalluScope monitors the model's own uncertainty signals:
-- **Token Entropy**: How uncertain is the model about each word choice?
-- **Negative Log-Likelihood (NLL)**: How confident was the model in its outputs?
-- **Hallucination Risk Index (HRI)**: Combined score in [0,1] triggering interventions
+The system supports two evaluation backends behind a uniform `StandardizedResult` interface: an **API mode** built on the OpenAI Chat Completions API (`gpt-4o-mini`, with `logprobs=True, top_logprobs=5`) and a **local mode** that loads HuggingFace causal-LM checkpoints (default: `TinyLlama/TinyLlama-1.1B-Chat-v1.0`) and additionally captures hidden states + raw logits per generated token, enabling internal-signal metrics that the OpenAI API cannot expose. Thresholds are calibrated against HalluEval-QA — see `eval/REPORT.md` for AUROC, ROC plots, and the precision-floor operating-point selection rationale.
 
-When HRI exceeds the threshold, the system asks for clarification rather than refusing.
+## Architecture
 
-## 📊 Sprint-1 Features (Current)
+Three layers, plus a benchmark harness:
 
-- ✅ Token-level entropy from per-step logits
-- ✅ Mean NLL aggregation
-- ✅ HRI-v1: `sigmoid(0.5*entropy + 0.5*nll - 2.0)`
-- ✅ Clarification questions when HRI ≥ 0.65
-- ✅ FastAPI backend + Streamlit UI
+- **Frontend (React + Vite)** — Two pages: `ChatPage` (chat UI with mode picker, intervention banner, risk badge per bubble) and `MetricsPage` (per-message dashboard: 11-card metric grid, per-token HRI line chart with threshold lines, token risk heatmap, and — local-mode only — internal-signal trajectory charts for Semantic Energy and RCD).
+- **API (FastAPI)** — Three routers: `POST /chat` and `POST /chat/reset` (chat orchestration with per-mode singleton risk services), `GET /metrics/{message_id}` (dashboard lookup), and `GET /health` (liveness + local-model warmup status). Background thread pre-warms the local model at startup so the first chat doesn't block.
+- **Reliability Engine** — `metrics/` modules compute the per-token signals, `risk/hri_engine.py` aggregates them via the calibrated weighted-sigmoid HRI formula and classifies into LOW/MEDIUM/HIGH, and `services/intervention_service.py` decides when to suppress the LLM answer and inject a clarification.
 
-## 🚀 Quick Start
+A SQLite-backed message store (`backend/app/storage.py`) persists analysed messages so the `/metrics/{id}` page survives backend restarts.
 
-### 1. Setup Environment
+## Tech Stack
+
+- **Backend**: FastAPI 0.110+, Python 3.10+, HuggingFace Transformers 4.40+, OpenAI Python SDK 1.14+, PyTorch 2.2+, Pydantic 2
+- **Frontend**: React 18, Vite 5, recharts 2, react-router 6
+- **Storage**: SQLite (stdlib `sqlite3`) for message persistence; in-memory dicts for short-lived per-mode risk state
+- **Models**: `gpt-4o-mini` (API mode), `TinyLlama/TinyLlama-1.1B-Chat-v1.0` (local mode default; configurable via `LOCAL_MODEL` env var)
+- **Evaluation**: scikit-learn 1.x, sentence-transformers 5.x, matplotlib 3.x, HuggingFace `datasets`
+
+## Setup
+
+### Backend
 
 ```bash
-# Clone and navigate to project
-cd HalluScope
-
-# Create virtual environment
-python -m venv venv
-source venv/bin/activate
-
-# Install dependencies
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
+cp ../.env.example ../.env     # then edit ../.env and add your OPENAI_API_KEY
+cd ..
+uvicorn backend.app.main:app --reload
+# serves on http://127.0.0.1:8000
 ```
 
-### 2. Run the API (Terminal 1)
+### Frontend
 
 ```bash
-PYTHONPATH=src uvicorn halluscope.app.api:app --reload --host 0.0.0.0 --port 8000
+cd frontend
+npm install
+npm run dev
+# opens http://localhost:5173
 ```
 
-The model (Qwen2.5-3B-Instruct) will auto-download on first request via HuggingFace.
-
-### 3. Run the UI (Terminal 2)
+### Benchmark (optional, for re-calibration)
 
 ```bash
-PYTHONPATH=src streamlit run src/halluscope/app/ui.py
+python3 eval/build_subset.py             # downloads HalluEval QA subset
+python3 eval/run_benchmark.py --mode api    # ~5 min, ~$0.02 on gpt-4o-mini
+python3 eval/run_benchmark.py --mode local  # ~1.5 min on GPU
+python3 eval/match.py --csv eval/results_api.csv   --threshold 0.35
+python3 eval/match.py --csv eval/results_local.csv --threshold 0.35
+python3 eval/analyze.py                  # AUROC, ROC plots, summary.json
+python3 eval/pick_thresholds.py          # precision-floor operating-point selection
+# results: eval/REPORT.md
 ```
 
-Open http://localhost:8501 in your browser.
+## Calibration
 
-### Alternative: Use Scripts
+Thresholds calibrated against HalluEval-QA (n=100, balanced 62 hallucination / 38 correct under our v2 free-form-answer methodology).
 
-```bash
-bash scripts/run_api.sh   # Terminal 1
-bash scripts/run_ui.sh    # Terminal 2
-```
+- **API-mode AUROC: 0.785**
+- Operating point selected to maintain precision ≥ 0.85 on the calibration set
+- Live thresholds: `RISK_LOW_THRESHOLD = 0.15`, `RISK_HIGH_THRESHOLD = 0.30`
 
-## 🧪 API Usage
+The selection between best-F1 (rejected: would fire on ~80% of normal traffic) and the precision-floor operating point (chosen) is documented in detail in `eval/REPORT.md` § "Operating Point Selection". The thresholds themselves live in `backend/app/risk/hri_engine.py` with the calibration date, AUROC, and fallback rationale in the source comment.
 
-```bash
-curl -X POST http://localhost:8000/analyze \
-  -H "Content-Type: application/json" \
-  -d '{"prompt": "What year did Einstein discover gravity?"}'
-```
+## Known Limitations
 
-Response:
-```json
-{
-  "answer": "...",
-  "hri": 0.72,
-  "risk_level": "high",
-  "metrics": {"entropy_mean": 4.2, "nll": 3.1},
-  "notes": ["High token entropy: ..."],
-  "clarification_questions": ["Can you specify..."]
-}
-```
+- **Calibration set is small.** n=100 for API, with effectively n=3 in the local-mode "correct" class. AUROC has wide confidence intervals; held-out validation on a separate slice is scoped for the next iteration.
+- **Local mode currently uses TinyLlama-1.1B-Chat.** The architecture is model-agnostic; Qwen2.5-3B-Instruct (the originally-specified local model) is supported via the `LOCAL_MODEL` environment variable but requires a stronger GPU than TinyLlama and was deferred from the demo build.
+- **Stage 1 pre-hoc prompt analysis is scoped for the next iteration.** All current scoring happens after generation completes; per-token signals are computed post-hoc from cached logits and hidden states.
+- **Logit Lens Divergence and Entity Expansion are deferred to the next phase.** Of the six internal-signal metrics in the original spec, two are shipped (Semantic Energy, RCD); the remaining four require either multi-layer hidden-state extraction or an NER pipeline that is out of scope for the current build.
+- **Single-user demo deployment.** The `_risk_services` per-mode singleton, in-process model warmup thread, and CORS allow-list are all configured for a single-machine demo; multi-tenant session isolation, authentication, and rate limiting are not implemented.
+- **Conversation history corruption was hand-fixed in Phase 1** — when an intervention fires, the suppressed LLM answer is now stripped from history before the clarification is injected. This was a real bug, not a design feature; mentioned here for transparency.
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 HalluScope/
-├── src/halluscope/
-│   ├── core/           # LLM backend (generation with logits)
-│   ├── metrics/        # Entropy, logprob, disagreement (Sprint-2)
-│   ├── risk/           # HRI computation and thresholds
-│   ├── app/            # FastAPI + Streamlit
-│   ├── eval/           # Evaluation pipeline (TruthfulQA, HaluEval)
-│   └── datasets/       # Dataset loaders
-├── configs/            # YAML configuration
-├── notebooks/          # Jupyter notebooks for exploration
-├── scripts/            # Shell scripts
-└── tests/              # Unit tests
+├── backend/
+│   ├── requirements.txt
+│   └── app/
+│       ├── main.py              FastAPI app factory, startup hooks, /health
+│       ├── config.py            env vars, model defaults
+│       ├── storage.py           SQLite-backed message store
+│       ├── api/                 chat.py, metrics.py routers
+│       ├── adapters/            base, openai, local — uniform StandardizedResult
+│       ├── metrics/             logprob, confidence, internal-signal metrics
+│       ├── risk/                hri_engine.py — HRI + thresholds + classification
+│       ├── services/            llm, risk, intervention orchestration
+│       └── models/              Pydantic request/response schemas
+├── frontend/
+│   ├── package.json
+│   ├── vite.config.js
+│   └── src/
+│       ├── main.jsx, App.jsx
+│       ├── api.js               fetch wrappers for /chat, /metrics, /chat/reset
+│       ├── pages/               ChatPage, MetricsPage
+│       └── components/          ChatWindow, MessageBubble, MetricsPanel,
+│                                RiskBadge, TokenHeatmap
+├── eval/
+│   ├── REPORT.md                Headline benchmark report (read this first)
+│   ├── build_subset.py          Download + dedupe HalluEval QA into 100 questions
+│   ├── run_benchmark.py         /chat → CSV with HRI per row
+│   ├── match.py                 SBERT cosine matcher → fills model_match column
+│   ├── analyze.py               AUROC, ROC plots, best-F1 + at-current metrics
+│   ├── pick_thresholds.py       Precision-floor operating-point sweep
+│   ├── datasets/                Subset JSONs
+│   ├── results_api.csv,
+│   │   results_local.csv        Per-row benchmark results
+│   ├── roc_api.png,
+│   │   roc_local.png            ROC plots
+│   └── summary.json,
+│       operating_point.json     Machine-readable summaries
+├── scripts/                     Phase 1/2 verification scripts
+├── README.md                    (you are here)
+└── .env.example                 Template for secrets file
 ```
 
-## 🔮 Roadmap
+## Authors
 
-| Sprint | Feature | Status |
-|--------|---------|--------|
-| 1 | Entropy + NLL → HRI-v1 | ✅ Done |
-| 2 | Multi-sample disagreement | 🔜 Planned |
-| 3 | EDFL proxy (evidence sensitivity) | 🔜 Planned |
-| 4 | TruthfulQA/HaluEval calibration | 🔜 Planned |
-
-## 🛠️ Development
-
-```bash
-# Run tests
-PYTHONPATH=src pytest tests/ -v
-
-# Format code
-black src/ tests/
-isort src/ tests/
-```
-
-## 📚 References
-
-- TruthfulQA: Measuring How Models Mimic Human Falsehoods
-- HaluEval: A Large-Scale Hallucination Evaluation Benchmark
-- Semantic Uncertainty: Linguistic Invariances for Uncertainty Estimation
-
-## 📄 License
-
-See [LICENSE](LICENSE) for details.
-
-## Contributing
-
-Contributions are welcome! Please read the documentation in `docs/` before submitting PRs.
+- **Shivnarayan S** — RA2211003011216
+- **Guide:** Dr. R.I. Minu, Department of Computing Technologies, SRM IST
