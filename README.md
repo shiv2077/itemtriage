@@ -92,7 +92,9 @@ lower alpha. `p_true` accepts 48.9% of calibration rows. On test it accepts 44.9
 20.9% [14.8, 28.7], so the test estimate sits at alpha, inside its interval
 ([`reports/routing_calibration_change.md`](reports/routing_calibration_change.md), ADR-035).
 
-Two limits remain. Both judges come from one provider and one model family. There are no human labels yet.
+Both judges come from one provider and one model family. On 150 test rows labelled blind by one human,
+agreement with the judge consensus is 90.7% [84.9, 94.4], kappa 0.828 [0.748, 0.909]
+([`results/human_agreement.md`](results/human_agreement.md)).
 
 ## v1, withdrawn
 
