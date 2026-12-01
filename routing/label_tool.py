@@ -20,7 +20,8 @@ from . import data
 
 HUMAN_COLS = ["qid", "annotator", "verdict", "note", "timestamp"]
 KEYS = {"c": "CORRECT", "i": "INCORRECT", "a": "AMBIGUOUS"}
-FORBIDDEN_CI = tuple(data.SCORERS) + ("judge_a", "judge_b", "score")  # matched case-insensitively
+# matched case-insensitively. Not the bare word "score": questions and answers use it ("film score").
+FORBIDDEN_CI = tuple(data.SCORERS) + ("judge_a", "judge_b")
 FORBIDDEN_CS = tuple(data.VERDICTS)  # the label-file tokens, matched as written
 FORBIDDEN = FORBIDDEN_CI + FORBIDDEN_CS
 
