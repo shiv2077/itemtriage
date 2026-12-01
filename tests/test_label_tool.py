@@ -29,6 +29,10 @@ def test_render_refuses_leak():
     assert "mean_logprob" in FORBIDDEN
 
 
+def test_render_allows_score_in_item_text():
+    render("Who scored the film?", "Jerry Goldsmith", "He won Best Original Score.")
+
+
 @pytest.mark.skipif(not (ROOT / "data" / "test_generations.csv").exists(), reason="needs committed data")
 def test_run_in_memory(tmp_path, monkeypatch):
     """Drive the tool with piped input on the real split, writing to a temp results dir."""
