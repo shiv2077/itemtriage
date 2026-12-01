@@ -10,8 +10,6 @@ the second is routing.
   a projected $4.53 (`reports/phase1_findings.md`). The result is a separate post-unblinding analysis, plotted on the Study 2 axes.
 - **A second benchmark with item-level expert labels.** Platinum GSM8K gives 300 items. A larger multiple-choice
   benchmark with expert error labels and a public response matrix would let H5 and H6 run with real power.
-- **Human spot check.** 150 blind items are frozen in `data/itemtriage/human_sample.json`. Label them with
-  `python3 -m itemtriage.cli label --annotator <name>`, then `python3 -m itemtriage.cli report`.
 - **Reasoning-prompted panels.** Out of scope: every panel here answers directly. Reasoning may change which
   scorer wins.
 
@@ -24,11 +22,11 @@ production scale are long and multi-claim. Plan: extract atomic claims from the 
 claim to its token span, score each span with the same scorer interface, and route at the claim
 level. The extraction step is the hard part and needs its own validity gates.
 
-## 2. Human labels on 150 rows
+## 2. Human labels on 150 rows (done)
 
-The current labels come from two blind LLM judges with a consensus rule, and the strong model in the cascade
-is also judge A. Plan: draw and label a 150-row sample with `routing/label_tool.py`, blind to every score,
-report kappa against each judge and the consensus, and re-run the report on the human-labelled rows.
+150 test rows (seed 7) were labelled blind by one annotator. Agreement, kappa per judge, the disagreements and
+lift under the human oracle are in `results/human_agreement.md`. A second annotator would give inter-human
+agreement, which one annotator cannot.
 
 ## 3. Drift monitor
 

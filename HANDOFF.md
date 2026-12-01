@@ -18,7 +18,7 @@ It is a risk-routing layer for model-generated content. A free signal from the m
 
 Base error rate with no review: 47.0% [41.3, 52.8] on 287 rows with a consensus label.
 Precision of the `p_true` flagged slice at 0.20: 86.2% [75.1, 92.8]. Prevalence: At 10 percent prevalence a reviewer working the flagged slice from `p_true` would see precision 29.4% [23.5, 41.2]: roughly 3 rows read per error found, against 10 at random.
-Human labels: none collected yet (`python3 -m routing.cli label --split test --n 60 --seed 7 --annotator <name>`).
+Human agreement: on 150 human-labelled rows, agreement with the two-judge consensus is 90.7% [84.9, 94.4], kappa 0.828 [0.748, 0.909] (results/human_agreement.md).
 
 ## Cost tiers
 
@@ -124,4 +124,4 @@ It flags exactly ceil(0.20 * n) rows, writes `policy`, `cutoff_applied` and `lan
     gives 1.72 [1.50, 1.99] at $0.07 [0.07, 0.07] per 1000, so the second tier is the one worth buying and the third is not,
     on this data.
 
-12. **How do you know your judges are right?** Human labels have not been collected yet, so the only check is that two blind OpenAI judges agree on 96.3% [93.6, 97.9] of cheap-model answers with kappa 0.927 [0.881, 0.967], and two judges from one provider share failure modes. The blind labeling tool is `python3 -m routing.cli label --split test --n 60 --seed 7 --annotator <name>`, and `python3 -m routing.cli agreement` then reports agreement, kappa, the disagreements, and lift under the human oracle beside the consensus oracle.
+12. **How do you know your judges are right?** On 150 rows labelled blind by a human, agreement with the two-judge consensus is 90.7% [84.9, 94.4] with kappa 0.828 [0.748, 0.909]; the disagreements are listed one by one with the human note in results/human_agreement.md, and the lift is recomputed under the human oracle on the same rows beside the consensus oracle.

@@ -421,7 +421,14 @@ Required calibration size for `conf_w` (n_acc = ln(1/delta) / (2 (alpha - risk_h
 
 ## Non-expert spot check
 
-Not run yet. `python3 -m itemtriage.cli label --annotator <name>` shows 150 items blind.
+Annotator `shiv`, a non-expert check on judgeable subjects only.
+
+| pool | labelled | unsure | human flawed rate | dataset flawed rate |
+|---|---:|---:|---|---|
+| top | 75 | 0 | 9.3% [4.6, 18.0] | 8.0% [3.7, 16.4] |
+| random | 75 | 2 | 4.1% [1.4, 11.4] | 1.4% [0.2, 7.3] |
+
+Agreement with the dataset label 95.2% [90.5, 97.7], kappa 0.564 [0.229, 0.826].
 
 ## Limitations
 
