@@ -4,7 +4,7 @@ Prices from config/pricing.json (priced_on 2026-09-14). Brackets are 95 percent 
 
 ## Summary
 
-On 287 test rows with a consensus label, the cheap model (gpt-4o-mini) has an error rate of 47.0% [41.3, 52.8]. Under the budget policy at 20 percent, the best scorer is `p_true`, catching 37.0% [32.4, 41.8] of errors against 20.2% [16.0, 25.2] for random, a lift of 1.83 [1.60, 2.07]; the best free scorer is `mean_logprob` at lift 1.61 [1.39, 1.86]. Residual error among unreviewed rows at that budget is 37.1% [30.6, 43.7] for `p_true`. The cascade at the `p_true` budget 0.3 point has error 33.2% [27.7, 39.1] at $0.16 [0.13, 0.18] per thousand queries, against all-cheap 46.4% [40.5, 52.3] at $0.02 [0.02, 0.02] and all-strong 24.8% [20.1, 30.3] at $0.39 [0.38, 0.41]. Fixed cutoffs from the 828-row calibration split are reported separately as risk-policy points and in the cutoff drift table.
+On 287 test rows with a consensus label, the cheap model (gpt-4o-mini) has an error rate of 47.0% [41.3, 52.8]. Rows without a consensus label are dropped before ranking, so the budget applies to these 287 rows. A deployment batch would still contain them, so this is an evaluation choice, not a policy. Judge replies that could not be parsed count as AMBIGUOUS, and there were 0. Under the budget policy at 20 percent, the best scorer is `p_true`, catching 37.0% [32.4, 41.8] of errors against 20.2% for a random reviewer, a rate the budget fixes, a lift of 1.83 [1.60, 2.07]. The best free scorer is `mean_logprob` at lift 1.61 [1.39, 1.86]. Residual error among unreviewed rows at that budget is 37.1% [30.6, 43.7] for `p_true`. The cascade at the `p_true` budget 0.3 point has error 33.2% [27.7, 39.1] at $0.16 [0.13, 0.18] per thousand queries, against all-cheap 46.4% [40.5, 52.3] at $0.02 [0.02, 0.02] and all-strong 24.8% [20.1, 30.3] at $0.39 [0.38, 0.41]. Fixed cutoffs from the 828-row calibration split are reported separately as risk-policy points and in the cutoff drift table.
 
 ## Data and labels
 
@@ -31,26 +31,26 @@ Budget policy: the top ceil(budget * n) rows of the test batch. Random-baseline 
 
 ![review lift](../figures/review_lift.png)
 
-| scorer | budget | flagged | catch rate | random | lift | precision | residual error |
+| scorer | budget | flagged | catch rate | random (fixed by budget) | lift | precision | residual error |
 |---|---:|---|---|---|---|---|---|
-| mean_logprob | 0.10 | 10.1% [7.1, 14.1] | 17.0% [13.0, 20.2] | 10.1% [7.1, 14.1] | 1.69 [1.28, 1.99] | 79.3% [61.6, 90.2] | 43.4% [37.2, 49.6] |
-| mean_logprob | 0.20 | 20.2% [16.0, 25.2] | 32.6% [28.0, 37.6] | 20.2% [16.0, 25.2] | 1.61 [1.39, 1.86] | 75.9% [63.5, 85.0] | 39.7% [33.2, 46.3] |
-| mean_logprob | 0.30 | 30.3% [25.3, 35.9] | 43.7% [38.2, 50.0] | 30.3% [25.3, 35.9] | 1.44 [1.26, 1.65] | 67.8% [57.4, 76.7] | 38.0% [31.5, 44.5] |
-| min_k_logprob | 0.10 | 10.1% [7.1, 14.1] | 18.5% [14.7, 21.8] | 10.1% [7.1, 14.1] | 1.83 [1.45, 2.16] | 86.2% [69.4, 94.5] | 42.6% [36.8, 48.8] |
-| min_k_logprob | 0.20 | 20.2% [16.0, 25.2] | 31.9% [26.8, 36.5] | 20.2% [16.0, 25.2] | 1.58 [1.33, 1.81] | 74.1% [61.6, 83.7] | 40.2% [34.5, 46.7] |
-| min_k_logprob | 0.30 | 30.3% [25.3, 35.9] | 45.9% [39.1, 50.7] | 30.3% [25.3, 35.9] | 1.52 [1.29, 1.67] | 71.3% [61.0, 79.7] | 36.5% [31.0, 44.0] |
-| length | 0.10 | 10.1% [7.1, 14.1] | 12.6% [8.8, 16.9] | 10.1% [7.1, 14.1] | 1.25 [0.87, 1.67] | 58.6% [40.7, 74.5] | 45.7% [39.5, 51.6] |
-| length | 0.20 | 20.2% [16.0, 25.2] | 23.0% [18.0, 28.0] | 20.2% [16.0, 25.2] | 1.14 [0.89, 1.38] | 53.4% [40.8, 65.7] | 45.4% [38.9, 52.0] |
-| length | 0.30 | 30.3% [25.3, 35.9] | 33.3% [27.3, 38.5] | 30.3% [25.3, 35.9] | 1.10 [0.90, 1.27] | 51.7% [41.4, 61.9] | 45.0% [38.5, 52.5] |
-| length_residual | 0.10 | 10.1% [7.1, 14.1] | 17.0% [14.0, 21.1] | 10.1% [7.1, 14.1] | 1.69 [1.38, 2.08] | 79.3% [61.6, 90.2] | 43.4% [37.2, 49.2] |
-| length_residual | 0.20 | 20.2% [16.0, 25.2] | 31.9% [26.4, 36.2] | 20.2% [16.0, 25.2] | 1.58 [1.31, 1.79] | 74.1% [61.6, 83.7] | 40.2% [34.1, 47.2] |
-| length_residual | 0.30 | 30.3% [25.3, 35.9] | 43.7% [38.2, 50.4] | 30.3% [25.3, 35.9] | 1.44 [1.26, 1.66] | 67.8% [57.4, 76.7] | 38.0% [31.0, 45.5] |
-| consistency_k3 | 0.10 | 10.1% [7.1, 14.1] | 18.5% [15.9, 22.0] | 10.1% [7.1, 14.1] | 1.83 [1.57, 2.17] | 86.2% [69.4, 94.5] | 42.6% [36.4, 48.4] |
-| consistency_k3 | 0.20 | 20.2% [16.0, 25.2] | 34.8% [30.4, 40.2] | 20.2% [16.0, 25.2] | 1.72 [1.50, 1.99] | 81.0% [69.1, 89.1] | 38.4% [31.4, 45.0] |
-| consistency_k3 | 0.30 | 30.3% [25.3, 35.9] | 51.1% [44.3, 56.0] | 30.3% [25.3, 35.9] | 1.69 [1.46, 1.85] | 79.3% [69.6, 86.5] | 33.0% [27.0, 40.5] |
-| p_true | 0.10 | 10.1% [7.1, 14.1] | 18.5% [15.2, 21.8] | 10.1% [7.1, 14.1] | 1.83 [1.51, 2.16] | 86.2% [69.4, 94.5] | 42.6% [36.4, 49.2] |
-| p_true | 0.20 | 20.2% [16.0, 25.2] | 37.0% [32.4, 41.8] | 20.2% [16.0, 25.2] | 1.83 [1.60, 2.07] | 86.2% [75.1, 92.8] | 37.1% [30.6, 43.7] |
-| p_true | 0.30 | 30.3% [25.3, 35.9] | 52.6% [46.4, 58.5] | 30.3% [25.3, 35.9] | 1.73 [1.53, 1.93] | 81.6% [72.2, 88.4] | 32.0% [25.0, 39.5] |
+| mean_logprob | 0.10 | 10.1% [7.1, 14.1] | 17.0% [13.0, 20.2] | 10.1% | 1.69 [1.28, 1.99] | 79.3% [61.6, 90.2] | 43.4% [37.2, 49.6] |
+| mean_logprob | 0.20 | 20.2% [16.0, 25.2] | 32.6% [28.0, 37.6] | 20.2% | 1.61 [1.39, 1.86] | 75.9% [63.5, 85.0] | 39.7% [33.2, 46.3] |
+| mean_logprob | 0.30 | 30.3% [25.3, 35.9] | 43.7% [38.2, 50.0] | 30.3% | 1.44 [1.26, 1.65] | 67.8% [57.4, 76.7] | 38.0% [31.5, 44.5] |
+| min_k_logprob | 0.10 | 10.1% [7.1, 14.1] | 18.5% [14.7, 21.8] | 10.1% | 1.83 [1.45, 2.16] | 86.2% [69.4, 94.5] | 42.6% [36.8, 48.8] |
+| min_k_logprob | 0.20 | 20.2% [16.0, 25.2] | 31.9% [26.8, 36.5] | 20.2% | 1.58 [1.33, 1.81] | 74.1% [61.6, 83.7] | 40.2% [34.5, 46.7] |
+| min_k_logprob | 0.30 | 30.3% [25.3, 35.9] | 45.9% [39.1, 50.7] | 30.3% | 1.52 [1.29, 1.67] | 71.3% [61.0, 79.7] | 36.5% [31.0, 44.0] |
+| length | 0.10 | 10.1% [7.1, 14.1] | 12.6% [8.8, 16.9] | 10.1% | 1.25 [0.87, 1.67] | 58.6% [40.7, 74.5] | 45.7% [39.5, 51.6] |
+| length | 0.20 | 20.2% [16.0, 25.2] | 23.0% [18.0, 28.0] | 20.2% | 1.14 [0.89, 1.38] | 53.4% [40.8, 65.7] | 45.4% [38.9, 52.0] |
+| length | 0.30 | 30.3% [25.3, 35.9] | 33.3% [27.3, 38.5] | 30.3% | 1.10 [0.90, 1.27] | 51.7% [41.4, 61.9] | 45.0% [38.5, 52.5] |
+| length_residual | 0.10 | 10.1% [7.1, 14.1] | 17.0% [14.0, 21.1] | 10.1% | 1.69 [1.38, 2.08] | 79.3% [61.6, 90.2] | 43.4% [37.2, 49.2] |
+| length_residual | 0.20 | 20.2% [16.0, 25.2] | 31.9% [26.4, 36.2] | 20.2% | 1.58 [1.31, 1.79] | 74.1% [61.6, 83.7] | 40.2% [34.1, 47.2] |
+| length_residual | 0.30 | 30.3% [25.3, 35.9] | 43.7% [38.2, 50.4] | 30.3% | 1.44 [1.26, 1.66] | 67.8% [57.4, 76.7] | 38.0% [31.0, 45.5] |
+| consistency_k3 | 0.10 | 10.1% [7.1, 14.1] | 18.5% [15.9, 22.0] | 10.1% | 1.83 [1.57, 2.17] | 86.2% [69.4, 94.5] | 42.6% [36.4, 48.4] |
+| consistency_k3 | 0.20 | 20.2% [16.0, 25.2] | 34.8% [30.4, 40.2] | 20.2% | 1.72 [1.50, 1.99] | 81.0% [69.1, 89.1] | 38.4% [31.4, 45.0] |
+| consistency_k3 | 0.30 | 30.3% [25.3, 35.9] | 51.1% [44.3, 56.0] | 30.3% | 1.69 [1.46, 1.85] | 79.3% [69.6, 86.5] | 33.0% [27.0, 40.5] |
+| p_true | 0.10 | 10.1% [7.1, 14.1] | 18.5% [15.2, 21.8] | 10.1% | 1.83 [1.51, 2.16] | 86.2% [69.4, 94.5] | 42.6% [36.4, 49.2] |
+| p_true | 0.20 | 20.2% [16.0, 25.2] | 37.0% [32.4, 41.8] | 20.2% | 1.83 [1.60, 2.07] | 86.2% [75.1, 92.8] | 37.1% [30.6, 43.7] |
+| p_true | 0.30 | 30.3% [25.3, 35.9] | 52.6% [46.4, 58.5] | 30.3% | 1.73 [1.53, 1.93] | 81.6% [72.2, 88.4] | 32.0% [25.0, 39.5] |
 
 `*` marks a scorer not distinguishable from length. `length` is the control. Precision is the fraction of flagged rows that are INCORRECT, which is what a reviewer sees. Residual error is the error rate among unflagged rows, assuming review fixes what it finds.
 
@@ -149,7 +149,7 @@ Lift for `p_true` is 2.52 [2.23, 2.72] at prevalence 0.25 and 3.12 [1.88, 5.00] 
 
 ![cascade frontier](../figures/cascade_frontier.png)
 
-Endpoints: all cheap error 46.4% [40.5, 52.3] at $0.02 [0.02, 0.02] per 1000; all strong error 24.8% [20.1, 30.3] at $0.39 [0.38, 0.41] per 1000. The strong model's error rate is the ceiling of any cascade. Budget points (circles) escalate the top ceil(budget * n) rows of the batch; risk points (triangles) escalate rows at or above a fixed cutoff from results/calibration.json, so their escalated fraction floats.
+Endpoints: all cheap error 46.4% [40.5, 52.3] at $0.02 [0.02, 0.02] per 1000, and all strong error 24.8% [20.1, 30.3] at $0.39 [0.38, 0.41] per 1000. The strong model's error rate is the ceiling of any cascade. Budget points (circles) escalate the top ceil(budget * n) rows of the batch. Risk points (triangles) escalate rows at or above a fixed cutoff from results/calibration.json, so their escalated fraction floats.
 
 | scorer | policy | point | cutoff | escalated | error | cost per 1000 | gap closed | cost fraction | fix rate | break rate |
 |---|---|---|---:|---|---|---|---|---|---|---|
@@ -193,7 +193,7 @@ Endpoints: all cheap error 46.4% [40.5, 52.3] at $0.02 [0.02, 0.02] per 1000; al
 | p_true | risk | risk_calcut_0.3 | 1.0000 | 33.6% [28.2, 39.4] | 32.5% [27.0, 38.3] | $0.17 [0.14, 0.19] | 64.4% [50.0, 79.6] | 38.7% [32.6, 45.2] | 53.4% [42.1, 64.4] | 5.3% [0.9, 24.6] |
 | p_true | risk | risk_alpha_0.2 | -10.5000 | 54.0% [48.1, 59.8] | 28.8% [23.7, 34.3] | $0.25 [0.22, 0.27] | 81.4% [68.7, 94.4] | 60.7% [53.7, 67.5] | 50.0% [40.5, 59.5] | 6.5% [2.2, 17.5] |
 
-Fix rate: among escalated rows the cheap model got wrong, the fraction the strong model got right. Break rate: among escalated rows the cheap model got right, the fraction the strong model got wrong. Gap closed: (error all cheap minus error at point) over (error all cheap minus error all strong). Cost fraction: (cost at point minus cost all cheap) over (cost all strong minus cost all cheap). Both bootstrapped jointly over rows. `risk_calcut_b` is the fixed cutoff that flagged the top b fraction on calibration; `risk_alpha_a` points appear only when calibrate_risk finds a threshold.
+Fix rate: among escalated rows the cheap model got wrong, the fraction the strong model got right. Break rate: among escalated rows the cheap model got right, the fraction the strong model got wrong. Gap closed: (error all cheap minus error at point) over (error all cheap minus error all strong). Cost fraction: (cost at point minus cost all cheap) over (cost all strong minus cost all cheap). Both bootstrapped jointly over rows. `risk_calcut_b` is the fixed cutoff that flagged the top b fraction on calibration. `risk_alpha_a` points appear only when calibrate_risk finds a threshold.
 
 ## Risk-coverage
 
@@ -362,7 +362,7 @@ Confusion, rows human, columns judge_b:
 ## Limitations
 
 - Short-answer QA (HaluEval) only. Long multi-claim outputs need claim-level scoring (docs/ROADMAP.md).
-- OpenAI models only for generation. Logprob scorers need a provider that returns logprobs; consistency and P(True) do not.
+- OpenAI models only for generation. Logprob scorers need a provider that returns logprobs. Consistency and P(True) do not.
 - Labels are from two LLM judges from one provider, not humans. AMBIGUOUS rows are excluded and counted above.
 - Conformal thresholds are calibrated on 828 rows. The required-n table shows what a guarantee would need.
 - Budget routing needs the whole batch to take a quantile. Streaming needs a running quantile with a warmup window (docs/ROADMAP.md).

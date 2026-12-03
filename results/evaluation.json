@@ -4017,10 +4017,7 @@
         },
         "random_catch_rate": {
           "est": 0.10104529616724739,
-          "hi": 0.14135162060213272,
-          "k": 29,
-          "lo": 0.07127820951845529,
-          "n": 287
+          "fixed_by_budget": true
         },
         "residual_error_rate": {
           "est": 0.4263565891472868,
@@ -4063,10 +4060,7 @@
         },
         "random_catch_rate": {
           "est": 0.20209059233449478,
-          "hi": 0.2523436295201815,
-          "k": 58,
-          "lo": 0.15970746633405666,
-          "n": 287
+          "fixed_by_budget": true
         },
         "residual_error_rate": {
           "est": 0.38427947598253276,
@@ -4109,10 +4103,7 @@
         },
         "random_catch_rate": {
           "est": 0.30313588850174217,
-          "hi": 0.35862283681414664,
-          "k": 87,
-          "lo": 0.2528495247737419,
-          "n": 287
+          "fixed_by_budget": true
         },
         "residual_error_rate": {
           "est": 0.33,
@@ -4157,10 +4148,7 @@
         },
         "random_catch_rate": {
           "est": 0.10104529616724739,
-          "hi": 0.14135162060213272,
-          "k": 29,
-          "lo": 0.07127820951845529,
-          "n": 287
+          "fixed_by_budget": true
         },
         "residual_error_rate": {
           "est": 0.4573643410852713,
@@ -4203,10 +4191,7 @@
         },
         "random_catch_rate": {
           "est": 0.20209059233449478,
-          "hi": 0.2523436295201815,
-          "k": 58,
-          "lo": 0.15970746633405666,
-          "n": 287
+          "fixed_by_budget": true
         },
         "residual_error_rate": {
           "est": 0.45414847161572053,
@@ -4249,10 +4234,7 @@
         },
         "random_catch_rate": {
           "est": 0.30313588850174217,
-          "hi": 0.35862283681414664,
-          "k": 87,
-          "lo": 0.2528495247737419,
-          "n": 287
+          "fixed_by_budget": true
         },
         "residual_error_rate": {
           "est": 0.45,
@@ -4297,10 +4279,7 @@
         },
         "random_catch_rate": {
           "est": 0.10104529616724739,
-          "hi": 0.14135162060213272,
-          "k": 29,
-          "lo": 0.07127820951845529,
-          "n": 287
+          "fixed_by_budget": true
         },
         "residual_error_rate": {
           "est": 0.43410852713178294,
@@ -4343,10 +4322,7 @@
         },
         "random_catch_rate": {
           "est": 0.20209059233449478,
-          "hi": 0.2523436295201815,
-          "k": 58,
-          "lo": 0.15970746633405666,
-          "n": 287
+          "fixed_by_budget": true
         },
         "residual_error_rate": {
           "est": 0.4017467248908297,
@@ -4389,10 +4365,7 @@
         },
         "random_catch_rate": {
           "est": 0.30313588850174217,
-          "hi": 0.35862283681414664,
-          "k": 87,
-          "lo": 0.2528495247737419,
-          "n": 287
+          "fixed_by_budget": true
         },
         "residual_error_rate": {
           "est": 0.38,
@@ -4437,10 +4410,7 @@
         },
         "random_catch_rate": {
           "est": 0.10104529616724739,
-          "hi": 0.14135162060213272,
-          "k": 29,
-          "lo": 0.07127820951845529,
-          "n": 287
+          "fixed_by_budget": true
         },
         "residual_error_rate": {
           "est": 0.43410852713178294,
@@ -4483,10 +4453,7 @@
         },
         "random_catch_rate": {
           "est": 0.20209059233449478,
-          "hi": 0.2523436295201815,
-          "k": 58,
-          "lo": 0.15970746633405666,
-          "n": 287
+          "fixed_by_budget": true
         },
         "residual_error_rate": {
           "est": 0.39737991266375544,
@@ -4529,10 +4496,7 @@
         },
         "random_catch_rate": {
           "est": 0.30313588850174217,
-          "hi": 0.35862283681414664,
-          "k": 87,
-          "lo": 0.2528495247737419,
-          "n": 287
+          "fixed_by_budget": true
         },
         "residual_error_rate": {
           "est": 0.38,
@@ -4577,10 +4541,7 @@
         },
         "random_catch_rate": {
           "est": 0.10104529616724739,
-          "hi": 0.14135162060213272,
-          "k": 29,
-          "lo": 0.07127820951845529,
-          "n": 287
+          "fixed_by_budget": true
         },
         "residual_error_rate": {
           "est": 0.4263565891472868,
@@ -4623,10 +4584,7 @@
         },
         "random_catch_rate": {
           "est": 0.20209059233449478,
-          "hi": 0.2523436295201815,
-          "k": 58,
-          "lo": 0.15970746633405666,
-          "n": 287
+          "fixed_by_budget": true
         },
         "residual_error_rate": {
           "est": 0.4017467248908297,
@@ -4669,10 +4627,7 @@
         },
         "random_catch_rate": {
           "est": 0.30313588850174217,
-          "hi": 0.35862283681414664,
-          "k": 87,
-          "lo": 0.2528495247737419,
-          "n": 287
+          "fixed_by_budget": true
         },
         "residual_error_rate": {
           "est": 0.365,
@@ -4717,10 +4672,7 @@
         },
         "random_catch_rate": {
           "est": 0.10104529616724739,
-          "hi": 0.14135162060213272,
-          "k": 29,
-          "lo": 0.07127820951845529,
-          "n": 287
+          "fixed_by_budget": true
         },
         "residual_error_rate": {
           "est": 0.4263565891472868,
@@ -4763,10 +4715,7 @@
         },
         "random_catch_rate": {
           "est": 0.20209059233449478,
-          "hi": 0.2523436295201815,
-          "k": 58,
-          "lo": 0.15970746633405666,
-          "n": 287
+          "fixed_by_budget": true
         },
         "residual_error_rate": {
           "est": 0.37117903930131,
@@ -4809,10 +4758,7 @@
         },
         "random_catch_rate": {
           "est": 0.30313588850174217,
-          "hi": 0.35862283681414664,
-          "k": 87,
-          "lo": 0.2528495247737419,
-          "n": 287
+          "fixed_by_budget": true
         },
         "residual_error_rate": {
           "est": 0.32,
@@ -5786,5 +5732,6 @@
       },
       "oracle_aurc": 0.1345760959822691
     }
-  }
+  },
+  "unparsed_judge_outputs": 0
 }
