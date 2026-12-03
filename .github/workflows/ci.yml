@@ -1,44 +1,42 @@
 name: ci
 
+# Fast job on every push and pull request (ADR-041). It regenerates only from cached results, so it runs in
+# minutes. ci-full.yml recomputes the results themselves, nightly and on demand.
 on:
   push:
   pull_request:
 
 jobs:
-  test-and-determinism:
+  fast:
     runs-on: ubuntu-latest
     steps:
-      # Full history: the Study 2 evaluator records the commit of docs/PREREG_2.md.
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      # CPU torch keeps the install small. The score extra is needed by the routing pipeline test (SBERT).
+          cache: pip
+      # No torch or SBERT: routing imports SBERT lazily and only the slow tests need it.
       - name: Install with pinned dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install --extra-index-url https://download.pytorch.org/whl/cpu ".[test,score]"
+          pip install ".[test]"
       - name: Lint
         run: ruff check .
-      - name: Unit tests
-        run: pytest tests -q
-      # The routing score step is excluded: it calls the API and downloads SBERT. The committed
-      # data/*_scores.csv files are the input. Figures are excluded because PNG bytes vary across font setups.
-      - name: Regenerate routing calibration, report and handoff from committed CSVs
+      - name: Unit tests, claims test and diagram checks
+        run: pytest tests -q -m "not slow"
+      - name: Regenerate diagrams, routing outputs, back-of-envelope numbers and the itemtriage report
         run: |
+          python scripts/make_system_design_diagram.py
+          python scripts/make_itemtriage_diagram.py
+          python scripts/make_routing_diagram.py
           python -m routing.cli calibrate
           python -m routing.cli agreement --split test
           python -m routing.cli evaluate
           python scripts/fill_handoff.py
-          python -m routing.cli judge-change
-          python -m routing.cli calibration-change
-      - name: Regenerate itemtriage exploratory, Study 2 (from cached IRT fits), report and README block
-        run: |
-          python -m itemtriage.cli explore
-          python -m itemtriage.cli api-point
-          python -m itemtriage.cli study2
+          python scripts/system_design_numbers.py
           python -m itemtriage.cli report
+      # Figures under figures/ are excluded because PNG bytes vary across font setups.
       - name: Determinism check
-        run: git diff --exit-code -- reports/ results/*.json results/*.md results/itemtriage/*.json HANDOFF.md README.md
+        run: git diff --exit-code -- reports/ results/*.json results/*.md HANDOFF.md README.md docs/SYSTEM_DESIGN.md docs/*.svg docs/*.excalidraw

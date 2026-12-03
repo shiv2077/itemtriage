@@ -68,6 +68,7 @@ def isolated_routing(tmp_path, monkeypatch):
     sys.modules.update(saved)
 
 
+@pytest.mark.slow  # needs the score extra (SBERT) and takes minutes, so it runs in the full CI job
 def test_pipeline(isolated_routing):
     tmp_path = isolated_routing
     data = importlib.import_module("routing.data")

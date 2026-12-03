@@ -11,6 +11,8 @@
 - Ties in a ranking resolve by a declared secondary scorer or in expectation, never by row order.
 - No thresholds in config. Cutoffs exist only as calibration outputs.
 - A new design choice gets an ADR in `docs/DECISIONS.md`.
+- The fast CI job runs on every push. The full job (`ci-full.yml`) recomputes every result, and it must pass
+  on a branch before that branch merges to `main`: `gh workflow run ci-full.yml --ref <branch>` (ADR-041).
 
 ## Before opening a pull request
 
