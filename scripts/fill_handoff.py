@@ -275,3 +275,27 @@ It flags exactly ceil(0.20 * n) rows, writes `policy`, `cutoff_applied` and `lan
 
 OUT.write_text(doc)
 print(f"wrote {OUT}")
+
+
+# ------------------------------------------------------------------ README routing block (point values only)
+def point(cell: str) -> str:
+    return cell.split(" [")[0]
+
+
+routing_rows = [
+    "| Result | Value |", "|---|---|",
+    f"| Cheap model's error rate | {point(base_err)} |",
+    f"| Lift at a 20% review budget, best scorer (`{best}`) | {point(L(best)[5])} |",
+    f"| Cascade escalating the riskiest {point(bp_esc)} of answers | {point(bp_err)} error at {point(bp_cost)} per 1,000 "
+    "queries |",
+]
+if human_kappa:
+    routing_rows.append(f"| Human check against the judge consensus, {human_kappa['n']} rows | kappa "
+                        f"{point(human_kappa['kappa'])} |")
+README = ROOT / "README.md"
+A, B = "<!-- routing:start -->", "<!-- routing:end -->"
+text = README.read_text()
+if A in text and B in text:
+    i, j = text.index(A) + len(A), text.index(B)
+    README.write_text(text[:i] + "\n" + "\n".join(routing_rows) + "\n" + text[j:])
+    print(f"wrote the routing block of {README.name}")

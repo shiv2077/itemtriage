@@ -18,14 +18,19 @@ Two items carry a wrong key on purpose, so a run has something real to find:
 
 The other 18 keys are correct.
 
-## Expected outcome
+## Outcome
 
-Not measured. No committed run of `panel.local.yaml` exists, because it needs a GPU and the two model
-downloads. To check, run it and see whether both planted items land in `review_queue.jsonl`:
+<!-- outcome:start -->
+Measured on one real run of `panel.local.yaml`, committed in `examples/output/`. With 20 items and a 10% budget, the run flags 2 items.
+
+- `chem-04` was flagged at rank 1. qwen2.5-1.5b picked "4", phi-3.5-mini picked "4".
+- `math-05` was flagged at rank 2. qwen2.5-1.5b picked "45", phi-3.5-mini picked "30".
+
+Flagging means the panel rejects the key. It does not mean the panel found the right answer, so the reviewer still decides.
+<!-- outcome:end -->
+
+To run it yourself (it needs a GPU and the two model downloads):
 
 ```bash
 python3 -m itemtriage.cli run --items examples/items.jsonl --panel examples/panel.local.yaml --out run1
 ```
-
-With 20 items and the default 10% budget, the run flags 2 items, so a perfect ranking flags exactly the two
-planted ones.

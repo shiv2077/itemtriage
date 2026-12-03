@@ -451,7 +451,6 @@ def write_final() -> None:
 README = paths.ROOT / "README.md"
 RESULTS_DOC = paths.ROOT / "docs" / "RESULTS.md"
 START, END = "<!-- itemtriage:start -->", "<!-- itemtriage:end -->"
-HEAD_START, HEAD_END = "<!-- headline:start -->", "<!-- headline:end -->"
 SYSTEM_NUMBERS = paths.ROOT / "results" / "system_design_numbers.json"
 
 
@@ -639,46 +638,9 @@ def results_doc() -> str:
     return body.rstrip() + "\n\n" + "\n".join(limitations(E, X, S2))
 
 
-def headline_block() -> str:
-    """The README's first-screen table: precision, expert-minutes per error and cost, from generated results."""
-    from . import evaluate, explore, study2
-
-    n, E, X, S2 = _load(SYSTEM_NUMBERS), _load(evaluate.EVAL_OUT), _load(explore.OUT), _load(study2.OUT)
-    L = [HEAD_START, ""]
-    if n is None or E is None or X is None or S2 is None:
-        return "\n".join(L + ["Results are pending.", "", HEAD_END])
-    m = str(n["assumptions"]["reviewer_minutes_per_item"]["value"])
-    rows = n["panels"]
-    order = (("random review", "random review", "baseline", "none"),
-             ("local panel, conf_w (confidential)", "local panel, confidential", "confirmatory", "$0 API, local 6 GB GPU"),
-             ("API panel, conf", "two API models", "exploratory, post-unblinding",
-              f"${n['model_cost_usd']['API panel, conf']:.2f}"))
-    L += ["| review order | status | precision at 10% budget | expert-minutes per error found | model cost per "
-          f"{n['assumptions']['batch_items']['value']:,} items |", "|---|---|---|---|---|"]
-    for key, name, status, cost in order:
-        r = rows[key]
-        L.append(f"| {name} | {status} | {pct(r['precision_at_10'])} | {num(r['expert_minutes_per_error'][m], 1)} | {cost} |")
-    c = n["cost_of_confidentiality_minutes_per_error"][m]
-    P = E["classes"]["primary"]
-    vir = next(r for r in X["per_subject"] if r["subject"] == "virology")
-    top = _cell(S2["curves"]["conf"]["within_subject_ap"], "top", 3)
-    L += ["", f"Expert minutes assume {float(m):g} minutes per reviewed item, an assumption (sensitivity in "
-          "[docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md)). The confidential panel tested here, five small local models, "
-          f"needs {num(c, 1)} more expert-minutes per error found than the API panel. A stronger self-hosted panel is "
-          "untested.", "",
-          f"MMLU-Redux 2.0 test fold, {P['n']:,} items, {P['positives']} expert-labelled errors. Most of the global gain "
-          f"comes from one subject: virology holds {vir['positives']} of the {P['positives']} errors. Within subjects the "
-          f"ranking still works: average precision {num(top)} for the three strongest leaderboard models' confidence "
-          f"(leaderboard panel, Study 2), against {num(S2['length_control']['within_subject_ap'])} for item length.", "",
-          HEAD_END]
-    return "\n".join(L)
-
-
 def update_readme() -> None:
-    """Write the README headline block and docs/RESULTS.md."""
-    text = README.read_text()
-    if HEAD_START not in text or HEAD_END not in text:
-        raise SystemExit(f"README.md needs the {HEAD_START} and {HEAD_END} markers")
-    a, b = text.index(HEAD_START), text.index(HEAD_END) + len(HEAD_END)
-    README.write_text(text[:a] + headline_block() + text[b:])
+    """Write the README's generated blocks (itemtriage/readme.py) and docs/RESULTS.md."""
+    from . import readme
+
+    readme.update()
     RESULTS_DOC.write_text(results_doc())
