@@ -63,19 +63,5 @@ the realized flag rate against the budget over time.
 
 ## Streaming and production
 
-Design only. Nothing here is built.
-
-- **Batched routing**: the budget policy as shipped. Take the quantile over each batch, flag
-  the top ceil(budget * n), and log the batch cutoff beside the flag count so drift is visible
-  batch to batch.
-- **Streams**: a running quantile estimator (P-squared or a fixed-size reservoir) with a
-  warmup window of a few hundred rows. During warmup the layer either holds rows until the
-  window fills or falls back to the risk policy with a calibrated cutoff. Report the realized
-  flag rate against the budget over a sliding window.
-- **Calibration refresh**: re-run `calibrate` on a fixed cadence (weekly, or every N thousand
-  routed rows) on a fresh labelled sample, and keep every `calibration.json` with its hash, n,
-  and date so a cutoff can always be traced to the sample that produced it.
-- **Drift monitor**: a two-sample test (Kolmogorov-Smirnov on the score distribution, or a
-  chi-square on the flagged fraction) between the live window and the calibration
-  distribution, with the alert threshold chosen for a fixed false-alarm rate. An alert means
-  refresh calibration, not tune the cutoff.
+Design only. The production design, including batched and streaming budgets, calibration refresh and the drift
+monitor, is in [`SYSTEM_DESIGN.md`](SYSTEM_DESIGN.md), sections 7 and 8.
