@@ -115,10 +115,9 @@ def _row(item, m, probs, **extra) -> dict:
 
 
 # ------------------------------------------------------------------ providers
-def fake_responses(m: dict, items: list[dict]) -> list[dict]:
+def fake_responses(m: dict, items: list[dict]):
     """Deterministic test provider, never used for real items. It treats the option whose text is "right" as true
     and puts skill-weighted mass on it, with noise seeded by the item hash. `probabilities: false` drops them."""
-    out = []
     for it in items:
         CALLS["n"] += 1
         rng = np.random.RandomState(int(hashlib.sha256((m["snapshot"] + it["item_hash"]).encode()).hexdigest()[:8], 16))
@@ -130,17 +129,15 @@ def fake_responses(m: dict, items: list[dict]) -> list[dict]:
         row = _row(it, m, probs, input_tokens=0, output_tokens=0, cost_usd=0.0, latency_ms=0, system_fingerprint="fake")
         if m.get("probabilities") is False:
             row["option_probs"] = None
-        out.append(row)
-    return out
+        yield row
 
 
-def openai_responses(m: dict, items: list[dict]) -> list[dict]:
+def openai_responses(m: dict, items: list[dict]):
     """One direct-letter call per item, the study's request shape (panel_api): temperature 0, one token, top 20."""
     import openai
 
     costs.rcost.require_keys("OPENAI_API_KEY")
     client = openai.OpenAI()
-    out = []
     for it in items:
         text, order = prompts.mc_prompt(it, 0)
         prompts.check_prompt(text, it, order)
@@ -154,14 +151,13 @@ def openai_responses(m: dict, items: list[dict]) -> list[dict]:
         ch = r.choices[0]
         top = [{"token": a.token, "logprob": a.logprob} for a in ch.logprobs.content[0].top_logprobs]
         lp, _missing, _ = parse.letter_logprobs(top, it["n_options"])
-        out.append(_row(it, m, _softmax(lp), input_tokens=r.usage.prompt_tokens, output_tokens=r.usage.completion_tokens,
-                        cost_usd=costs.cost_usd(m["snapshot"], r.usage.prompt_tokens, r.usage.completion_tokens),
-                        latency_ms=round(1000 * (time.time() - t0)), system_fingerprint=r.system_fingerprint,
-                        response_model=r.model))
-    return out
+        yield _row(it, m, _softmax(lp), input_tokens=r.usage.prompt_tokens, output_tokens=r.usage.completion_tokens,
+                   cost_usd=costs.cost_usd(m["snapshot"], r.usage.prompt_tokens, r.usage.completion_tokens),
+                   latency_ms=round(1000 * (time.time() - t0)), system_fingerprint=r.system_fingerprint,
+                   response_model=r.model)
 
 
-def local_responses(m: dict, items: list[dict]) -> list[dict]:
+def local_responses(m: dict, items: list[dict]):
     """The study's local scoring (panel_local): two option orders, letter log-softmax, mean probability. GPU lock held."""
     import torch
 
@@ -169,7 +165,6 @@ def local_responses(m: dict, items: list[dict]) -> list[dict]:
     from .gpu import GpuLock, load_model
 
     _repo, quant, _family = panel_local.MODELS[m["name"]]
-    out = []
     with GpuLock(wait=True):
         model, tok = load_model(m["snapshot"], quant)
         with torch.inference_mode():
@@ -186,10 +181,9 @@ def local_responses(m: dict, items: list[dict]) -> list[dict]:
                     per_order.append(_softmax(parse.unpermute(letter, order)))
                 CALLS["n"] += 1
                 probs = np.mean(per_order, axis=0).tolist()
-                out.append(_row(it, m, probs, input_tokens=int(x.shape[1]), output_tokens=0, cost_usd=0.0,
-                                latency_ms=round(1000 * (time.time() - t0)), system_fingerprint=None))
+                yield _row(it, m, probs, input_tokens=int(x.shape[1]), output_tokens=0, cost_usd=0.0,
+                           latency_ms=round(1000 * (time.time() - t0)), system_fingerprint=None)
         del model
-    return out
 
 
 PROVIDER_FN = {"fake": fake_responses, "openai": openai_responses, "local": local_responses}
@@ -246,6 +240,7 @@ def _git_commit() -> str | None:
 def run(items_path: Path, panel_path: Path, out: Path, budget: float = 0.1, per_stratum: bool = False,
         yes: bool = False, seed: int = SEED) -> dict:
     started = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    t_start = time.monotonic()
     items = load_items(items_path)
     panel = load_panel(panel_path)
     out = Path(out)
@@ -263,11 +258,12 @@ def run(items_path: Path, panel_path: Path, out: Path, budget: float = 0.1, per_
     new = []
     for m in panel["models"]:
         if todo[m["name"]]:
-            rows = PROVIDER_FN[m["provider"]](m, todo[m["name"]])
+            # Each response is cached as it arrives, so a run stopped partway resumes without repeating a call.
             with open(cache_path, "a") as fh:
-                for r in rows:
+                for r in PROVIDER_FN[m["provider"]](m, todo[m["name"]]):
                     fh.write(json.dumps(r, sort_keys=True) + "\n")
-            new += rows
+                    fh.flush()
+                    new.append(r)
     cache = read_cache(cache_path)
     scorer, s1, s2, rows = score(items, panel, cache)
     incl, flagged, ranks = flag(items, s1, s2, budget, per_stratum, seed)
@@ -301,13 +297,14 @@ def run(items_path: Path, panel_path: Path, out: Path, budget: float = 0.1, per_
         "calls_made": CALLS["n"] - calls_before, "cached_responses_used": len(items) * len(panel["models"]) - len(new),
         "cost_usd": round(sum(r.get("cost_usd") or 0.0 for r in new), 6), "git_commit": _git_commit(),
         "started_utc": started, "finished_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "wall_seconds": round(time.monotonic() - t_start, 1),
     }
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1, sort_keys=True) + "\n")
-    (out / "qa_summary.md").write_text(qa_summary(manifest, items, flagged))
+    (out / "qa_summary.md").write_text(qa_summary(manifest, items, flagged, rows))
     return manifest
 
 
-def qa_summary(manifest: dict, items: list[dict], flagged: np.ndarray) -> str:
+def qa_summary(manifest: dict, items: list[dict], flagged: np.ndarray, rows: list | None = None) -> str:
     """The built part of the batch QA report: what was run and what was flagged. No verdicts and no timestamps,
     so the same inputs give the same file. The full report with verdicts and fixes is design only."""
     L = ["# Batch QA summary", "",
@@ -318,6 +315,14 @@ def qa_summary(manifest: dict, items: list[dict], flagged: np.ndarray) -> str:
          f"- Confidential panel: {'yes' if manifest['confidential'] is not False else 'no'}", "",
          "| model | provider | snapshot | prompt |", "|---|---|---|---|"]
     L += [f"| {m['name']} | {m['provider']} | `{m['snapshot']}` | {m['prompt_version']} |" for m in manifest["panel"]]
+    local = [m["name"] for m in manifest["panel"] if m["provider"] == "local"]
+    if rows and local:
+        # From the cached per-response latency, so a rerun from the cache writes the same numbers.
+        L += ["", f"GPU-seconds per item, a {len(items)}-item sample, model load excluded:", "",
+              "| model | GPU-seconds per item |", "|---|---:|"]
+        for name in local:
+            ms = [r["latency_ms"] for rs in rows for r in rs if r["model"] == name]
+            L.append(f"| {name} | {sum(ms) / 1000 / len(ms):.2f} |")
     L += ["", "| stratum | items | flagged |", "|---|---:|---:|"]
     strata = sorted({it["stratum"] for it in items})
     for u in strata:
