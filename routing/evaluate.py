@@ -54,7 +54,8 @@ def assemble() -> dict:
                 on="qid", how="left")
     m["extra_cost"] = m["extra_cost_usd"].map(json.loads)
     m = m.sort_values("qid").reset_index(drop=True)
-    return {"df": m, "n_total": len(m), "cfg": cfg}
+    unparsed = int(d["labels"]["reason"].astype(str).str.startswith("unparsed:").sum())
+    return {"df": m, "n_total": len(m), "cfg": cfg, "unparsed_judge_outputs": unparsed}
 
 
 def _headline_rows(m: pd.DataFrame) -> pd.DataFrame:
@@ -82,6 +83,11 @@ def _residual(y, s, b):
 
 
 # ------------------------------------------------------------------ 1. review lift (budget policy)
+def _fixed(d: dict) -> str:
+    """A rate the design fixes, printed without an interval."""
+    return f"{100 * d['est']:.1f}%"
+
+
 def review_lift(m: pd.DataFrame) -> dict:
     out = {}
     h = _headline_rows(m)
@@ -99,7 +105,8 @@ def review_lift(m: pd.DataFrame) -> dict:
                                "flagged_fraction": stats.wilson(int(fl.sum()), len(fl)),
                                "precision": stats.wilson(int(y[fl].sum()), int(fl.sum())),
                                "catch_rate": stats.boot(lambda yy, ss: _catch(yy, ss, b), y, s),
-                               "random_catch_rate": stats.wilson(int(fl.sum()), len(fl)),
+                               # A random reviewer catches the flagged fraction of errors in expectation. The budget fixes it, so no interval.
+                               "random_catch_rate": {"est": float(fl.sum() / len(fl)), "fixed_by_budget": True},
                                "lift": stats.boot(lambda yy, ss: _lift(yy, ss, b), y, s),
                                "residual_error_rate": stats.boot(lambda yy, ss: _residual(yy, ss, b), y, s)}
     return out
@@ -175,8 +182,8 @@ def residual_render(rc: dict, lift: dict, best: str) -> list[str]:
     for sc in data.SCORERS:
         L.append(f"| {sc} | " + " | ".join(_pct(p) for p in rc[sc]) + " |")
     if reached is None:
-        L += ["", f"`{best}` does not bring residual error to half the base rate ({100 * half:.1f}%) by a 0.50 budget; "
-              f"at 0.50 it reaches {_pct(rc[best][-1])}."]
+        L += ["", f"`{best}` does not bring residual error to half the base rate ({100 * half:.1f}%) by a 0.50 budget. "
+              f"At 0.50 it reaches {_pct(rc[best][-1])}."]
     else:
         i = rc["budgets"].index(reached)
         L += ["", f"`{best}` reaches half the base error rate ({100 * half:.1f}%) at a budget of {reached:.2f}, where residual error is {_pct(rc[best][i])}."]
@@ -253,25 +260,27 @@ def cascade(m: pd.DataFrame, cal: dict) -> dict:
 
 
 def fig_cascade(cas: dict, fl: dict) -> None:
-    fig, ax = plt.subplots(figsize=(7.5, 5))
-    for sc, pts in cas["scorers"].items():
-        for fam, marker, ls in (("budget", "o", "-"), ("risk", "^", ":")):
+    fig, axes = plt.subplots(1, 2, figsize=(12, 5), sharey=True)
+    for ax, (fam, marker) in zip(axes, (("budget", "o"), ("risk", "^"))):
+        for sc, pts in cas["scorers"].items():
             sel = [p for k, p in pts.items() if p["policy"] == fam]
             if not sel:
                 continue
             xs = [p["cost_per_1000"]["est"] for p in sel]
             ys = [p["error"]["est"] for p in sel]
             ye = [[p["error"]["est"] - p["error"]["lo"] for p in sel], [p["error"]["hi"] - p["error"]["est"] for p in sel]]
-            base = "length (control)" if sc == "length" else sc + (" (not distinguishable from length)" if fl.get(sc) else "")
-            label = f"{base}, {fam} policy"
-            ax.errorbar(xs, ys, yerr=ye, fmt=marker + ls, color=COLORS[sc], label=label, capsize=2, alpha=0.9, ms=6)
-    for name, mk in (("all_cheap", "s"), ("all_strong", "D")):
-        p = cas[name]
-        ax.plot(p["cost_per_1000"]["est"], p["error"]["est"], mk, ms=11, color="black", label=name.replace("_", " "))
-    ax.set_xlabel("cost per 1000 queries (USD, config/pricing.json)")
-    ax.set_ylabel("error rate after routing")
-    ax.set_title("Cascade frontier on test: circles budget policy, triangles risk policy")
-    ax.legend(fontsize=6, ncol=2)
+            label = "length (control)" if sc == "length" else sc + (" (not distinguishable from length)" if fl.get(sc) else "")
+            ax.errorbar(xs, ys, yerr=ye, fmt=marker + ("--" if sc == "length" else "-"), color=COLORS[sc], label=label,
+                        capsize=2, alpha=0.9, ms=6)
+        for name, mk in (("all_cheap", "s"), ("all_strong", "D")):
+            p = cas[name]
+            ax.plot(p["cost_per_1000"]["est"], p["error"]["est"], mk, ms=11, color="black", label=name.replace("_", " "))
+        ax.set_xlabel("cost per 1000 queries (USD, config/pricing.json)")
+        ax.set_title(f"{fam} policy" + (" (fixed escalation share)" if fam == "budget" else " (calibrated cutoffs)"))
+        ax.grid(alpha=0.3)
+    axes[0].set_ylabel("error rate after routing (bars: 95% bootstrap)")
+    axes[0].legend(fontsize=7)
+    fig.suptitle("Cascade frontier on the test split")
     fig.tight_layout()
     fig.savefig(data.FIGURES / "cascade_frontier.png", dpi=120, metadata={"Software": None})
     plt.close(fig)
@@ -323,6 +332,8 @@ def fig_risk_coverage(rc: dict, fl: dict) -> None:
         label = "length (control)" if sc == "length" else sc + (" (not distinguishable from length)" if fl.get(sc) else "")
         ax.plot(c["coverage"], c["risk"], "--" if sc == "length" else "-", color=COLORS[sc], label=label,
                 marker="x" if fl.get(sc) else None, ms=3)
+    for i, alpha in enumerate(calibrate.ALPHAS):
+        ax.axhline(alpha, color="#999999", lw=0.8, ls=":", label="risk targets alpha" if i == 0 else None)
     ax.set_xlabel("coverage (fraction of rows returned without escalation)")
     ax.set_ylabel("selective risk (error rate among returned rows)")
     ax.set_title("Risk-coverage on the test split")
@@ -418,8 +429,12 @@ def render_report(ev: dict, g: dict, cal: dict, fl: dict, calls: dict, cfg: dict
          "cutoff drift subsection use fixed cutoffs from results/calibration.json.", "",
          "## Summary", "",
          f"On {lift['_n']} test rows with a consensus label, the cheap model ({cfg['cheap']}) has an error rate of {_pct(lift['_error_rate'])}. "
+         f"Rows without a consensus label are dropped before ranking, so the budget applies to these {lift['_n']} rows. "
+         "A deployment batch would still contain them, so this is an evaluation choice, not a policy. "
+         f"Judge replies that could not be parsed count as AMBIGUOUS, and there were {ev['unparsed_judge_outputs']}. "
          f"Under the budget policy at 20 percent, the best scorer is `{best}`{tag}, catching {_pct(b20['catch_rate'])} of errors "
-         f"against {_pct(b20['random_catch_rate'])} for random, a lift of {stats.f(b20['lift'], 2)}; the best free scorer is `{free}` "
+         f"against {_fixed(b20['random_catch_rate'])} for a random reviewer, a rate the budget fixes, "
+         f"a lift of {stats.f(b20['lift'], 2)}. The best free scorer is `{free}` "
          f"at lift {stats.f(lift[free]['0.2']['lift'], 2)}. "
          f"Residual error among unreviewed rows at that budget is {_pct(b20['residual_error_rate'])} for `{best}`. "
          f"The cascade at the `{best}` {bp_name.replace('_', ' ')} point has error {_pct(bp['error'])} at {_usd(bp['cost_per_1000'])} per thousand queries, "
@@ -443,12 +458,12 @@ def render_report(ev: dict, g: dict, cal: dict, fl: dict, calls: dict, cfg: dict
     L += ["", "## Review lift", "",
           "Budget policy: the top ceil(budget * n) rows of the test batch. Random-baseline catch rate equals the exact flagged fraction.", "",
           "![review lift](../figures/review_lift.png)", "",
-          "| scorer | budget | flagged | catch rate | random | lift | precision | residual error |", "|---|---:|---|---|---|---|---|---|"]
+          "| scorer | budget | flagged | catch rate | random (fixed by budget) | lift | precision | residual error |", "|---|---:|---|---|---|---|---|---|"]
     for sc in data.SCORERS:
         for b in BUDGETS:
             r = lift[sc][str(b)]
             L.append(f"| {sc}{_star(sc, fl)} | {b:.2f} | {_pct(r['flagged_fraction'])} | {_pct(r['catch_rate'])} | "
-                     f"{_pct(r['random_catch_rate'])} | {stats.f(r['lift'], 2)} | {_pct(r['precision'])} | {_pct(r['residual_error_rate'])} |")
+                     f"{_fixed(r['random_catch_rate'])} | {stats.f(r['lift'], 2)} | {_pct(r['precision'])} | {_pct(r['residual_error_rate'])} |")
     L += ["", "`*` marks a scorer not distinguishable from length. `length` is the control. Precision is the fraction of flagged rows "
           "that are INCORRECT, which is what a reviewer sees. Residual error is the error rate among unflagged rows, assuming review fixes what it finds.", ""]
     L += residual_render(ev["residual_curve"], lift, best)
@@ -470,10 +485,10 @@ def render_report(ev: dict, g: dict, cal: dict, fl: dict, calls: dict, cfg: dict
         L.append(f"| {r['scorer']}{_star(r['scorer'], fl)} | {r['extra_calls']} | {_usd(r['extra_cost_per_1000'])} | {stats.f(r['lift_0.2'], 2)} |")
     L += prevalence.render(ev["prevalence"], best, fl)
     L += ["", "## Cascade frontier", "", "![cascade frontier](../figures/cascade_frontier.png)", "",
-          f"Endpoints: all cheap error {_pct(cas['all_cheap']['error'])} at {_usd(cas['all_cheap']['cost_per_1000'])} per 1000; "
+          f"Endpoints: all cheap error {_pct(cas['all_cheap']['error'])} at {_usd(cas['all_cheap']['cost_per_1000'])} per 1000, and "
           f"all strong error {_pct(cas['all_strong']['error'])} at {_usd(cas['all_strong']['cost_per_1000'])} per 1000. "
-          "The strong model's error rate is the ceiling of any cascade. Budget points (circles) escalate the top ceil(budget * n) rows of the batch; "
-          "risk points (triangles) escalate rows at or above a fixed cutoff from results/calibration.json, so their escalated fraction floats.", "",
+          "The strong model's error rate is the ceiling of any cascade. Budget points (circles) escalate the top ceil(budget * n) rows of the batch. "
+          "Risk points (triangles) escalate rows at or above a fixed cutoff from results/calibration.json, so their escalated fraction floats.", "",
           "| scorer | policy | point | cutoff | escalated | error | cost per 1000 | gap closed | cost fraction | fix rate | break rate |",
           "|---|---|---|---:|---|---|---|---|---|---|---|"]
     for sc, pts in cas["scorers"].items():
@@ -485,7 +500,7 @@ def render_report(ev: dict, g: dict, cal: dict, fl: dict, calls: dict, cfg: dict
           "Break rate: among escalated rows the cheap model got right, the fraction the strong model got wrong. "
           "Gap closed: (error all cheap minus error at point) over (error all cheap minus error all strong). "
           "Cost fraction: (cost at point minus cost all cheap) over (cost all strong minus cost all cheap). Both bootstrapped jointly over rows. "
-          "`risk_calcut_b` is the fixed cutoff that flagged the top b fraction on calibration; "
+          "`risk_calcut_b` is the fixed cutoff that flagged the top b fraction on calibration. "
           "`risk_alpha_a` points appear only when calibrate_risk finds a threshold.", "",
           "## Risk-coverage", "", "![risk coverage](../figures/risk_coverage.png)", "",
           "| scorer | AURC | oracle AURC |", "|---|---|---:|"]
@@ -521,7 +536,7 @@ def render_report(ev: dict, g: dict, cal: dict, fl: dict, calls: dict, cfg: dict
         L += ["", "## Human labels", "", "Included verbatim from results/human_agreement.md (headings demoted two levels).", "", demoted]
     L += ["", "## Limitations", "",
           "- Short-answer QA (HaluEval) only. Long multi-claim outputs need claim-level scoring (docs/ROADMAP.md).",
-          "- OpenAI models only for generation. Logprob scorers need a provider that returns logprobs; consistency and P(True) do not.",
+          "- OpenAI models only for generation. Logprob scorers need a provider that returns logprobs. Consistency and P(True) do not.",
           "- Labels are from two LLM judges from one provider, not humans. AMBIGUOUS rows are excluded and counted above.",
           f"- Conformal thresholds are calibrated on {cal['n']} rows. The required-n table shows what a guarantee would need.",
           "- Budget routing needs the whole batch to take a quantile. Streaming needs a running quantile with a warmup window (docs/ROADMAP.md).",
@@ -538,7 +553,8 @@ def run() -> dict:
     g = json.loads((data.RESULTS / "gates_test.json").read_text())
     fl = gates.flags("test")
     lift = review_lift(m)
-    ev = {"n_total": a["n_total"], "review_lift": lift, "cutoff_drift": cutoff_drift(m, cal), "cascade": cascade(m, cal),
+    ev = {"n_total": a["n_total"], "unparsed_judge_outputs": a["unparsed_judge_outputs"], "review_lift": lift,
+          "cutoff_drift": cutoff_drift(m, cal), "cascade": cascade(m, cal),
           "cost_tiers": cost_tiers(m, lift), "risk_coverage": risk_coverage(m), "length_strata": length_strata(m),
           "conformal": conformal(m, cal), "prevalence": prevalence.run(_headline_rows(m)), "residual_curve": residual_curve(m)}
     ev["best_scorer"] = best_scorer(lift, fl)

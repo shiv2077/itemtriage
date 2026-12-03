@@ -7,14 +7,14 @@ rows of the test batch by batch quantile.
 
 ## Pitch
 
-It is a risk-routing layer for model-generated content. A free signal from the model orders outputs by risk, a per-deployment calibration turns that into a threshold, and the layer routes each output to return, escalate, or human review. On a held-out set of 300 questions with blind two-judge labels, reviewing the top 20 percent by risk under the budget policy catches 37.0% [32.4, 41.8] of errors against 20.2% [16.0, 25.2] for random, and the cascade brings error from 46.4% [40.5, 52.3] to 33.2% [27.7, 39.1], closing 61.0% [46.9, 77.1] of the gap to the strong model for 35.7% [29.4, 41.8] of the incremental cost.
+It is a risk-routing layer for model-generated content. A free signal from the model orders outputs by risk, a per-deployment calibration turns that into a threshold, and the layer routes each output to return, escalate, or human review. On a held-out set of 300 questions with blind two-judge labels, reviewing the top 20 percent by risk under the budget policy catches 37.0% [32.4, 41.8] of errors against 20.2% for random, and the cascade brings error from 46.4% [40.5, 52.3] to 33.2% [27.7, 39.1], closing 61.0% [46.9, 77.1] of the gap to the strong model for 35.7% [29.4, 41.8] of the incremental cost.
 
 ## Headline table, 0.20 budget, budget policy
 
-| scorer | extra calls | extra cost per 1000 | lift | catch rate | random | precision | residual error |
+| scorer | extra calls | extra cost per 1000 | lift | catch rate | random (fixed by budget) | precision | residual error |
 |---|---:|---|---|---|---|---|---|
-| `p_true` (best) | 1 | $0.01 [0.01, 0.01] | 1.83 [1.60, 2.07] | 37.0% [32.4, 41.8] | 20.2% [16.0, 25.2] | 86.2% [75.1, 92.8] | 37.1% [30.6, 43.7] |
-| `mean_logprob` (best free) | 0 | $0.00 [0.00, 0.00] | 1.61 [1.39, 1.86] | 32.6% [28.0, 37.6] | 20.2% [16.0, 25.2] | 75.9% [63.5, 85.0] | 39.7% [33.2, 46.3] |
+| `p_true` (best) | 1 | $0.01 [0.01, 0.01] | 1.83 [1.60, 2.07] | 37.0% [32.4, 41.8] | 20.2% | 86.2% [75.1, 92.8] | 37.1% [30.6, 43.7] |
+| `mean_logprob` (best free) | 0 | $0.00 [0.00, 0.00] | 1.61 [1.39, 1.86] | 32.6% [28.0, 37.6] | 20.2% | 75.9% [63.5, 85.0] | 39.7% [33.2, 46.3] |
 
 Base error rate with no review: 47.0% [41.3, 52.8] on 287 rows with a consensus label.
 Precision of the `p_true` flagged slice at 0.20: 86.2% [75.1, 92.8]. Prevalence: At 10 percent prevalence a reviewer working the flagged slice from `p_true` would see precision 29.4% [23.5, 41.2]: roughly 3 rows read per error found, against 10 at random.
@@ -36,13 +36,13 @@ the conditional fix rate is 53.7% [41.9, 65.1], and the strong model's own error
 ## The worst number
 
 Cutoff drift at the 0.20 budget. A cutoff fixed as the 20 percent quantile on the 828-row calibration split flagged
-30.3% [25.3, 35.9] of test rows for `min_k_logprob` (calibration cutoff 0.6193, batch cutoff on test 0.7263); for
+30.3% [25.3, 35.9] of test rows for `min_k_logprob` (calibration cutoff 0.6193, batch cutoff on test 0.7263). For
 `mean_logprob` it flagged 27.2% [22.4, 32.6]. A budget that does not deliver its budget is not a budget. This is why ADR-018 exists:
 budget policies take the quantile on the batch being routed, and calibrated cutoffs are used only by risk policies.
 
 Runner up: no risk-controlled threshold qualifies at n=828 for any scorer at any alpha (15 of 15 cells).
 Alpha 0.10 at 70 percent coverage needs 165 calibration rows at zero empirical risk and 658 at
-risk 0.05. The function is shipped; the sample size is not.
+risk 0.05. The function is shipped. The sample size is not.
 
 ## Regenerate everything
 
@@ -74,7 +74,7 @@ It flags exactly ceil(0.20 * n) rows, writes `policy`, `cutoff_applied` and `lan
 ## Twelve likely interview questions
 
 1. **What is the lift at a 20 percent budget and is it worth infrastructure?** Under the budget policy the best scorer,
-   `p_true`, gives lift 1.83 [1.60, 2.07], catching 37.0% [32.4, 41.8] of errors against 20.2% [16.0, 25.2] for random. The number a dataset
+   `p_true`, gives lift 1.83 [1.60, 2.07], catching 37.0% [32.4, 41.8] of errors against 20.2% for random. The number a dataset
    team ships is residual error: 37.1% [30.6, 43.7] after review against 47.0% [41.3, 52.8] without. The free scorer `mean_logprob` gives
    1.61 [1.39, 1.86] for nothing, so the lift is real and cheap, but it is not large.
 
@@ -107,7 +107,7 @@ It flags exactly ceil(0.20 * n) rows, writes `policy`, `cutoff_applied` and `lan
 8. **Is the conformal threshold a guarantee?** No: at n=828 no scorer has a threshold whose Hoeffding bound clears
    alpha 0.05, 0.10 or 0.20 (15 cells say "none qualifies"). Alpha 0.10 at 70 percent coverage needs
    165 rows at zero empirical risk and 658 at risk 0.05. The function is correct
-   and shipped; the sample size is not.
+   and shipped. The sample size is not.
 
 9. **What happens with a provider that has no logprobs?** Two scorers are text-only. `consistency_k3` reaches AUROC
    0.727 [0.664, 0.787] and lift 1.72 [1.50, 1.99] at $0.07 [0.07, 0.07] per 1000; `p_true` is the best

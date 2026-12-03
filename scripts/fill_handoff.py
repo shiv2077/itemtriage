@@ -43,7 +43,7 @@ def quoted(pattern: str, text: str) -> str:
 
 summary = section(REPORT, "## Summary")
 best = quoted(r"the best scorer is `(\w+)`", summary)
-free = quoted(r"the best free scorer is `(\w+)`", summary)
+free = quoted(r"[Tt]he best free scorer is `(\w+)`", summary)
 n_rows = quoted(r"On (\d+) test rows", summary)
 base_err = quoted(r"error rate of ([\d.]+% \[[\d., ]+\])", summary)
 
@@ -157,7 +157,7 @@ rows of the test batch by batch quantile.
 
 ## Headline table, 0.20 budget, budget policy
 
-| scorer | extra calls | extra cost per 1000 | lift | catch rate | random | precision | residual error |
+| scorer | extra calls | extra cost per 1000 | lift | catch rate | random (fixed by budget) | precision | residual error |
 |---|---:|---|---|---|---|---|---|
 | `{best}` (best) | {tier(best)[1]} | {tier(best)[2]} | {L(best)[5]} | {L(best)[3]} | {L(best)[4]} | {L(best)[6]} | {L(best)[7]} |
 | `{free}` (best free) | {tier(free)[1]} | {tier(free)[2]} | {L(free)[5]} | {L(free)[3]} | {L(free)[4]} | {L(free)[6]} | {L(free)[7]} |
@@ -182,13 +182,13 @@ the conditional fix rate is {bp_fix}, and the strong model's own error rate is {
 ## The worst number
 
 Cutoff drift at the 0.20 budget. A cutoff fixed as the 20 percent quantile on the {n_cal}-row calibration split flagged
-{worst[3]} of test rows for `{worst_sc}` (calibration cutoff {worst[2]}, batch cutoff on test {worst[4]}); for
+{worst[3]} of test rows for `{worst_sc}` (calibration cutoff {worst[2]}, batch cutoff on test {worst[4]}). For
 `mean_logprob` it flagged {ml[3]}. A budget that does not deliver its budget is not a budget. This is why ADR-018 exists:
 budget policies take the quantile on the batch being routed, and calibrated cutoffs are used only by risk policies.
 
 Runner up: no risk-controlled threshold qualifies at n={n_cal} for any scorer at any alpha ({none_count} of {none_count} cells).
 Alpha 0.10 at 70 percent coverage needs {req[('0.1', '0.7')][2]} calibration rows at zero empirical risk and {req[('0.1', '0.7')][3]} at
-risk 0.05. The function is shipped; the sample size is not.
+risk 0.05. The function is shipped. The sample size is not.
 
 ## Regenerate everything
 
@@ -253,7 +253,7 @@ It flags exactly ceil(0.20 * n) rows, writes `policy`, `cutoff_applied` and `lan
 8. **Is the conformal threshold a guarantee?** No: at n={n_cal} no scorer has a threshold whose Hoeffding bound clears
    alpha 0.05, 0.10 or 0.20 ({none_count} cells say "none qualifies"). Alpha 0.10 at 70 percent coverage needs
    {req[('0.1', '0.7')][2]} rows at zero empirical risk and {req[('0.1', '0.7')][3]} at risk 0.05. The function is correct
-   and shipped; the sample size is not.
+   and shipped. The sample size is not.
 
 9. **What happens with a provider that has no logprobs?** Two scorers are text-only. `consistency_k3` reaches AUROC
    {auroc('consistency_k3')} and lift {L('consistency_k3')[5]} at {tier('consistency_k3')[2]} per 1000; `p_true` is the best
