@@ -36,7 +36,9 @@ jobs:
           python -m routing.cli evaluate
           python scripts/fill_handoff.py
           python scripts/system_design_numbers.py
+          python scripts/make_headline_chart.py
+          python -m itemtriage.cli example
           python -m itemtriage.cli report
       # Figures under figures/ are excluded because PNG bytes vary across font setups.
       - name: Determinism check
-        run: git diff --exit-code -- reports/ results/*.json results/*.md HANDOFF.md README.md docs/SYSTEM_DESIGN.md docs/RESULTS.md docs/*.svg docs/*.excalidraw
+        run: git diff --exit-code -- reports/ results/*.json results/*.md results/itemtriage/reviewer_example.json HANDOFF.md README.md docs/SYSTEM_DESIGN.md docs/RESULTS.md examples/README.md docs/*.svg docs/*.excalidraw
