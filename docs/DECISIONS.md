@@ -633,3 +633,163 @@ test, a drift the cutoff-drift table records. Budget-policy test results do not 
 unchanged for every scorer except `length_residual`, whose fit moved.
 
 **Evidence:** `reports/routing_calibration_change.md`, `results/calibration_change.json`, `results/calibration.json`.
+
+---
+
+## ADR-036: The response cache is keyed by item hash, model snapshot and prompt version
+
+**Status:** accepted
+
+**Context:** A production run must be reproducible from stored responses and must never pay twice for the same
+call. The study keys its raw files by `item_id` alone (`panel_api.done_ids`). That key cannot tell an edited item
+from the original, a new model snapshot from the old one, or a changed prompt from the one that produced the
+cached answer. In the study's API pass, every call to `gpt-4o` was served by one dated snapshot, but the backend
+fingerprint took 9 values over 5,700 calls, and `gpt-4o-mini`'s took 41 (`results/itemtriage/api_snapshots.json`).
+
+**Decision:** `itemtriage run` keys each cached response by `(item_hash, model_snapshot, prompt_version)`.
+`item_hash` is `ingest.text_hash(question, options)`, so an edit to the text or the options is a new key. The
+snapshot is the dated model name from the panel file, and the run records the fingerprint the provider
+returned beside each response. The cache is append-only JSONL in the run's output folder.
+
+**Alternatives rejected:**
+- *`item_id` alone*: a reused id silently serves a stale answer after an edit or a model change.
+- *Including the fingerprint in the key*: the provider sets it and it changes within one pass, so every run
+  would miss the cache. It is recorded, not keyed.
+
+**Consequences:** A rerun on the same items, panel and prompt makes no calls. Changing any of the three forces new
+calls for exactly the affected items.
+
+**Where it breaks:** a provider can change weights under a fixed snapshot name. The key cannot detect that. The
+recorded fingerprint can, which is why monitoring watches the fingerprint mix (SYSTEM_DESIGN section 8).
+
+**Evidence:** `itemtriage/run.py`, `tests/itemtriage/test_run.py`, `results/itemtriage/api_snapshots.json`.
+
+---
+
+## ADR-037: Panel providers are chosen for confidentiality first and cost second
+
+**Status:** accepted
+
+**Context:** A private benchmark is worth less once its items reach a provider's training data or logs. OpenAI's
+data-controls page (read 3 December 2026) says abuse-monitoring logs are "retained for up to 30 days" by default,
+and zero retention needs OpenAI's prior approval. The study's API pass used the default terms.
+
+**Decision:** A client panel uses only endpoints whose terms exclude training on and retention of client items,
+meaning an approved zero-retention organisation, or models the team hosts itself. `itemtriage run` defaults to
+local models. An API provider runs only when the panel file sets `confidential: false`, which is a statement
+that the items may leave the boundary.
+
+**Alternatives rejected:**
+- *The cheapest provider*: cost is small beside expert time (SYSTEM_DESIGN section 6), so it should not decide
+  where client items go.
+- *Any API with training opted out*: opting out of training still leaves the retention window.
+
+**Consequences:** The confidential route is the weaker panel. On the Study 1 test fold at a 10% budget, the local
+five-model `conf_w` reaches 13.0% precision and the two-model API `conf` reaches 17.8%. In expert time, the local
+panel needs more expert-minutes per error found. SYSTEM_DESIGN section 6 gives the paired difference as the
+generated "cost of confidentiality" line. The API figure is exploratory and post-unblinding.
+
+**Where it breaks:** if no zero-retention organisation is available and local hardware is small, the panel
+stays weak. The remedy is a larger self-hosted model, which costs GPU time that this repository never logged.
+
+**Evidence:** `docs/SYSTEM_DESIGN.md` section 3 and 6, `results/system_design_numbers.json`,
+`results/itemtriage/explore.json` (`confidentiality_cost`).
+
+---
+
+## ADR-038: The budget policy is a global quantile by default, per stratum on request
+
+**Status:** accepted
+
+**Context:** Flaws cluster by topic. Virology holds 41 of the 117 test errors in Study 1. A global budget follows
+the errors, and a per-stratum budget spreads review evenly.
+
+**Decision:** `itemtriage run` flags the top `ceil(budget × n)` items of the batch by default. `--per-stratum`
+gives each stratum its own `ceil(budget × n_stratum)`.
+
+**Alternatives rejected:**
+- *Per stratum by default*: measured on the Study 1 test fold at a 10% budget (exploratory, post-unblinding,
+  `results/itemtriage/explore.json` `budget_policy`), per-subject precision minus global precision is
+  -5.3 [-8.4, -2.7] points for Study 1 `conf_w` and -6.5 [-10.5, -4.1] points for the seven-model `conf_w`.
+  With virology excluded the two policies are level: -0.6 [-2.4, +0.6] and +0.3 [-1.7, +1.3] points.
+
+**Consequences:** The default finds the most errors per review hour when errors cluster, and it costs nothing
+when they do not.
+
+**When per stratum is right:** the client needs every stratum audited, for example a release gate that requires
+each subject's items to be read, or strata that ship to different customers. It also suits a batch whose
+strata are small enough that a global quantile would leave some unreviewed by chance. The cost is the
+precision gap above.
+
+**Evidence:** `itemtriage/explore.py::budget_policy`, `reports/itemtriage_report.md`.
+
+---
+
+## ADR-039: Diagrams are generated as SVG and Excalidraw from one source
+
+**Status:** accepted
+
+**Context:** The architecture diagrams existed only as `.excalidraw` JSON, which GitHub shows as raw text. The
+study diagram also drifted from the code: it said the API panel never ran.
+
+**Decision:** `scripts/diagram.py` writes both an SVG and an Excalidraw file from one list of boxes, arrows and
+regions. Arrows are computed from box edges, so they stay bound. A layout check refuses text that overflows its
+box, overlapping boxes, and fonts below 14 px at the README's 840 px width. CI regenerates all three diagrams
+and fails on a byte difference.
+
+**Alternatives rejected:**
+- *Hand-drawn PNGs*: they cannot be diffed or regenerated, and nothing catches stale text.
+- *Rendering Excalidraw in a headless browser*: a heavy dependency for three static pictures.
+
+**Where it breaks:** the fit check estimates glyph width, so an unusual font can still overflow. Text gets a
+15% margin, and a human checks each change in the rendered README.
+
+**Evidence:** `scripts/diagram.py`, `tests/test_diagrams.py`.
+
+---
+
+## ADR-040: `itemtriage run` reads JSONL with a schema version and scores with `conf` when it can
+
+**Status:** accepted
+
+**Context:** Ingest was hard-wired to MMLU-Redux, so nobody could run the method on their own items.
+
+**Decision:** `itemtriage run` reads one JSON object per line: `schema_version`, `id`, `question`, `options`,
+`key` and an optional `stratum`. The run refuses an unknown schema version, a duplicate id or a key outside the
+options. The scorer is `conf` when every panel model returns option probabilities, and `disagree` otherwise, each
+with the study's tie key.
+
+**Alternatives rejected:**
+- *CSV*: the options are a list, and CSV turns that into quoting rules.
+- *Parquet*: nobody writes it by hand, and the input is meant to be hand-checkable.
+- *`disagree` always*: with few models it takes few values and leaves the ranking to ties. In Study 2, one random
+  leaderboard model reaches 10.9% precision at 10% with `conf` and 5.3% with `disagree` (exploratory,
+  post-unblinding, `reports/itemtriage_report.md`).
+
+**Where it breaks:** a provider that returns no probabilities forces `disagree`, which is weak for small panels.
+The run says which scorer it used in its manifest.
+
+**Evidence:** `itemtriage/run.py`, `tests/itemtriage/test_run.py`, `examples/`.
+
+---
+
+## ADR-041: CI runs a fast job on every push and the full determinism job nightly and on demand
+
+**Status:** accepted
+
+**Context:** The single CI job reran Study 2 on every push. On PR #4 it took 28 to 35 minutes, so a docs fix waited
+half an hour for a result that could not change.
+
+**Decision:** `ci.yml` runs on every push and pull request. It runs lint, the tests not marked `slow`, the three
+diagram scripts, the back-of-envelope script and the reports regenerated from cached results, then fails on any
+byte difference. `ci-full.yml` runs nightly and on demand. It is the old job: slow tests, the exploratory step,
+the API point, Study 2, and a byte check over every generated file.
+
+**Alternatives rejected:**
+- *The full job on every push*: half an hour per commit.
+- *Dropping Study 2 from CI*: the determinism claim would then cover only part of the results.
+
+**Where it breaks:** a change that alters `study2.json` can land between nightly runs. The rule in
+`CONTRIBUTING.md` closes that gap: the full job must pass on a branch before it merges to `main`.
+
+**Evidence:** `.github/workflows/ci.yml`, `.github/workflows/ci-full.yml`, `CONTRIBUTING.md`.
