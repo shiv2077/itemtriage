@@ -29,6 +29,7 @@ jobs:
       - name: Regenerate routing calibration, report and handoff from committed CSVs
         run: |
           python -m routing.cli calibrate
+          python -m routing.cli agreement --split test
           python -m routing.cli evaluate
           python scripts/fill_handoff.py
           python -m routing.cli judge-change

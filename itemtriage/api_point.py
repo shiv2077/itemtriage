@@ -17,6 +17,10 @@ import pandas as pd
 from . import collect, costs, evaluate, panel_api, panel_local, paths, rank, scorers
 
 OUT = paths.RESULTS / "api_point.json"
+# The seven-model IRT fit is cached: L-BFGS-B lands on slightly different optima across BLAS builds, which
+# moved printed digits between machines. CI reads the cache. Refit with `api-point --refit-irt`.
+SCORES7 = paths.RESULTS / "api_point_scores.parquet"
+INFO7 = paths.RESULTS / "api_point_irt.json"
 PANEL7 = list(panel_api.API_MODELS) + list(panel_local.PANEL_LOCAL)
 NAMES7 = ("conf_w", "conf", "disagree", "irt_small", "ptrue_key", "length")
 PAIRS7 = [("conf_w", "disagree"), ("conf_w", "irt_small"), ("ptrue_key", "conf_w")]
@@ -51,14 +55,25 @@ def usd_per_1000_items() -> dict:
     return out
 
 
-def run() -> dict:
+def panel7_scores(refit: bool = False) -> tuple[pd.DataFrame, dict]:
+    """Seven-model Study 1 scores and IRT info, from the cache unless refit is asked for or it is missing."""
+    if not refit and SCORES7.exists() and INFO7.exists():
+        return pd.read_parquet(SCORES7), json.loads(INFO7.read_text())
+    s7, info7 = scorers.build(PANEL7)
+    paths.RESULTS.mkdir(parents=True, exist_ok=True)
+    s7.to_parquet(SCORES7, index=False)
+    INFO7.write_text(json.dumps(info7, indent=1, sort_keys=True, default=float))
+    return s7, info7
+
+
+def run(refit: bool = False) -> dict:
     f = evaluate.frame(caller="itemtriage.api_point")
     test = f[(f["fold"] == "test") & f["flaw_primary"].notna()]
     ids = test["item_id"].to_numpy()
     y = test["flaw_primary"].to_numpy(float)
     idx = evaluate.boot_indices(len(test))
 
-    s7, info7 = scorers.build(PANEL7)
+    s7, info7 = panel7_scores(refit)
     s7 = s7.set_index("item_id").loc[ids]
     S7 = {k: (s7[k].to_numpy(float), s7[scorers.TIE_KEY[k]].to_numpy(float)) for k in NAMES7}
     panel7 = evaluate.evaluate_scorers(y, S7, idx, PAIRS7)
