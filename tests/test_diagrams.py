@@ -53,3 +53,14 @@ def test_checks_catch_a_bad_layout():
                                               diagram.Box("b", 30, 10, 60, 40, ["x"], fs=10)])
     bad = " ".join(diagram.problems(d))
     assert "wide" in bad and "overlaps" in bad and "px" in bad
+
+
+def test_design_only_boxes_match_the_design_doc():
+    """Every dashed box in the system design diagram is listed as design only in SYSTEM_DESIGN section 10."""
+    text = (ROOT / "docs" / "SYSTEM_DESIGN.md").read_text()
+    section = text[text.index("## 10. Built and design only"):text.index("## 11.")]
+    design_only = " ".join(line.split("|")[2] for line in section.splitlines()
+                           if line.startswith("|") and line.count("|") >= 3 and "---" not in line).lower()
+    for b in _load("make_system_design_diagram").build().boxes:
+        if b.dashed:
+            assert b.lines[0].rstrip(",").lower() in design_only, f"dashed box {b.id!r} is not design only in section 10"
