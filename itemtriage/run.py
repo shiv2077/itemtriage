@@ -53,7 +53,8 @@ def load_items(path: Path) -> list[dict]:
         if not 2 <= len(opts) <= len(paths.LETTERS) or not all(isinstance(o, str) for o in opts):
             raise ValueError(f"line {n}: options must be 2 to {len(paths.LETTERS)} strings")
         if not 0 <= r["key"] < len(opts):
-            raise ValueError(f"line {n}: key {r['key']} is outside the {len(opts)} options")
+            raise ValueError(f"line {n}: key {r['key']} is outside the options. key is the 0-based index into "
+                             f"options, so it must be 0 to {len(opts) - 1}")
         if r["id"] in seen:
             raise ValueError(f"line {n}: duplicate id {r['id']!r}")
         seen.add(r["id"])
@@ -302,4 +303,26 @@ def run(items_path: Path, panel_path: Path, out: Path, budget: float = 0.1, per_
         "started_utc": started, "finished_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1, sort_keys=True) + "\n")
+    (out / "qa_summary.md").write_text(qa_summary(manifest, items, flagged))
     return manifest
+
+
+def qa_summary(manifest: dict, items: list[dict], flagged: np.ndarray) -> str:
+    """The built part of the batch QA report: what was run and what was flagged. No verdicts and no timestamps,
+    so the same inputs give the same file. The full report with verdicts and fixes is design only."""
+    L = ["# Batch QA summary", "",
+         f"- Items: {manifest['items']} (input sha256 `{manifest['input_sha256'][:16]}`)",
+         f"- Flagged for review: {manifest['flagged']} at a {100 * manifest['budget']:g}% budget, {manifest['policy']} policy",
+         f"- Scorer: `{manifest['scorer']}`" + (f", ties broken by `{manifest['tie_key']}`" if manifest["tie_key"] else ""),
+         f"- Cutoff score: {manifest['cutoff']:.6f}" if manifest["cutoff"] is not None else "- Cutoff score: none",
+         f"- Confidential panel: {'yes' if manifest['confidential'] is not False else 'no'}", "",
+         "| model | provider | snapshot | prompt |", "|---|---|---|---|"]
+    L += [f"| {m['name']} | {m['provider']} | `{m['snapshot']}` | {m['prompt_version']} |" for m in manifest["panel"]]
+    L += ["", "| stratum | items | flagged |", "|---|---:|---:|"]
+    strata = sorted({it["stratum"] for it in items})
+    for u in strata:
+        idx = [i for i, it in enumerate(items) if it["stratum"] == u]
+        L.append(f"| {u} | {len(idx)} | {int(flagged[idx].sum())} |")
+    L += ["", "Reviewer verdicts, fixes and review coverage are not part of this summary. The review tooling that "
+          "records them is design only (docs/SYSTEM_DESIGN.md, section 9).", ""]
+    return "\n".join(L)
