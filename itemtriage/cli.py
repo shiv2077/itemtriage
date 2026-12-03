@@ -150,7 +150,7 @@ def main(argv=None) -> int:
         from . import report
         report.write_final()
         report.update_readme()
-        print("wrote reports/itemtriage_report.md and the README itemtriage block")
+        print("wrote reports/itemtriage_report.md, the README headline and docs/RESULTS.md")
     elif a.cmd == "panel-local":
         from . import panel_api, panel_local
         slugs = a.models.split(",") if a.models else list(panel_local.PANEL_LOCAL)

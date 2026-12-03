@@ -449,7 +449,10 @@ def write_final() -> None:
 
 
 README = paths.ROOT / "README.md"
+RESULTS_DOC = paths.ROOT / "docs" / "RESULTS.md"
 START, END = "<!-- itemtriage:start -->", "<!-- itemtriage:end -->"
+HEAD_START, HEAD_END = "<!-- headline:start -->", "<!-- headline:end -->"
+SYSTEM_NUMBERS = paths.ROOT / "results" / "system_design_numbers.json"
 
 
 def readme_block() -> str:
@@ -584,14 +587,98 @@ def _memo_by_type(S2: dict) -> str:
     return text
 
 
+def limitations(E: dict, X: dict, S2: dict | None) -> list[str]:
+    """The full limitations list for docs/RESULTS.md, with every number read from results."""
+    from . import human
+
+    P = E["classes"]["primary"]
+    zero = [r for r in X["per_subject"] if r["positives"] == 0]
+    L = ["## Limitations", ""]
+    gsm = (f" and {S2['gsm8k']['items']} platinum GSM8K items with {S2['gsm8k']['positives']} errors, where intervals are "
+           "wide" if S2 else "")
+    L += [f"- Two benchmarks, both with few errors: MMLU-Redux (short multiple-choice items, a {pct(P['base_rate'])} error "
+          f"base rate){gsm}.",
+          "- MMLU is in pretraining data. A model that memorised a wrong key agrees with it confidently.",
+          "- Study 1's confirmatory panel is five small local models answering zero-shot by letter. The preregistered API "
+          "models could not run before unblinding, because the OpenAI key was invalid (PREREG Amendment 1). They ran on "
+          "24 November 2026, and every result that uses them is exploratory.",
+          "- Study 2's leaderboard panels answer 5-shot by log-likelihood, a different regime from the own panel, so the two "
+          "are never pooled. Leaderboard models share backbones, and one ability factor dominates their responses, so a "
+          "panel of k models carries fewer than k independent votes.",
+          f"- Splits are by subject, and {len(zero)} of {len(X['per_subject'])} test subjects contain no errors. The split "
+          "was stratified by each subject's error rate, so the labels of every fold, test included, shaped which subjects "
+          "went where. The rule was preregistered and no scorer was tuned on it."]
+    HU = human.agreement()
+    if HU:
+        a = next(iter(HU.values()))
+        L.append(f"- Expert labels have their own noise. Items labelled `expert` are excluded, not resolved. A blind "
+                 f"non-expert check of {a['top']['labelled'] + a['random']['labelled']} test items agrees with them at kappa "
+                 f"{num(a['kappa'])}. The flagged half held more human-judged flaws than the random half, "
+                 f"{pct(a['top']['human_flawed_rate'])} against {pct(a['random']['human_flawed_rate'])}, and the intervals "
+                 "overlap.")
+    L += ["- Every human label, for itemtriage and routing, comes from one annotator, the author of this repository. The "
+          "tools hide every score and verdict, but there is no second annotator to measure agreement between people.",
+          "- The test fold was unblinded on 2 October 2026. Every analysis added after that is labelled exploratory.", ""]
+    return L
+
+
+def results_doc() -> str:
+    """docs/RESULTS.md: the study results that used to fill the README, with links rewritten for docs/."""
+    from . import evaluate, explore, study2
+
+    body = readme_block()
+    body = body.replace(START + "\n", "").replace("\n" + END, "")
+    body = body.replace("## Results\n", "# Results\n", 1)
+    body = body.replace("\nFindings:\n", "\n## Findings\n")
+    body = body.replace("### Study 2: how small can the panel be?", "## Study 2: how small can the panel be?")
+    for a, b in (("](docs/", "]("), ("](reports/", "](../reports/"), ("](figures/", "](../figures/")):
+        body = body.replace(a, b)
+    E, X, S2 = _load(evaluate.EVAL_OUT), _load(explore.OUT), _load(study2.OUT)
+    if E is None or X is None:
+        return body + "\n"
+    return body.rstrip() + "\n\n" + "\n".join(limitations(E, X, S2))
+
+
+def headline_block() -> str:
+    """The README's first-screen table: precision, expert-minutes per error and cost, from generated results."""
+    from . import evaluate, explore, study2
+
+    n, E, X, S2 = _load(SYSTEM_NUMBERS), _load(evaluate.EVAL_OUT), _load(explore.OUT), _load(study2.OUT)
+    L = [HEAD_START, ""]
+    if n is None or E is None or X is None or S2 is None:
+        return "\n".join(L + ["Results are pending.", "", HEAD_END])
+    m = str(n["assumptions"]["reviewer_minutes_per_item"]["value"])
+    rows = n["panels"]
+    order = (("random review", "random review", "baseline", "none"),
+             ("local panel, conf_w (confidential)", "local panel, confidential", "confirmatory", "$0 API, local 6 GB GPU"),
+             ("API panel, conf", "two API models", "exploratory, post-unblinding",
+              f"${n['model_cost_usd']['API panel, conf']:.2f}"))
+    L += ["| review order | status | precision at 10% budget | expert-minutes per error found | model cost per "
+          f"{n['assumptions']['batch_items']['value']:,} items |", "|---|---|---|---|---|"]
+    for key, name, status, cost in order:
+        r = rows[key]
+        L.append(f"| {name} | {status} | {pct(r['precision_at_10'])} | {num(r['expert_minutes_per_error'][m], 1)} | {cost} |")
+    c = n["cost_of_confidentiality_minutes_per_error"][m]
+    P = E["classes"]["primary"]
+    vir = next(r for r in X["per_subject"] if r["subject"] == "virology")
+    top = _cell(S2["curves"]["conf"]["within_subject_ap"], "top", 3)
+    L += ["", f"Expert minutes assume {float(m):g} minutes per reviewed item, an assumption (sensitivity in "
+          "[docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md)). The confidential panel tested here, five small local models, "
+          f"needs {num(c, 1)} more expert-minutes per error found than the API panel. A stronger self-hosted panel is "
+          "untested.", "",
+          f"MMLU-Redux 2.0 test fold, {P['n']:,} items, {P['positives']} expert-labelled errors. Most of the global gain "
+          f"comes from one subject: virology holds {vir['positives']} of the {P['positives']} errors. Within subjects the "
+          f"ranking still works: average precision {num(top)} for the three strongest leaderboard models' confidence "
+          f"(leaderboard panel, Study 2), against {num(S2['length_control']['within_subject_ap'])} for item length.", "",
+          HEAD_END]
+    return "\n".join(L)
+
+
 def update_readme() -> None:
+    """Write the README headline block and docs/RESULTS.md."""
     text = README.read_text()
-    block = readme_block()
-    if START in text and END in text:
-        a, b = text.index(START), text.index(END) + len(END)
-        text = text[:a] + block + text[b:]
-    else:
-        anchor = "## Why routing and not detection"
-        i = text.index(anchor)
-        text = text[:i] + block + "\n\n" + text[i:]
-    README.write_text(text)
+    if HEAD_START not in text or HEAD_END not in text:
+        raise SystemExit(f"README.md needs the {HEAD_START} and {HEAD_END} markers")
+    a, b = text.index(HEAD_START), text.index(HEAD_END) + len(HEAD_END)
+    README.write_text(text[:a] + headline_block() + text[b:])
+    RESULTS_DOC.write_text(results_doc())
