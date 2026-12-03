@@ -4,7 +4,8 @@ Expert review is the expensive step in building a benchmark, and most items do n
 ranks items for review under a fixed budget using a panel of models, and measures how far that ranking
 can be trusted, with every number carrying an interval and a command that regenerates it.
 
-[![ci](https://github.com/shiv2077/HalluScope/actions/workflows/ci.yml/badge.svg)](https://github.com/shiv2077/HalluScope/actions/workflows/ci.yml)
+[![ci](https://github.com/shiv2077/HalluScope/actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
+[![ci-full](https://github.com/shiv2077/HalluScope/actions/workflows/ci-full.yml/badge.svg)](../../actions/workflows/ci-full.yml)
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
@@ -60,12 +61,27 @@ Amendment 1 (2 October 2026, before unblinding): the OpenAI key was invalid, so 
 
 <!-- itemtriage:end -->
 
+## As a system
+
+In a dataset-delivery pipeline, experts write items, itemtriage decides which ones experts read a second time,
+and the lab receives the batch. [`docs/SYSTEM_DESIGN.md`](docs/SYSTEM_DESIGN.md) covers the requirements,
+components, data model, cost per batch, scaling and failure modes. It also marks which parts exist here and
+which are design only.
+
+![itemtriage as a QA stage: batch scoring, human review, learning](docs/system_design.svg)
+
+The panel runs inside a privacy boundary. Client items go only to zero-retention endpoints or self-hosted
+models (ADR-037). Its main cost is expert time, not model calls.
+
+
 ## Second application: risk routing of model answers
 
 `routing/` applies the same ranking idea to model-generated answers. Each answer gets a risk score from
 the cheapest scorer the provider supports. The layer then returns the answer, escalates it to a stronger
 model, or sends it to a human. On a 300-question held-out HaluEval test split, labelled by two blind LLM
 judges (287 rows with a consensus label), the cheap model's error rate is 47.0% [41.3, 52.8].
+
+![routing: score each answer, cut, then return, escalate or review](docs/routing_architecture.svg)
 
 | result at a 20% review budget | value |
 |---|---|
@@ -103,24 +119,54 @@ The first version of this repository was a hallucination detector with a risk in
 frontend. An audit found that its headline AUROCs were contaminated: the benchmark graded the
 intervention template instead of the model's answer whenever the risk score was high, and thresholds
 and weights were chosen on the reported rows. The numbers were withdrawn and the code removed. The audit
-and the v1 documents are in [`docs/history/`](docs/history/). The code is at commit [`beab3101`](https://github.com/shiv2077/HalluScope/tree/beab3101f9363c93367578edd039d18998ff21be).
+and the v1 documents are in [`docs/history/`](docs/history/). The code is at commit [`beab3101`](../../tree/beab3101f9363c93367578edd039d18998ff21be).
+
+## Run on your own items
+
+`itemtriage run` ranks any multiple-choice item set for review. Items are JSONL, one per line:
+
+```json
+{"schema_version": 1, "id": "chem-04", "question": "How many protons does a carbon atom have?", "options": ["4", "6", "8", "12"], "key": 3, "stratum": "chemistry"}
+```
+
+[`examples/items.jsonl`](examples/items.jsonl) holds 20 such items, two of them with deliberately wrong keys
+(`chem-04` and `math-05`). The example panel runs two local models on your GPU, so no item leaves the machine:
+
+```bash
+pip install ".[gpu]"
+python3 -m itemtriage.cli run --items examples/items.jsonl --panel examples/panel.local.yaml --out run1 --budget 0.1
+```
+
+The output folder holds `ranked.csv`, `review_queue.jsonl` (the flagged items, with each model's answer and its
+probability on the key) and `manifest.json` (input hash, model snapshots, scorer, budget, cutoff, calls and
+cost). Responses are cached by item hash, model snapshot and prompt version, so a rerun makes no calls.
+`--per-stratum` gives each stratum its own budget. An API panel needs `confidential: false` in the panel file,
+and above the panel's cost ceiling the run asks for `--yes`. `examples/panel.fake.yaml` is a test-only panel
+for a CPU smoke run. Its ranking means nothing on real items.
 
 ## Reproduce
 
-CPU only, no API keys, from committed results. These are the commands CI runs, in its order:
+CPU only, no API keys, from committed results. The fast CI job runs on every push and takes minutes:
 
 ```bash
-pip install --extra-index-url https://download.pytorch.org/whl/cpu ".[test,score]"
-ruff check . && python3 -m pytest tests
+pip install ".[test]" && ruff check . && python3 -m pytest tests -m "not slow"
+python3 scripts/make_system_design_diagram.py && python3 scripts/make_itemtriage_diagram.py && python3 scripts/make_routing_diagram.py
 python3 -m routing.cli calibrate && python3 -m routing.cli agreement --split test && python3 -m routing.cli evaluate
-python3 scripts/fill_handoff.py && python3 -m routing.cli judge-change && python3 -m routing.cli calibration-change
-python3 -m itemtriage.cli explore && python3 -m itemtriage.cli api-point && python3 -m itemtriage.cli study2
-python3 -m itemtriage.cli report
+python3 scripts/fill_handoff.py && python3 scripts/system_design_numbers.py && python3 -m itemtriage.cli report
 ```
 
-CI fails on any byte difference in the reports, the results JSON and Markdown, `HANDOFF.md` or this README.
-Figures are regenerated but not compared, because PNG bytes vary with the installed fonts. The Study 2 step
-takes about half an hour on CPU. Rebuilding the panel responses needs the GPU: `.venv/bin/python -m itemtriage.cli panel-local --full`
+The full job runs nightly and on demand, and must pass before a merge to `main` (ADR-041). It adds the slow
+tests and the steps that recompute results:
+
+```bash
+pip install --extra-index-url https://download.pytorch.org/whl/cpu ".[test,score]" && python3 -m pytest tests
+python3 -m routing.cli judge-change && python3 -m routing.cli calibration-change
+python3 -m itemtriage.cli explore && python3 -m itemtriage.cli api-point && python3 -m itemtriage.cli study2
+```
+
+Both jobs fail on any byte difference in the reports, the results JSON and Markdown, the diagrams,
+`HANDOFF.md`, `docs/SYSTEM_DESIGN.md` or this README. Figures under `figures/` are regenerated but not compared,
+because PNG bytes vary with the installed fonts. The Study 2 step takes about half an hour on CPU. Rebuilding the panel responses needs the GPU: `.venv/bin/python -m itemtriage.cli panel-local --full`
 under the single-GPU lock in `itemtriage/gpu.py`. Rebuilding the Study 2 matrix needs the network
 (`python3 -m itemtriage.cli matrix --download`), and refitting its IRT panels takes hours
 (`python3 -m itemtriage.cli study2 --refit-irt`). The seven-model API-panel fit is cached the same way
@@ -153,18 +199,22 @@ under different BLAS builds.
 ## Repository layout
 
 ```
-itemtriage/        ingest, splits, panel passes, scorers, IRT, ranking, evaluation, report
+itemtriage/        ingest, splits, panel passes, scorers, IRT, ranking, evaluation, report, run
 routing/           risk routing of model answers
 data/  results/    committed inputs and outputs
 reports/ figures/  generated only
-docs/              PREREG.md, PREREG_2.md, ARCHITECTURE.md, DECISIONS.md, related_work.md, ROADMAP.md, history/
+docs/              SYSTEM_DESIGN.md, ARCHITECTURE.md, DECISIONS.md, PREREG.md, PREREG_2.md, related_work.md,
+                   ROADMAP.md, history/, and the three diagrams as SVG and Excalidraw
+examples/          20 items and two panel files for itemtriage run
+scripts/           diagram generators, back-of-envelope numbers, HANDOFF.md generator
 tests/             unit tests, a synthetic end-to-end test, label-isolation tests
 ```
 
 ## Further reading
 
+- [`docs/SYSTEM_DESIGN.md`](docs/SYSTEM_DESIGN.md): itemtriage as a production QA stage, with costs and failure modes.
 - [`docs/DECISIONS.md`](docs/DECISIONS.md): every design choice, the alternatives rejected, and why.
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): the design, and why each piece is there.
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): the study design, and why each piece is there.
 - [`docs/PREREG.md`](docs/PREREG.md) and [`docs/PREREG_2.md`](docs/PREREG_2.md): the two preregistrations.
 - [`docs/related_work.md`](docs/related_work.md): how this relates to IRT-based benchmark auditing.
 - [`docs/ROADMAP.md`](docs/ROADMAP.md): what is deliberately not built.
