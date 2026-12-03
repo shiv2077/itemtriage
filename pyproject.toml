@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "halluscope-routing"
 version = "0.1.0"
-description = "Tiered risk-routing layer for model-generated content: score, calibrate per deployment, route to return, escalate or review."
+description = "itemtriage ranks benchmark items for expert review under a fixed budget. routing applies the same ranking to model answers."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }

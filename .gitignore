@@ -5,7 +5,7 @@ __pycache__/
 *.pyd
 *.so
 
-# Python packaging build artifacts (e.g. packages/halluscope-core)
+# Python packaging build artifacts
 *.egg-info/
 build/
 dist/

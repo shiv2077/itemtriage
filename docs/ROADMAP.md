@@ -5,9 +5,15 @@ the second is routing.
 
 ## itemtriage
 
-- **API panel point.** The preregistered `gpt-4o` and `gpt-4o-mini` panel never ran because the key was invalid
-  (PREREG Amendment 1). With a working key, `python3 -m itemtriage.cli panel-api --pilot` then `--full` costs
-  a projected $4.53 (`reports/phase1_findings.md`). The result is a separate post-unblinding analysis, plotted on the Study 2 axes.
+- **Benchmarks without letter answers.** `disagree` needs only a pass or fail per model and item, so it carries
+  over to unit-tested coding tasks or graded free-text answers as they are. `conf` needs a probability of the
+  key: a sequence log-likelihood of the reference solution, or a P(True) call on it. The ranking, tie and
+  budget code does not change. The open question is whether pass/fail from a few strong models separates
+  flawed tests from hard tasks, since Study 2 shows that a coarse score with ties resolved at random loses to
+  a continuous one.
+- **Power for the blind replication.** Platinum GSM8K flags 30 items at 10%, so H4's interval spans about
+  ±5.5 points. It rules out a large advantage for strength and nothing finer. A test with 2-point resolution
+  needs about eight times the positives.
 - **A second benchmark with item-level expert labels.** Platinum GSM8K gives 300 items. A larger multiple-choice
   benchmark with expert error labels and a public response matrix would let H5 and H6 run with real power.
 - **Reasoning-prompted panels.** Out of scope: every panel here answers directly. Reasoning may change which
@@ -37,7 +43,7 @@ distribution with a two-sample test on a rolling window, and flag recalibration 
 ## 4. Additional providers
 
 Only OpenAI generation was run. Consistency and P(True) are text-only and already work with any
-provider; the logprob scorers need a provider that returns logprobs. Plan: an Anthropic and a
+provider. The logprob scorers need a provider that returns logprobs. Plan: an Anthropic and a
 local HuggingFace adapter behind the same `generate.py` role interface, with the router picking
 the cheapest scorer the provider supports.
 
