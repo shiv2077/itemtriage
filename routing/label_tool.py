@@ -69,7 +69,8 @@ def render(question: str, reference: str, candidate: str) -> str:
     text = (f"\nQuestion: {question}\nReference answer: {reference}\nCandidate answer: {candidate}\n"
             "Your call [c / i / a], optional note after a space: ")
     bad = leaks(text)
-    assert not bad, f"prompt leaks {bad}"
+    if bad:  # a raise, not an assert, so python -O cannot disable it
+        raise ValueError(f"prompt leaks {bad}")
     return text
 
 

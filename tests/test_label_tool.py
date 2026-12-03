@@ -24,7 +24,7 @@ def test_render_is_blind():
 
 
 def test_render_refuses_leak():
-    with pytest.raises(AssertionError):
+    with pytest.raises(ValueError):
         render("q", "r", "candidate CORRECT per judge_a")
     assert "mean_logprob" in FORBIDDEN
 

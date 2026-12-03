@@ -53,8 +53,10 @@ def inclusion(s1, s2, k: int) -> np.ndarray:
 
 
 def budget_k(n: int, budget: float) -> int:
-    assert 0 < budget < 1
-    return math.ceil(budget * n)
+    """ceil(budget * n), rounded first so float error (0.3 * 10 = 3.0000000000000004) cannot add a row."""
+    if not 0 < budget < 1:
+        raise ValueError(f"budget must be in (0, 1), got {budget}")
+    return math.ceil(round(budget * n, 9))
 
 
 def precision_at(y, s1, s2, budget: float) -> float:

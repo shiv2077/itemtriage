@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
@@ -70,3 +71,18 @@ def test_small_panel_still_carries_signal():
     s1 = irt.fit_stage1(Y, groups, 0.25)
     d_con = irt.delta_constrained(Y, s1["theta"], groups, s1["a_group"], 0.25)
     assert _auroc(d_con, bad) > 0.7
+
+
+def test_budget_k_ignores_float_error_and_rejects_bad_budgets():
+    assert rank.budget_k(10, 0.3) == 3  # 0.3 * 10 is 3.0000000000000004 in floating point
+    assert rank.budget_k(3380, 0.1) == 338
+    assert rank.budget_k(287, 0.2) == 58
+    for bad in (0.0, 1.0, -0.1):
+        with pytest.raises(ValueError):
+            rank.budget_k(100, bad)
+
+
+def test_stage1_refuses_a_matrix_with_no_discriminating_item():
+    Y = np.ones((20, 5))  # every model right on every item: item-total r is undefined everywhere
+    with pytest.raises(ValueError):
+        irt.fit_stage1(Y, np.array(["s"] * 20), 0.25)
