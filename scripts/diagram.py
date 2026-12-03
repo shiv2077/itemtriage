@@ -18,6 +18,7 @@ LINE_H = 1.25
 DISPLAY_PX = 840   # README display width the readability check scales to
 MIN_PX = 14        # smallest readable font after that scaling
 INK, GREY = "#1e1e1e", "#868e96"
+EXTERNAL_FILL = "#dee2e6"
 
 
 @dataclass
@@ -31,6 +32,7 @@ class Box:
     fill: str = "#ffffff"
     dashed: bool = False
     fs: float = 17
+    external: bool = False     # outside the system: grey fill, drawn like a built box
 
 
 @dataclass
@@ -39,6 +41,9 @@ class Arrow:
     b: str
     via: list[tuple[float, float]] = field(default_factory=list)
     dashed: bool = False
+    label: str = ""
+    at: tuple[float, float] | None = None   # label centre. Default: middle of the longest segment
+    fs: float = 17
 
 
 @dataclass
@@ -88,6 +93,15 @@ def _edge(b: Box, toward: tuple[float, float]) -> tuple[float, float]:
     return (cx, b.y + b.h) if dy > 0 else (cx, b.y)
 
 
+def label_point(d: "Diagram", a: Arrow) -> tuple[float, float]:
+    """Where an arrow's label sits: its own `at`, or the middle of the arrow's longest segment."""
+    if a.at is not None:
+        return a.at
+    pts = path(d, a)
+    seg = max(zip(pts, pts[1:]), key=lambda s: abs(s[1][0] - s[0][0]) + abs(s[1][1] - s[0][1]))
+    return ((seg[0][0] + seg[1][0]) / 2, (seg[0][1] + seg[1][1]) / 2)
+
+
 def path(d: Diagram, a: Arrow) -> list[tuple[float, float]]:
     """Points of an arrow: an edge of box a, the waypoints, an edge of box b."""
     A, B = d.box(a.a), d.box(a.b)
@@ -117,7 +131,8 @@ def svg(d: Diagram) -> str:
         out.append(_svg_text(g.x + g.w / 2, g.y + g.h + g.fs * 1.1, [g.label], g.fs))
     for b in d.boxes:
         dash = ' stroke-dasharray="7 5"' if b.dashed else ""
-        out.append(f'<rect x="{b.x:g}" y="{b.y:g}" width="{b.w:g}" height="{b.h:g}" rx="8" fill="{b.fill}" stroke="{INK}" '
+        fill = EXTERNAL_FILL if b.external else b.fill
+        out.append(f'<rect x="{b.x:g}" y="{b.y:g}" width="{b.w:g}" height="{b.h:g}" rx="8" fill="{fill}" stroke="{INK}" '
                    f'stroke-width="2"{dash}/>')
         top = b.y + b.h / 2 - (len(b.lines) - 1) * b.fs * LINE_H / 2 + b.fs * 0.35
         out.append(_svg_text(b.x + b.w / 2, top, b.lines, b.fs))
@@ -125,6 +140,11 @@ def svg(d: Diagram) -> str:
         pts = " ".join(f"{x:g},{y:g}" for x, y in path(d, a))
         dash = ' stroke-dasharray="7 5"' if a.dashed else ""
         out.append(f'<polyline points="{pts}" fill="none" stroke="{INK}" stroke-width="2"{dash} marker-end="url(#head)"/>')
+    for a in d.arrows:
+        if a.label:
+            x, y = label_point(d, a)
+            out.append(f'<text x="{x:g}" y="{y + a.fs * 0.35:g}" font-size="{a.fs:g}" text-anchor="middle" '
+                       f'stroke="#ffffff" stroke-width="5" paint-order="stroke" fill="{INK}">{escape(a.label)}</text>')
     for t in d.texts:
         out.append(_svg_text(t.x, t.y, t.text.split("\n"), t.fs, anchor="start", bold=t.bold))
     out.append("</svg>")
@@ -156,7 +176,7 @@ def excalidraw(d: Diagram, source: str) -> str:
         els.append(base("rectangle", g.x, g.y, g.w, g.h, strokeColor="#c92a2a", strokeStyle="dashed", roundness={"type": 3}))
         els.append(text(g.x, g.y + g.h + 4, g.w, g.fs * LINE_H, g.label, g.fs))
     for b in d.boxes:
-        r = base("rectangle", b.x, b.y, b.w, b.h, backgroundColor=b.fill, roundness={"type": 3},
+        r = base("rectangle", b.x, b.y, b.w, b.h, backgroundColor=EXTERNAL_FILL if b.external else b.fill, roundness={"type": 3},
                  strokeStyle="dashed" if b.dashed else "solid")
         t = text(b.x + 6, b.y + 4, b.w - 12, b.h - 8, "\n".join(b.lines), b.fs, container=r["id"])
         r["boundElements"] = [{"id": t["id"], "type": "text"}]
@@ -173,6 +193,10 @@ def excalidraw(d: Diagram, source: str) -> str:
         ids[a.a]["boundElements"].append({"id": el["id"], "type": "arrow"})
         ids[a.b]["boundElements"].append({"id": el["id"], "type": "arrow"})
         els.append(el)
+        if a.label:
+            x, y = label_point(d, a)
+            w = len(a.label) * a.fs * CHAR_W
+            els.append(text(x - w / 2, y - a.fs * LINE_H / 2, w, a.fs * LINE_H, a.label, a.fs))
     for t in d.texts:
         lines = t.text.split("\n")
         width = max(len(s) for s in lines) * t.fs * CHAR_W
@@ -205,6 +229,15 @@ def problems(d: Diagram) -> list[str]:
     for a in d.arrows:
         if a.a not in names or a.b not in names or a.a == a.b:
             out.append(f"arrow {a.a}->{a.b} is not bound to two boxes")
+    for a in d.arrows:
+        if a.label and a.fs * scale < MIN_PX:
+            out.append(f"arrow label '{a.label}': font {a.fs * scale:.1f} px")
+        if a.label:
+            x, y = label_point(d, a)
+            half = len(a.label) * a.fs * CHAR_W * WIDTH_MARGIN / 2
+            for b in d.boxes:
+                if x + half > b.x and x - half < b.x + b.w and y + a.fs / 2 > b.y and y - a.fs / 2 < b.y + b.h:
+                    out.append(f"arrow label '{a.label}' overlaps box {b.id}")
     for t in [*d.texts, *d.regions]:
         if t.fs * scale < MIN_PX:
             out.append(f"text '{getattr(t, 'text', getattr(t, 'label', ''))[:20]}': font {t.fs * scale:.1f} px")
