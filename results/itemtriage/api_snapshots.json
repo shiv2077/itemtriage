@@ -1,0 +1,34 @@
+{
+ "gpt-4o-mini_mc": {
+  "calls": 5700,
+  "distinct_fingerprints": 41,
+  "requested_model": "gpt-4o-mini",
+  "served_snapshots": {
+   "gpt-4o-mini-2024-07-18": 5700
+  }
+ },
+ "gpt-4o-mini_ptrue": {
+  "calls": 5700,
+  "distinct_fingerprints": 41,
+  "requested_model": "gpt-4o-mini",
+  "served_snapshots": {
+   "gpt-4o-mini-2024-07-18": 5700
+  }
+ },
+ "gpt-4o_mc": {
+  "calls": 5700,
+  "distinct_fingerprints": 9,
+  "requested_model": "gpt-4o",
+  "served_snapshots": {
+   "gpt-4o-2024-08-06": 5700
+  }
+ },
+ "gpt-4o_ptrue": {
+  "calls": 5700,
+  "distinct_fingerprints": 9,
+  "requested_model": "gpt-4o",
+  "served_snapshots": {
+   "gpt-4o-2024-08-06": 5700
+  }
+ }
+}

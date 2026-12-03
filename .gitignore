@@ -59,6 +59,7 @@ results/*
 !results/evaluation.json
 !results/human_agreement.md
 !results/ptrue_variants.json
+!results/system_design_numbers.json
 *.h5
 # itemtriage: track derived tables, splits, results and call log; keep raw downloads and caches local
 data/itemtriage/raw/
