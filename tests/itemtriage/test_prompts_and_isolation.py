@@ -60,7 +60,7 @@ def test_label_loader_refuses_unlisted_callers():
 
 
 def test_label_free_modules_never_touch_labels():
-    for mod in ("prompts", "panel_api", "panel_local", "scorers", "irt", "rank", "hidden"):
+    for mod in ("prompts", "panel_api", "panel_local", "scorers", "irt", "rank", "hidden", "panels"):
         p = ROOT / "itemtriage" / f"{mod}.py"
         if not p.exists():
             continue
@@ -80,3 +80,11 @@ def test_split_is_rederivable_frozen_and_disjoint():
     splits.check_disjoint(frozen, items)
     sizes = {k: len(v) for k, v in frozen["subjects"].items()}
     assert sizes == {"calibration_fit": 17, "validation": 6, "test": 34}
+
+
+def test_routing_scorers_and_policy_never_touch_labels():
+    """Routing's scoring and routing paths never read judge verdicts, consensus or human labels."""
+    for mod in ("scorers", "policy", "generate"):
+        text = (ROOT / "routing" / f"{mod}.py").read_text()
+        for token in ("read_labels", "load_split", "consensus", "_labels.csv", "human_labels"):
+            assert token not in text, f"routing/{mod}.py mentions {token}"

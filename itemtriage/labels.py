@@ -1,6 +1,9 @@
 """The only reader of data/itemtriage/labels.parquet. Callers must be on the allowlist.
 
-Scorers, prompts and panel runners are not on it, so a label can never reach a score or a prompt.
+Scorers, prompts and panel runners are not on it. The allowlist is a guard against mistakes, not a security
+boundary: `caller` is a plain string. What enforces isolation is the AST test in
+tests/itemtriage/test_prompts_and_isolation.py, which fails if a label-free module imports this loader or names
+the label file.
 """
 
 from __future__ import annotations

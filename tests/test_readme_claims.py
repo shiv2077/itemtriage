@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-NUMBER = re.compile(r"(?<![\w.])\d+(?:\.\d+)?%?")
+NUMBER = re.compile(r"(?<![\w.,])\d{1,3}(?:,\d{3})+(?![\d.])|(?<![\w.])\d+(?:\.\d+)?%?")
 
 
 def _readme_numbers() -> set[str]:
@@ -13,7 +13,8 @@ def _readme_numbers() -> set[str]:
     text = re.sub(r"\]\([^)]*\)|https?://\S+", "", text)       # links and badges
     out = set()
     for tok in NUMBER.findall(text):
-        if "." in tok or tok.endswith("%"):
+        # decimals, percents, and counts of 100 or more (with or without thousands commas)
+        if "." in tok or tok.endswith("%") or int(tok.replace(",", "")) >= 100:
             out.add(tok)
     return out
 
@@ -26,5 +27,9 @@ def _sources() -> str:
 
 def test_every_readme_number_is_in_a_generated_source():
     src = _sources()
-    missing = sorted(n for n in _readme_numbers() if not re.search(r"(?<![\d.])" + re.escape(n) + r"(?!\d)", src))
+    def found(n: str) -> bool:
+        forms = {n, n.replace(",", "")} if "," in n else {n, f"{int(n):,}"} if n.isdigit() else {n}
+        return any(re.search(r"(?<![\d.,])" + re.escape(f) + r"(?![\d])", src) for f in forms)
+
+    missing = sorted(n for n in _readme_numbers() if not found(n))
     assert not missing, f"README numbers not found in reports/ or results/: {missing}"
