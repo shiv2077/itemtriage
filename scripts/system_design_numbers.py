@@ -107,8 +107,10 @@ def markdown(n: dict) -> str:
         L.append(f"| {name} | {r['status']} | {iv(r['precision_at_10'], pct=True)} | {iv(r['errors_found'])} | "
                  f"{iv(r['expert_minutes_per_error'][m])} | {cost[name]} |")
     c = n["cost_of_confidentiality_minutes_per_error"]
-    L += ["", f"**Cost of confidentiality:** the local panel needs {iv(c[m])} more expert-minutes per error found than "
-          "the API panel, paired over the same bootstrap resamples (exploratory, post-unblinding).", "",
+    L += ["", f"**Cost of confidentiality, for this panel:** the confidential panel tested here, five small local models, "
+          f"needs {iv(c[m])} more expert-minutes per error found than the API panel, paired over the same bootstrap "
+          "resamples (exploratory, post-unblinding). That gap belongs to this panel. A stronger self-hosted panel is "
+          "untested.", "",
           "Sensitivity to the reviewer-minutes assumption, expert-minutes per error found:", "",
           "| review order | " + " | ".join(f"{float(k):g} min per item" for k in n["expert_hours"]) + " |",
           "|---|" + "---|" * len(n["expert_hours"])]

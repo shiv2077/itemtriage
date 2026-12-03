@@ -684,10 +684,12 @@ that the items may leave the boundary.
   where client items go.
 - *Any API with training opted out*: opting out of training still leaves the retention window.
 
-**Consequences:** The confidential route is the weaker panel. On the Study 1 test fold at a 10% budget, the local
-five-model `conf_w` reaches 13.0% precision and the two-model API `conf` reaches 17.8%. In expert time, the local
-panel needs more expert-minutes per error found. SYSTEM_DESIGN section 6 gives the paired difference as the
-generated "cost of confidentiality" line. The API figure is exploratory and post-unblinding.
+**Consequences:** The confidential panel tested here is the weaker one. On the Study 1 test fold at a 10% budget,
+the local five-model `conf_w` reaches 13.0% precision and the two-model API `conf` reaches 17.8%. In expert time,
+this local panel needs more expert-minutes per error found, and SYSTEM_DESIGN section 6 gives the paired
+difference as the generated "cost of confidentiality" line. The gap describes these five small local models, not
+confidentiality in general. A stronger self-hosted panel is untested. The API figure is exploratory and
+post-unblinding.
 
 **Where it breaks:** if no zero-retention organisation is available and local hardware is small, the panel
 stays weak. The remedy is a larger self-hosted model, which costs GPU time that this repository never logged.
@@ -782,14 +784,41 @@ half an hour for a result that could not change.
 
 **Decision:** `ci.yml` runs on every push and pull request. It runs lint, the tests not marked `slow`, the three
 diagram scripts, the back-of-envelope script and the reports regenerated from cached results, then fails on any
-byte difference. `ci-full.yml` runs nightly and on demand. It is the old job: slow tests, the exploratory step,
-the API point, Study 2, and a byte check over every generated file.
+byte difference. `ci-full.yml` runs on every pull request into `main`, nightly and on demand. It is the old job:
+slow tests, the exploratory step, the API point, Study 2, and a byte check over every generated file. The
+pull_request trigger matters because GitHub registers a workflow that only has `workflow_dispatch` and `schedule`
+triggers once it is on the default branch, so without it the full job could not run before the first merge.
 
 **Alternatives rejected:**
 - *The full job on every push*: half an hour per commit.
 - *Dropping Study 2 from CI*: the determinism claim would then cover only part of the results.
 
-**Where it breaks:** a change that alters `study2.json` can land between nightly runs. The rule in
-`CONTRIBUTING.md` closes that gap: the full job must pass on a branch before it merges to `main`.
+**Where it breaks:** every push to a pull request into `main` waits about half an hour for the full job. A change
+pushed straight to a branch with no pull request is checked only by the fast job until the nightly run.
 
 **Evidence:** `.github/workflows/ci.yml`, `.github/workflows/ci-full.yml`, `CONTRIBUTING.md`.
+
+---
+
+## ADR-042: A shared response cache keys by tenant
+
+**Status:** accepted. Amends ADR-036 for a shared store.
+
+**Context:** ADR-036 keys the cache by `(item_hash, model_snapshot, prompt_version)`. Today each run keeps its
+cache in its own output folder, so two clients never share one. A production cache would be a shared store, and
+there a content-addressed key lets one client's run hit another client's cached response for identical text.
+
+**Decision:** A shared cache store keys by `(tenant_id, item_hash, model_snapshot, prompt_version)`. A response is
+never served across tenants, even for identical item text. Per-run folders, the built case, already meet this.
+
+**Alternatives rejected:**
+- *A global content-addressed cache*: it saves calls on duplicated items, but a cache hit reveals that another
+  client holds the same item, and a shared entry ties one client's data to another's deletion request.
+
+**Consequences:** Two tenants with the same item each pay for its calls. Duplicates across clients are rare in
+private benchmarks, so the cost is small.
+
+**Where it breaks:** a client that runs several tenants on purpose, for example two teams sharing one benchmark,
+needs an explicit shared tenant id rather than an exception to the rule.
+
+**Evidence:** `docs/SYSTEM_DESIGN.md` section 3.1, `itemtriage/run.py`.

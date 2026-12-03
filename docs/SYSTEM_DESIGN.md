@@ -15,7 +15,7 @@ a second-order term (section 6).
 ## 2. Requirements
 
 **Functional.**
-- Accept a batch of items: multiple choice now, coding tasks with tests as a design (section 12).
+- Accept a batch of items: multiple choice now, coding tasks with tests as a design (section 13).
 - Run a model panel on every item.
 - Score and rank the items under a review budget.
 - Produce a review queue.
@@ -44,29 +44,46 @@ panel therefore needs an approved zero-retention organisation or a self-hosted p
 say whether log probabilities are returned under zero retention, so that is checked per organisation before
 `conf` is relied on.
 
-The price of the self-hosted route is measured in section 6: the confidential local panel needs more
-expert-minutes per error found than the API panel.
+Section 6 measures the price for the confidential panel tested here, five small local models: it needs more
+expert-minutes per error found than the API panel. That gap belongs to this panel, not to confidentiality in
+general. A stronger self-hosted panel is untested.
+
+### 3.1 Tenant isolation
+
+Each client is a tenant, and nothing a tenant sends may reach another tenant.
+
+- **Run directory, cache and manifest per tenant.** Built: `itemtriage run` keeps its cache, outputs and
+  manifest in the `--out` folder, so separate folders never share a response.
+- **A shared cache store keys by tenant.** Design only: once the cache moves to a shared store, its key becomes
+  `(tenant_id, item_hash, model_snapshot, prompt_version)` (ADR-042). Two tenants with identical item text get
+  no cache hit from each other, because a hit would reveal that another client holds the same item.
+- **No item text in shared logs.** Built: the call log (`results/itemtriage/calls.jsonl`) records model,
+  purpose, tokens, seconds and cost only. Design only: one call log per tenant, so even call volumes stay
+  private.
+- **Review access per tenant.** Design only: a reviewer sees the review queue of the tenants they are assigned
+  to, and nothing else.
 
 ## 4. Components and interfaces
 
 Each component lists its inputs, its outputs, and the module that implements it today.
 
 **Ingest and item schema.** In: a JSONL file, one item per line, with `schema_version`, `id`, `question`,
-`options`, `key` and an optional `stratum`. Out: validated items, each with
+`options`, `key` and an optional `stratum`. `key` is the 0-based index into `options`. Out: validated items, each with
 `item_hash = ingest.text_hash(question, options)`. Built: `itemtriage/run.py` for any item set,
 `itemtriage/ingest.py` for MMLU-Redux.
 
 **Panel runner.** In: items and a panel file naming each model's provider, snapshot and prompt version.
 Out: one response per (item, model) with option probabilities, tokens, cost and the provider's backend
-fingerprint. Calls run in parallel per provider. Built: `itemtriage/run.py`, reusing the request shape of
-`panel_api.py` and the letter parsing of `parse.py`. Design only: a token-bucket rate limiter and
-exponential-backoff retries. Today a failed call is retried on the next run.
+fingerprint. Built: `itemtriage/run.py`, reusing the request shape of `panel_api.py` and the letter parsing of
+`parse.py`. It checks the cache first and projects the cost before any call. It calls one item at a time per
+model. Design only: parallel workers per provider, a token-bucket rate limiter and exponential-backoff retries.
+Today a failed call stops the run, and a rerun resumes from the cache.
 
 **Response cache.** Key: `(item_hash, model_snapshot, prompt_version)` (ADR-036). Append-only. A second run on
 the same items makes no calls. Built: `itemtriage/run.py` writes `cache/responses.jsonl` beside each run.
 
 **Execution sandbox.** Design only. It runs a model's solution to a coding task against the task's tests and
-returns a verdict (section 12).
+returns a verdict (section 13).
 
 **Scorer.** A pure function of the response matrix. `conf` when every model returns probabilities,
 `disagree` otherwise, each with its declared tie key (ADR-040). Built: `itemtriage/run.py`, with the study
@@ -119,7 +136,7 @@ Batch of 10,000 items (assumption), 10% review budget, so 1,000 items reviewed. 
 | local panel, conf_w (confidential) | Study 1 confirmatory | 13.0% [9.5, 16.9] | 130.2 [94.7, 168.6] | 15.4 [11.9, 21.1] | $0 API, GPU time not logged |
 | API panel, conf | exploratory, post-unblinding | 17.8% [13.6, 22.2] | 177.5 [136.1, 221.9] | 11.3 [9.0, 14.7] | $3.23 |
 
-**Cost of confidentiality:** the local panel needs 4.1 [1.7, 8.4] more expert-minutes per error found than the API panel, paired over the same bootstrap resamples (exploratory, post-unblinding).
+**Cost of confidentiality, for this panel:** the confidential panel tested here, five small local models, needs 4.1 [1.7, 8.4] more expert-minutes per error found than the API panel, paired over the same bootstrap resamples (exploratory, post-unblinding). That gap belongs to this panel. A stronger self-hosted panel is untested.
 
 Sensitivity to the reviewer-minutes assumption, expert-minutes per error found:
 
@@ -182,37 +199,54 @@ chi-square test on the flagged share), with an alert threshold set for a fixed f
 7. **Provider outage.** The cache keeps finished work. A fallback panel, declared in the panel file, finishes
    the batch, and the manifest records which items each panel scored.
 
-## 9. Built and design only
+## 9. Flaw lifecycle
+
+What happens after a reviewer confirms a flaw, from verdict to delivery:
+
+1. **A reviewer confirms a flaw** and records a verdict with its category. Built: append-only label files.
+   Design only: the review tool.
+2. **The author fixes the item.** Design only: the hand-off back to the author.
+3. **The fixed text gets a new `item_hash`.** Built: `ingest.text_hash` covers the question and every option.
+4. **The cache misses for that item only.** Built: the cache key includes the hash, so a rerun calls the panel
+   for the changed item and reuses every other response (`tests/itemtriage/test_run.py`).
+5. **The item is re-scored** with the same panel, prompt and budget policy. Built: `itemtriage run`.
+6. **The batch QA report** lists confirmed flaws, fixes, unresolved items and review coverage per stratum.
+   Built: `qa_summary.md`, written by every run, covers items, flags per stratum, scorer, panel snapshots,
+   cutoff and cost. Design only: the full QA report with verdicts, fixes and coverage.
+7. **The lab receives the batch and its QA report.**
+
+## 10. Built and design only
 
 | built in this repository | design only |
 |---|---|
-| item schema and validation (`itemtriage/run.py`) | rate limiter with backoff |
+| item schema and validation (`itemtriage/run.py`) | workers, rate limits and backoff retries |
 | panel runner for OpenAI and local models, with a cost gate | review queue and its UI |
 | response cache keyed by hash, snapshot and prompt | execution sandbox for coding tasks |
 | scorers, tie keys and the budget policy, global or per stratum | streaming quantile for continuous intake |
-| run manifest and review queue file | monitoring dashboards and alerts |
-| append-only human labels, agreement reports | label store as a service |
-| Learn-Then-Test calibration and required-n tables | scheduled recalibration |
+| run manifest, review queue file and `qa_summary.md` | full QA report with verdicts, fixes and coverage |
+| append-only human labels, agreement reports | monitoring dashboards and alerts |
+| Learn-Then-Test calibration and required-n tables | scheduled recalibration, and the label store as a service |
+| per-run cache and manifest directories | a shared cache keyed by tenant, and per-tenant call logs |
 
-## 10. Whiteboard version
+## 11. Whiteboard version
 
-1. Items arrive as JSONL with a schema version and a content hash.
-2. A panel of models answers every item, inside the privacy boundary.
+1. Authors write items. They arrive as JSONL with a schema version and a content hash.
+2. A panel of models answers every item, inside the privacy boundary, one tenant at a time.
 3. Responses are cached by item hash, model snapshot and prompt version.
 4. The scorer is pure: `conf` if probabilities exist, else `disagree`.
 5. The budget policy flags the top 10% by batch quantile, globally or per stratum.
-6. Flagged items go to the review queue, with each model's answer.
-7. Experts write verdicts to an append-only store.
-8. Calibration turns enough verdicts into risk-controlled cutoffs.
-9. Monitoring watches flag rate, fingerprints, parse failures and reviewer kappa.
+6. Experts review the flagged items and write verdicts to an append-only store.
+7. A confirmed flaw goes back to its author. The fixed item has a new hash, so only it is re-scored.
+8. Calibration turns enough verdicts into risk-controlled cutoffs. Monitoring watches fingerprints and kappa.
+9. The lab receives the batch with a QA report of flaws, fixes and coverage.
 10. The metric is expert-minutes per error found, not model cost.
 
-## 11. Running it
+## 12. Running it
 
 `python3 -m itemtriage.cli run --items items.jsonl --panel panel.yaml --out DIR` runs this pipeline on any
 multiple-choice item set. The README's "Run on your own items" section has a worked example.
 
-## 12. Coding tasks (design only)
+## 13. Coding tasks (design only)
 
 For coding tasks the panel's answer is a solution, and the sandbox returns a verdict per model and task. The
 scorer is `disagree` on pass or fail. The flaw signal is the pattern where strong models fail and weak models

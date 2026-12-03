@@ -19,6 +19,10 @@ the second is routing.
 - **Reasoning-prompted panels.** Out of scope: every panel here answers directly. Reasoning may change which
   scorer wins.
 
+- **Coding-task pilot.** Bandpass has no committed per-model verdicts: its local ledger holds one task's
+  rollouts from one model. A pilot of the strong-fail, weak-pass scorer (`SYSTEM_DESIGN.md` section 13) needs
+  new multi-model runs first.
+
 ## routing
 
 ## 1. Claim-level scoring
