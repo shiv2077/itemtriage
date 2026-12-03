@@ -39,7 +39,7 @@ def _found(n: str, src: str) -> bool:
     return any(re.search(r"(?<![\d.,])" + re.escape(f) + r"(?![\d])", src) for f in forms)
 
 
-@pytest.mark.parametrize("name", ["README.md", "docs/SYSTEM_DESIGN.md"])
+@pytest.mark.parametrize("name", ["README.md", "docs/RESULTS.md", "docs/SYSTEM_DESIGN.md", "routing/README.md", "CONTRIBUTING.md"])
 def test_every_number_is_in_a_generated_source(name):
     src = _sources()
     missing = sorted(n for n in _numbers(name) if not _found(n, src))
