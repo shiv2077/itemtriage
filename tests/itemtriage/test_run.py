@@ -120,3 +120,55 @@ def test_qa_summary_is_written_and_reproducible(tmp_path):
     assert a == (tmp_path / "b" / "qa_summary.md").read_text()
     assert "Flagged for review: 4" in a and "fake-strong-2026-01-01" in a
     assert sum(line.startswith(("| s0 ", "| s1 ", "| s2 ", "| s3 ")) for line in a.splitlines()) == 4
+
+
+def test_interrupted_run_resumes_without_repeating_calls(tmp_path, monkeypatch):
+    items, _ = _items(tmp_path, n=50, planted=3)
+    panel = _panel(tmp_path)
+    run.run(items, panel, tmp_path / "full")
+    stop_after, real = 70, run.PROVIDER_FN["fake"]  # partway through the second of three models
+
+    def stopping(m, its):
+        for r in real(m, its):
+            if run.CALLS["n"] - start >= stop_after:
+                raise RuntimeError("stopped")
+            yield r
+
+    start = run.CALLS["n"]
+    monkeypatch.setitem(run.PROVIDER_FN, "fake", stopping)
+    with pytest.raises(RuntimeError):
+        run.run(items, panel, tmp_path / "cut")
+    monkeypatch.setitem(run.PROVIDER_FN, "fake", real)
+    cached = len((tmp_path / "cut" / "cache" / "responses.jsonl").read_text().splitlines())
+    resumed = run.run(items, panel, tmp_path / "cut")
+    assert cached == stop_after - 1
+    assert resumed["calls_made"] == 150 - cached and resumed["cached_responses_used"] == cached
+    assert (tmp_path / "cut" / "ranked.csv").read_text() == (tmp_path / "full" / "ranked.csv").read_text()
+
+
+def test_manifest_has_no_machine_identity(tmp_path, monkeypatch):
+    import getpass
+    import socket
+
+    items, _ = _items(tmp_path, n=20, planted=2)
+    monkeypatch.chdir(tmp_path)
+    run.run(Path("items.jsonl"), _panel(tmp_path), Path("out"))
+    text = (tmp_path / "out" / "manifest.json").read_text()
+    for s in (str(Path.home()), socket.gethostname(), getpass.getuser(), str(tmp_path)):
+        assert s not in text
+    assert json.loads(text)["wall_seconds"] >= 0
+
+
+def test_no_workflow_regenerates_example_output():
+    for wf in (ROOT / ".github" / "workflows").glob("*.yml"):
+        assert "examples/output" not in wf.read_text(), wf.name
+
+
+def test_qa_summary_reports_gpu_seconds_for_local_models():
+    man = {"items": 2, "input_sha256": "0" * 64, "flagged": 1, "budget": 0.1, "policy": "global", "scorer": "conf",
+           "tie_key": "disagree", "cutoff": 0.5, "confidential": True,
+           "panel": [{"name": "loc", "provider": "local", "snapshot": "x/y", "prompt_version": "mc-v1"}]}
+    items = [{"stratum": "a"}, {"stratum": "a"}]
+    rows = [[{"model": "loc", "latency_ms": 1000}], [{"model": "loc", "latency_ms": 3000}]]
+    text = run.qa_summary(man, items, np.array([True, False]), rows)
+    assert "a 2-item sample, model load excluded" in text and "| loc | 2.00 |" in text
