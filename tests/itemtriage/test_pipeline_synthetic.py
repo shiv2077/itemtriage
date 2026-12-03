@@ -69,6 +69,7 @@ def make(paths, collect, rng):
     (paths.RESULTS / "panel.json").write_text(json.dumps({"panel": models}))
 
 
+@pytest.mark.slow  # about 40 s, so it runs in the full CI job
 def test_pipeline_end_to_end(it, monkeypatch):
     m, tmp = it
     make(m["paths"], m["collect"], np.random.RandomState(0))
