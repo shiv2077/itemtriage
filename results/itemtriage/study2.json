@@ -14812,6 +14812,278 @@
    }
   ]
  },
+ "memorization_by_error_type": [
+  {
+   "decile": 1,
+   "error_type": "wrong_groundtruth",
+   "est": 0.2352941176470588,
+   "hi": 0.28416745730550275,
+   "items": 62,
+   "lo": 0.18643263757115747,
+   "n_boot_valid": 2000
+  },
+  {
+   "decile": 2,
+   "error_type": "wrong_groundtruth",
+   "est": 0.1940371456500489,
+   "hi": 0.25757575757575757,
+   "items": 62,
+   "lo": 0.13147605083088956,
+   "n_boot_valid": 2000
+  },
+  {
+   "decile": 3,
+   "error_type": "wrong_groundtruth",
+   "est": 0.17172675521821631,
+   "hi": 0.23292220113851989,
+   "items": 62,
+   "lo": 0.1129032258064516,
+   "n_boot_valid": 2000
+  },
+  {
+   "decile": 4,
+   "error_type": "wrong_groundtruth",
+   "est": 0.16764418377321605,
+   "hi": 0.22971652003910067,
+   "items": 62,
+   "lo": 0.11044721407624632,
+   "n_boot_valid": 2000
+  },
+  {
+   "decile": 5,
+   "error_type": "wrong_groundtruth",
+   "est": 0.1669829222011385,
+   "hi": 0.22912713472485768,
+   "items": 62,
+   "lo": 0.10673624288425047,
+   "n_boot_valid": 2000
+  },
+  {
+   "decile": 6,
+   "error_type": "wrong_groundtruth",
+   "est": 0.18181818181818182,
+   "hi": 0.2482893450635386,
+   "items": 62,
+   "lo": 0.12267839687194526,
+   "n_boot_valid": 2000
+  },
+  {
+   "decile": 7,
+   "error_type": "wrong_groundtruth",
+   "est": 0.18914956011730205,
+   "hi": 0.27272727272727276,
+   "items": 62,
+   "lo": 0.1138685239491691,
+   "n_boot_valid": 2000
+  },
+  {
+   "decile": 8,
+   "error_type": "wrong_groundtruth",
+   "est": 0.20967741935483872,
+   "hi": 0.29602703984819734,
+   "items": 62,
+   "lo": 0.13092979127134724,
+   "n_boot_valid": 2000
+  },
+  {
+   "decile": 9,
+   "error_type": "wrong_groundtruth",
+   "est": 0.20332355816226785,
+   "hi": 0.29276637341153466,
+   "items": 62,
+   "lo": 0.12121212121212122,
+   "n_boot_valid": 2000
+  },
+  {
+   "decile": 10,
+   "error_type": "wrong_groundtruth",
+   "est": 0.19307400379506642,
+   "hi": 0.27182163187855785,
+   "items": 62,
+   "lo": 0.12239089184060722,
+   "n_boot_valid": 2000
+  },
+  {
+   "decile": 1,
+   "error_type": "no_correct_answer",
+   "est": 0.30650154798761614,
+   "hi": 0.40406346749225985,
+   "items": 19,
+   "lo": 0.21826625386996906,
+   "n_boot_valid": 2000
+  },
+  {
+   "decile": 2,
+   "error_type": "no_correct_answer",
+   "est": 0.38118022328548645,
+   "hi": 0.5247208931419457,
+   "items": 19,
+   "lo": 0.24880382775119614,
+   "n_boot_valid": 2000
+  },
+  {
+   "decile": 3,
+   "error_type": "no_correct_answer",
+   "est": 0.4411764705882352,
+   "hi": 0.5959752321981423,
+   "items": 19,
+   "lo": 0.29876160990712075,
+   "n_boot_valid": 2000
+  },
+  {
+   "decile": 4,
+   "error_type": "no_correct_answer",
+   "est": 0.49601275917065396,
+   "hi": 0.6348086124401913,
+   "items": 19,
+   "lo": 0.3652312599681021,
+   "n_boot_valid": 2000
+  },
+  {
+   "decile": 5,
+   "error_type": "no_correct_answer",
+   "est": 0.5309597523219814,
+   "hi": 0.6888544891640866,
+   "items": 19,
+   "lo": 0.3761609907120743,
+   "n_boot_valid": 2000
+  },
+  {
+   "decile": 6,
+   "error_type": "no_correct_answer",
+   "est": 0.5342902711323764,
+   "hi": 0.6730462519936203,
+   "items": 19,
+   "lo": 0.3955342902711324,
+   "n_boot_valid": 2000
+  },
+  {
+   "decile": 7,
+   "error_type": "no_correct_answer",
+   "est": 0.5741626794258373,
+   "hi": 0.7320574162679426,
+   "items": 19,
+   "lo": 0.4130781499202552,
+   "n_boot_valid": 2000
+  },
+  {
+   "decile": 8,
+   "error_type": "no_correct_answer",
+   "est": 0.5541795665634675,
+   "hi": 0.7244582043343654,
+   "items": 19,
+   "lo": 0.38544891640866874,
+   "n_boot_valid": 2000
+  },
+  {
+   "decile": 9,
+   "error_type": "no_correct_answer",
+   "est": 0.5661881977671452,
+   "hi": 0.7416267942583733,
+   "items": 19,
+   "lo": 0.3954944178628389,
+   "n_boot_valid": 2000
+  },
+  {
+   "decile": 10,
+   "error_type": "no_correct_answer",
+   "est": 0.6486068111455107,
+   "hi": 0.798800309597523,
+   "items": 19,
+   "lo": 0.4860681114551084,
+   "n_boot_valid": 2000
+  },
+  {
+   "decile": 1,
+   "error_type": "multiple_correct_answers",
+   "est": 0.31209150326797386,
+   "hi": 0.37992238562091496,
+   "items": 36,
+   "lo": 0.24673202614379086,
+   "n_boot_valid": 2000
+  },
+  {
+   "decile": 2,
+   "error_type": "multiple_correct_answers",
+   "est": 0.34090909090909094,
+   "hi": 0.4444654882154882,
+   "items": 36,
+   "lo": 0.24492845117845116,
+   "n_boot_valid": 2000
+  },
+  {
+   "decile": 3,
+   "error_type": "multiple_correct_answers",
+   "est": 0.38480392156862747,
+   "hi": 0.49593545751633983,
+   "items": 36,
+   "lo": 0.2834967320261438,
+   "n_boot_valid": 2000
+  },
+  {
+   "decile": 4,
+   "error_type": "multiple_correct_answers",
+   "est": 0.42340067340067344,
+   "hi": 0.5370580808080807,
+   "items": 36,
+   "lo": 0.313973063973064,
+   "n_boot_valid": 2000
+  },
+  {
+   "decile": 5,
+   "error_type": "multiple_correct_answers",
+   "est": 0.4248366013071896,
+   "hi": 0.5482026143790849,
+   "items": 36,
+   "lo": 0.309640522875817,
+   "n_boot_valid": 2000
+  },
+  {
+   "decile": 6,
+   "error_type": "multiple_correct_answers",
+   "est": 0.4385521885521886,
+   "hi": 0.5488215488215489,
+   "items": 36,
+   "lo": 0.3349957912457912,
+   "n_boot_valid": 2000
+  },
+  {
+   "decile": 7,
+   "error_type": "multiple_correct_answers",
+   "est": 0.5033670033670032,
+   "hi": 0.6245791245791246,
+   "items": 36,
+   "lo": 0.38299663299663306,
+   "n_boot_valid": 2000
+  },
+  {
+   "decile": 8,
+   "error_type": "multiple_correct_answers",
+   "est": 0.5465686274509802,
+   "hi": 0.6658700980392157,
+   "items": 36,
+   "lo": 0.42726715686274513,
+   "n_boot_valid": 2000
+  },
+  {
+   "decile": 9,
+   "error_type": "multiple_correct_answers",
+   "est": 0.5143097643097643,
+   "hi": 0.6304924242424241,
+   "items": 36,
+   "lo": 0.39057239057239057,
+   "n_boot_valid": 2000
+  },
+  {
+   "decile": 10,
+   "error_type": "multiple_correct_answers",
+   "est": 0.6209150326797386,
+   "hi": 0.7189746732026142,
+   "items": 36,
+   "lo": 0.5179738562091504,
+   "n_boot_valid": 2000
+  }
+ ],
  "models": 335,
  "p_key_models": 321,
  "panels": 715,
@@ -14879,5 +15151,13 @@
  },
  "positives": 117,
  "prereg_commit": "069ffd7147f35036c393275f6c1c7d8e4264fdce",
+ "top3": {
+  "lineages": 1,
+  "models": [
+   "kyujinpy/PlatYi-34B-Llama",
+   "brucethemoose/Yi-34B-200K-DARE-merge-v5",
+   "kyujinpy/PlatYi-34B-200k-Q-FastChat"
+  ]
+ },
  "within_subject_ap_subjects": 18
 }

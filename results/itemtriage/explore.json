@@ -420,6 +420,8 @@
  },
  "budget": 0.1,
  "class": "primary",
+ "disagree_all_wrong_items": 456,
+ "flagged_at_primary_budget": 338,
  "label": "Exploratory, post-unblinding. No decision rule.",
  "memorization_test": {
   "granite-3.1-2b": {

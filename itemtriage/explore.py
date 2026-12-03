@@ -69,7 +69,10 @@ def run() -> dict:
            "tie_keys": {k: (None if v == NO_TIE else v) for k, v in TIE_KEY.items()},
            "all": _block(test), "virology_excluded": _block(nv),
            "per_subject": per_subject(test, test["flaw_primary"].to_numpy(float), evaluate.PRIMARY_BUDGET),
-           "memorization_test": evaluate.memorization(f, folds=("test",))}
+           "memorization_test": evaluate.memorization(f, folds=("test",)),
+           # disagree's flagged slice is decided by its tie key when the all-wrong block exceeds the budget
+           "disagree_all_wrong_items": int((test["disagree"] == 1.0).sum()),
+           "flagged_at_primary_budget": rank.budget_k(len(test), evaluate.PRIMARY_BUDGET)}
     paths.RESULTS.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(out, indent=1, sort_keys=True, default=float))
     return out
