@@ -16,7 +16,7 @@
   python3 -m itemtriage.cli label --annotator NAME    blind 150-item spot check
   python3 -m itemtriage.cli matrix [--download]   Study 2 response matrix (network only with --download)
   python3 -m itemtriage.cli study2 [--refit-irt]  Study 2 panels, metrics, figure (IRT refit takes hours)
-  python3 -m itemtriage.cli api-point       Study 1 with the API models, run after unblinding (exploratory)
+  python3 -m itemtriage.cli api-point [--refit-irt]  Study 1 with the API models, run after unblinding (exploratory)
   python3 -m itemtriage.cli explore         exploratory subject versus item analysis (post-unblinding)
   python3 -m itemtriage.cli report          reports/itemtriage_report.md from results JSON
 """
@@ -32,12 +32,14 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="itemtriage.cli")
     sub = p.add_subparsers(dest="cmd", required=True)
     for name in ("ingest", "split", "audit-prompts", "findings", "collect", "pilot", "score", "evaluate", "calibrate",
-                 "hidden-capture", "h2", "explore", "api-point", "report"):
+                 "hidden-capture", "h2", "explore", "report"):
         sub.add_parser(name)
     mx = sub.add_parser("matrix")
     mx.add_argument("--download", action="store_true", help="fetch lb.pickle, detail files, platinum and parameter counts")
     s2 = sub.add_parser("study2")
     s2.add_argument("--refit-irt", action="store_true", help="fit IRT for every panel that needs it (hours, 8 workers)")
+    ap = sub.add_parser("api-point")
+    ap.add_argument("--refit-irt", action="store_true", help="refit the seven-model stage-1 IRT instead of reading its cache")
     lb = sub.add_parser("label")
     lb.add_argument("--annotator", required=True)
     pa = sub.add_parser("panel-api")
@@ -124,7 +126,7 @@ def main(argv=None) -> int:
                           "h6": {k: v["crossing_k"] for k, v in o["h6"].items()}}))
     elif a.cmd == "api-point":
         from . import api_point
-        o = api_point.run()
+        o = api_point.run(refit=a.refit_irt)
         print(f"wrote results/itemtriage/api_point.json ({o['items']} test items)")
     elif a.cmd == "explore":
         from . import explore
