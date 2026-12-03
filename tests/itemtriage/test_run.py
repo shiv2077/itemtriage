@@ -85,7 +85,7 @@ def test_disagree_is_used_when_a_model_returns_no_probabilities(tmp_path):
 
 @pytest.mark.parametrize("bad, msg", [
     ({"schema_version": 2}, "schema_version"),
-    ({"key": 7}, "outside"),
+    ({"key": 7}, "0-based index"),
     ({"options": ["only one"], "key": 0}, "options"),
 ])
 def test_bad_items_are_refused(tmp_path, bad, msg):
@@ -109,3 +109,14 @@ def test_api_provider_needs_an_explicit_non_confidential_panel(tmp_path):
     with pytest.raises(SystemExit, match="confidential"):
         run.load_panel(_panel(tmp_path, api))
     assert run.load_panel(_panel(tmp_path, "confidential: false\n" + api))["confidential"] is False
+
+
+def test_qa_summary_is_written_and_reproducible(tmp_path):
+    items, _ = _items(tmp_path, n=40, planted=2)
+    panel = _panel(tmp_path)
+    run.run(items, panel, tmp_path / "a", per_stratum=True)
+    run.run(items, panel, tmp_path / "b", per_stratum=True)
+    a = (tmp_path / "a" / "qa_summary.md").read_text()
+    assert a == (tmp_path / "b" / "qa_summary.md").read_text()
+    assert "Flagged for review: 4" in a and "fake-strong-2026-01-01" in a
+    assert sum(line.startswith(("| s0 ", "| s1 ", "| s2 ", "| s3 ")) for line in a.splitlines()) == 4
