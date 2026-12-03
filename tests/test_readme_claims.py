@@ -10,15 +10,19 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 NUMBER = re.compile(r"(?<![\w.,])\d{1,3}(?:,\d{3})+(?![\d.])|(?<![\w.])\d+(?:\.\d+)?%?")
 BLOCK = re.compile(r"<!-- numbers:start -->.*?<!-- numbers:end -->", re.S)
+# README blocks are generated from results and checked against a fresh render by tests/test_readme_shape.py.
+README_BLOCK = re.compile(r"<!-- (\w+):start -->.*?<!-- \1:end -->", re.S)
 # Not results: dates, schema facts and the batch size assumption, each labelled where it appears.
-DESIGN_CONSTANTS = {"SYSTEM_DESIGN.md": {"2026", "10,000"}}
+DESIGN_CONSTANTS = {"SYSTEM_DESIGN.md": {"2026", "10,000"}, "README.md": {"2025", "2026"}}
 
 
 def _numbers(name: str) -> set[str]:
     text = ROOT.joinpath(*name.split("/")).read_text()
     text = BLOCK.sub("", text)                                  # generated, checked by its own script
+    text = README_BLOCK.sub("", text)
     text = re.sub(r"```.*?```", "", text, flags=re.S)          # commands
     text = re.sub(r"\]\([^)]*\)|https?://\S+|<https?://[^>]*>", "", text)  # links and badges
+    text = re.sub(r"\[arXiv [\d.]+", "", text)                 # citation ids
     out = set()
     for tok in NUMBER.findall(text):
         # decimals, percents, and counts of 100 or more (with or without thousands commas)
