@@ -64,3 +64,22 @@ def test_design_only_boxes_match_the_design_doc():
     for b in _load("make_system_design_diagram").build().boxes:
         if b.dashed:
             assert b.lines[0].rstrip(",").lower() in design_only, f"dashed box {b.id!r} is not design only in section 10"
+
+
+def test_headline_chart_is_current_readable_and_fits():
+    import json
+    import re
+
+    mod = _load("make_headline_chart")
+    svg = mod.build(json.loads(mod.SRC.read_text()))
+    assert svg == mod.OUT.read_text()
+    sizes = [float(s) for s in re.findall(r'font-size="([\d.]+)"', svg)]
+    assert min(sizes) >= 14
+    # the same width estimate as diagram.problems: 0.6 x font size per character
+    texts = re.findall(r'<text x="([\d.]+)" y="[\d.]+" font-size="([\d.]+)"([^>]*)>([^<]*)</text>', svg)
+    assert len(texts) > 10
+    for x, fs, attrs, text in texts:
+        anchor = (re.findall(r'text-anchor="(\w+)"', attrs) or ["start"])[0]
+        w = 0.6 * float(fs) * len(text)
+        left = float(x) - (w if anchor == "end" else w / 2 if anchor == "middle" else 0)
+        assert 0 <= left and left + w <= mod.W, text
