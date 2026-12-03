@@ -21,7 +21,8 @@ precision and recall of the flagged slice at 5, 10 and 20% budgets, not AUROC.
 3. **Responses.** Three sources give per-model answers on every item:
    - the own panel: five local models answering zero-shot by letter, in two option orders, on a 6 GB GPU
      (`itemtriage/panel_local.py` under the lock in `itemtriage/gpu.py`)
-   - the API panel (`itemtriage/panel_api.py`), which never ran because the key was invalid
+   - the API panel (`itemtriage/panel_api.py`): `gpt-4o` and `gpt-4o-mini`. The key was invalid when Study 1 ran,
+     so the API panel ran on 24 November 2026, after unblinding, and its results are exploratory
    - a public matrix: 395 Open LLM Leaderboard models, joined to MMLU-Redux by item text
      (`itemtriage/matrix.py`)
 4. **Panels.** Study 2 draws panels from the public matrix by size and strength (`itemtriage/panels.py`).

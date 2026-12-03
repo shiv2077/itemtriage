@@ -8,7 +8,7 @@ Evidence. Where no evidence exists, that is stated plainly rather than implied.
 
 ## ADR-001 to ADR-013: v1 detector (superseded)
 
-**Status:** superseded. The v1 detector was removed from the tree. The code is at git tag `v1` and the full records are in `docs/history/v1_decisions.md`.
+**Status:** superseded. The v1 detector was removed from the tree. The code is at commit `beab3101` and the full records are in `docs/history/v1_decisions.md`.
 
 - ADR-001: Use uncertainty proxies, not a supervised probe or an LLM-judge verifier
 - ADR-002: Score post-hoc from cached logits, not streaming during decode
@@ -65,8 +65,8 @@ provider and by budget.
 
 **Decision:** A scorer is any function that returns a higher-is-riskier float per output plus a
 cost record measured from logged token counts. Six ship in three cost tiers: mean logprob, min-k
-logprob, length (control), length-residualized logprob at zero extra calls; self-consistency over
-three resamples; P(True) at one extra call. Every figure shows all of them and the gates flag any
+logprob, length (control), length-residualized logprob at zero extra calls. Self-consistency over
+three resamples costs three extra calls, and P(True) costs one. Every figure shows all of them and the gates flag any
 scorer that does not beat length.
 
 **Alternatives rejected:**
@@ -76,7 +76,7 @@ scorer that does not beat length.
 **Consequences:** The report is a lift-per-cost-tier table rather than one headline. Providers
 without logprobs still get the text-only scorers.
 
-**Revisit if:** a claim-level scorer arrives; it should slot into the same interface.
+**Revisit if:** a claim-level scorer arrives. It should slot into the same interface.
 
 **Evidence:** `routing/scorers.py`, `routing/gates.py`, `config/pricing.json`.
 
@@ -92,7 +92,7 @@ prompt style, and domain, so any constant is wrong somewhere.
 
 **Decision:** No threshold lives in config. `routing/calibrate.py` takes a labelled calibration
 CSV and writes cutoffs to `results/calibration.json` with the file hash and n. Budget cutoffs
-flag exactly the top fraction on calibration; risk cutoffs come from Learn-Then-Test with a
+flag exactly the top fraction on calibration. Risk cutoffs come from Learn-Then-Test with a
 Hoeffding bound and a required-n table beside them. `route` refuses to run without that file.
 
 **Alternatives rejected:**
@@ -100,7 +100,7 @@ Hoeffding bound and a required-n table beside them. `route` refuses to run witho
   data it came from, and it invites tuning on the reporting set.
 
 **Consequences:** Every deployment must label a small sample first. The number in config is not
-the product; the function that produces it is.
+the product. The function that produces it is.
 
 **Revisit if:** never for the constant. The drift monitor on the roadmap decides when to re-run
 the function.
@@ -120,7 +120,7 @@ floor.
 
 **Decision:** Two LLM judges (`gpt-4o` and `gpt-4.1`, both OpenAI because that is the only API available) each see only question, reference
 answer, and candidate answer, and return CORRECT, INCORRECT, or AMBIGUOUS with one sentence. A
-row is labelled only when both agree; any disagreement or AMBIGUOUS excludes the row from every
+row is labelled only when both agree. Any disagreement or AMBIGUOUS excludes the row from every
 headline number, and the excluded count is always reported with agreement and kappa.
 
 **Alternatives rejected:**
@@ -160,7 +160,7 @@ re-applies the quantile inside each resample. `calibrate_budget()` survives only
   rate on another, and a dataset team sets a budget, not a score.
 
 **Consequences:** Budget routing needs the whole batch before it can flag anything. Streaming
-needs a running quantile with a warmup window; that is on docs/ROADMAP.md and not built. The
+needs a running quantile with a warmup window. That is on docs/ROADMAP.md and not built. The
 `route` command takes `--policy` with no default and refuses `--cutoff` under the budget policy.
 
 **Revisit if:** the drift monitor shows the calibration and serving distributions agree closely
@@ -206,7 +206,7 @@ variant. Dropping the 19 rows where "No" was imputed gives AUROC 0.791 [0.732, 0
 
 ## ADR-020: The length control keeps qid tie-breaks
 
-**Status:** accepted
+**Status:** accepted. A routing-only exception to ADR-024, which forbids row-order tie-breaks in new code.
 
 **Context:** The `length` control is an integer token count with 57 distinct values on the 288
 labelled test rows. The budget policy orders tied rows by qid. At the 0.10, 0.20 and 0.30 budgets
@@ -253,7 +253,7 @@ Qwen) make the effective panel smaller than seven.
 
 ---
 
-## ADR-022: Ground truth is MMLU-Redux expert annotation; the weak-label comparison is not run
+## ADR-022: Ground truth is MMLU-Redux expert annotation, and the weak-label comparison is not run
 
 **Status:** accepted
 
@@ -345,7 +345,7 @@ scorer, prompt and panel modules never import the loader.
 
 ---
 
-## ADR-026: Local models read two option orders; API models read one
+## ADR-026: Local models read two option orders, API models one
 
 **Status:** accepted
 
@@ -386,11 +386,22 @@ the out-of-fold probe scores in H2.
 
 **Evidence:** `docs/PREREG.md`, `itemtriage/evaluate.py::prereg_commit`, `tests/itemtriage/test_guards.py`.
 
+**What the timestamps prove, added 3 December 2026.** The order rests on git commit dates, and the author
+sets those. `docs/PREREG.md` is dated 2 October 2026 03:45 IST (`94cf613d`), Amendment 1 is dated 14:42 the
+same day (`644203f6`), and the panel outputs are dated 3 October (`5fcc14f6`). The first timestamp that someone
+else recorded is a GitHub Actions run on 19 October, after unblinding. Study 2 is weaker on this point.
+`docs/PREREG_2.md` (`069ffd71`) carries the same second as the matrix commit before it (`f9000507`), which
+already held the platinum GSM8K labels, and nothing was pushed until 23 November 23:53 UTC, after the results.
+The Study 2 IRT fits are label-free and may have started before the preregistration was committed. Several
+commits on this branch share a second because they were committed in one batch. Nothing here shows that a
+result came first. It also cannot rule it out. Future studies push the preregistration on its own, and wait
+for a CI run to record it, before any model call.
+
 ---
 
-## ADR-028: The routing risk lane's fixed sequence is a known issue; itemtriage starts it at 10% coverage
+## ADR-028: The routing risk lane's fixed sequence could not pass, and itemtriage starts it at 10% coverage
 
-**Status:** accepted
+**Status:** resolved for routing by ADR-034. The itemtriage part stands.
 
 **Context:** `routing.calibrate.calibrate_risk` runs Learn-Then-Test as a fixed sequence over 200 score
 quantiles, starting at the lowest score and stopping at the first threshold whose Hoeffding bound
@@ -480,8 +491,8 @@ is 5.8% [3.4, 8.5] against 5.2% [2.7, 7.6] for `length`.
 
 **Status:** accepted
 
-**Context:** Study 2 needs many models answering every MMLU-Redux item, with a spread of ability. The OpenAI key
-is invalid, and the local GPU runs one small model at a time. Candidate sources were checked on 23 November 2026.
+**Context:** Study 2 needs many models answering every MMLU-Redux item, with a spread of ability. On that date the OpenAI
+key was still invalid, and the local GPU runs one small model at a time. Candidate sources were checked on 23 November 2026.
 `evaleval/EEE_datastore` has no MMLU per-sample files. `Writer/IRT-mislabeled-items` has no MMLU items. The Open
 LLM Leaderboard v1 detail files have per-choice log-likelihoods, but at about 20 MB per model and no licence
 statement. The tinyBenchmarks `lb.pickle` holds binary correctness for 395 of those models on all 14,042 MMLU rows
