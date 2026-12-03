@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="840" viewBox="0 0 1000 840" font-family="Helvetica, Arial, sans-serif" fill="#1e1e1e">
+<defs><marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e1e1e"/></marker></defs>
+<rect x="0" y="0" width="1000" height="840" fill="#ffffff"/>
+<line x1="10" y1="400" x2="990" y2="400" stroke="#868e96" stroke-width="1"/>
+<line x1="10" y1="590" x2="990" y2="590" stroke="#868e96" stroke-width="1"/>
+<rect x="232" y="60" width="226" height="290" rx="12" fill="none" stroke="#c92a2a" stroke-width="2" stroke-dasharray="10 6"/>
+<text x="345" y="368.7" font-size="17" text-anchor="middle"><tspan x="345" dy="0">privacy boundary</tspan></text>
+<rect x="20" y="90" width="170" height="80" rx="8" fill="#d0ebff" stroke="#1e1e1e" stroke-width="2"/>
+<text x="105" y="125.325" font-size="17" text-anchor="middle"><tspan x="105" dy="0">items</tspan><tspan x="105" dy="21.25">JSONL v1</tspan></text>
+<rect x="250" y="90" width="190" height="80" rx="8" fill="#fff3bf" stroke="#1e1e1e" stroke-width="2"/>
+<text x="345" y="125.325" font-size="17" text-anchor="middle"><tspan x="345" dy="0">panel runner</tspan><tspan x="345" dy="21.25">retry, limits</tspan></text>
+<rect x="530" y="90" width="190" height="80" rx="8" fill="#d0ebff" stroke="#1e1e1e" stroke-width="2"/>
+<text x="625" y="125.325" font-size="17" text-anchor="middle"><tspan x="625" dy="0">scorer</tspan><tspan x="625" dy="21.25">conf, disagree</tspan></text>
+<rect x="780" y="90" width="200" height="80" rx="8" fill="#d0ebff" stroke="#1e1e1e" stroke-width="2"/>
+<text x="880" y="125.325" font-size="17" text-anchor="middle"><tspan x="880" dy="0">budget policy</tspan><tspan x="880" dy="21.25">global, stratum</tspan></text>
+<rect x="20" y="240" width="190" height="100" rx="8" fill="#d0ebff" stroke="#1e1e1e" stroke-width="2"/>
+<text x="115" y="274.7" font-size="17" text-anchor="middle"><tspan x="115" dy="0">response cache</tspan><tspan x="115" dy="21.25">key: item hash,</tspan><tspan x="115" dy="21.25">model, prompt</tspan></text>
+<rect x="250" y="250" width="190" height="80" rx="8" fill="#fff3bf" stroke="#1e1e1e" stroke-width="2"/>
+<text x="345" y="285.325" font-size="17" text-anchor="middle"><tspan x="345" dy="0">model providers</tspan><tspan x="345" dy="21.25">ZDR or local</tspan></text>
+<rect x="780" y="460" width="200" height="80" rx="8" fill="#ffe8cc" stroke="#1e1e1e" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="880" y="495.325" font-size="17" text-anchor="middle"><tspan x="880" dy="0">review queue</tspan><tspan x="880" dy="21.25">design only</tspan></text>
+<rect x="530" y="460" width="190" height="80" rx="8" fill="#ffe8cc" stroke="#1e1e1e" stroke-width="2"/>
+<text x="625" y="505.95" font-size="17" text-anchor="middle"><tspan x="625" dy="0">expert reviewer</tspan></text>
+<rect x="250" y="460" width="190" height="80" rx="8" fill="#ffe8cc" stroke="#1e1e1e" stroke-width="2"/>
+<text x="345" y="495.325" font-size="17" text-anchor="middle"><tspan x="345" dy="0">verdicts</tspan><tspan x="345" dy="21.25">append-only</tspan></text>
+<rect x="250" y="660" width="190" height="80" rx="8" fill="#e5dbff" stroke="#1e1e1e" stroke-width="2"/>
+<text x="345" y="705.95" font-size="17" text-anchor="middle"><tspan x="345" dy="0">label store</tspan></text>
+<rect x="530" y="660" width="190" height="80" rx="8" fill="#e5dbff" stroke="#1e1e1e" stroke-width="2"/>
+<text x="625" y="695.325" font-size="17" text-anchor="middle"><tspan x="625" dy="0">calibration</tspan><tspan x="625" dy="21.25">Learn-Then-Test</tspan></text>
+<rect x="20" y="660" width="190" height="100" rx="8" fill="#e5dbff" stroke="#1e1e1e" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="115" y="694.7" font-size="17" text-anchor="middle"><tspan x="115" dy="0">monitoring</tspan><tspan x="115" dy="21.25">drift, kappa</tspan><tspan x="115" dy="21.25">design only</tspan></text>
+<polyline points="190,130 250,130" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#head)"/>
+<polyline points="440,130 530,130" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#head)"/>
+<polyline points="720,130 780,130" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#head)"/>
+<polyline points="345,170 115,240" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#head)"/>
+<polyline points="345,170 345,250" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#head)"/>
+<polyline points="880,170 880,460" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#head)"/>
+<polyline points="780,500 720,500" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#head)"/>
+<polyline points="530,500 440,500" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#head)"/>
+<polyline points="345,540 345,660" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#head)"/>
+<polyline points="440,700 530,700" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#head)"/>
+<polyline points="250,700 210,710" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#head)"/>
+<polyline points="720,700 992,700 992,130 980,130" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#head)"/>
+<polyline points="115,340 115,660" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#head)"/>
+<text x="20" y="34" font-size="17" text-anchor="start" font-weight="bold"><tspan x="20" dy="0">1  batch scoring</tspan></text>
+<text x="20" y="434" font-size="17" text-anchor="start" font-weight="bold"><tspan x="20" dy="0">2  human review</tspan></text>
+<text x="20" y="624" font-size="17" text-anchor="start" font-weight="bold"><tspan x="20" dy="0">3  learning</tspan></text>
+<text x="760" y="780" font-size="17" text-anchor="start"><tspan x="760" dy="0">solid box: built here</tspan></text>
+<text x="760" y="806" font-size="17" text-anchor="start"><tspan x="760" dy="0">dashed box: design only</tspan></text>
+<text x="760" y="832" font-size="17" text-anchor="start"><tspan x="760" dy="0">dashed arrow: cutoffs</tspan></text>
+</svg>

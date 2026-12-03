@@ -1,0 +1,55 @@
+"""The three architecture diagrams: layout faults, arrow binding, readability at README width, byte stability."""
+
+from __future__ import annotations
+
+import importlib.util
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import diagram  # noqa: E402
+
+SCRIPTS = ("make_system_design_diagram", "make_itemtriage_diagram", "make_routing_diagram")
+
+
+def _load(name: str):
+    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+@pytest.mark.parametrize("name", SCRIPTS)
+def test_layout_has_no_faults(name):
+    assert diagram.problems(_load(name).build()) == []
+
+
+@pytest.mark.parametrize("name", SCRIPTS)
+def test_every_arrow_ends_on_a_box_edge(name):
+    d = _load(name).build()
+    for a in d.arrows:
+        pts = diagram.path(d, a)
+        for end, bid in ((pts[0], a.a), (pts[-1], a.b)):
+            b = d.box(bid)
+            on_x = end[0] in (b.x, b.x + b.w) and b.y <= end[1] <= b.y + b.h
+            on_y = end[1] in (b.y, b.y + b.h) and b.x <= end[0] <= b.x + b.w
+            assert on_x or on_y, f"{name}: {a.a}->{a.b} does not end on {bid}"
+
+
+@pytest.mark.parametrize("name", SCRIPTS)
+def test_outputs_match_the_committed_files_byte_for_byte(name):
+    mod = _load(name)
+    d = mod.build()
+    assert diagram.svg(d) == mod.STEM.with_suffix(".svg").read_text()
+    assert diagram.excalidraw(d, f"scripts/{name}.py") == mod.STEM.with_suffix(".excalidraw").read_text()
+
+
+def test_checks_catch_a_bad_layout():
+    d = diagram.Diagram(w=1000, h=400, boxes=[diagram.Box("a", 0, 0, 60, 40, ["far too long a label"]),
+                                              diagram.Box("b", 30, 10, 60, 40, ["x"], fs=10)])
+    bad = " ".join(diagram.problems(d))
+    assert "wide" in bad and "overlaps" in bad and "px" in bad
