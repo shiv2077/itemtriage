@@ -1,8 +1,12 @@
 name: ci-full
 
 # Full determinism job (ADR-041): every test, and every step that recomputes a result, including Study 2
-# (about half an hour). Runs nightly and on demand, and must pass on a branch before it merges to main.
+# (about half an hour). Runs on every pull request into main, nightly and on demand. GitHub registers a
+# dispatch-only workflow only once it is on the default branch, so the pull_request trigger is what lets it run
+# before a merge.
 on:
+  pull_request:
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: "0 2 * * *"
@@ -38,18 +42,18 @@ jobs:
           python scripts/fill_handoff.py
           python -m routing.cli judge-change
           python -m routing.cli calibration-change
-      - name: Recompute itemtriage exploratory results, the API point, Study 2 (from cached IRT fits) and the report
+      - name: Recompute itemtriage exploratory results, the API point, Study 2 (from cached IRT fits), the numbers and the report
         run: |
           python -m itemtriage.cli explore
           python -m itemtriage.cli api-point
           python -m itemtriage.cli study2
+          python scripts/system_design_numbers.py
           python -m itemtriage.cli report
-      - name: Regenerate diagrams and back-of-envelope numbers
+      - name: Regenerate diagrams
         run: |
           python scripts/make_system_design_diagram.py
           python scripts/make_itemtriage_diagram.py
           python scripts/make_routing_diagram.py
-          python scripts/system_design_numbers.py
       # Figures under figures/ are excluded because PNG bytes vary across font setups.
       - name: Determinism check
-        run: git diff --exit-code -- reports/ results/*.json results/*.md results/itemtriage/*.json HANDOFF.md README.md docs/SYSTEM_DESIGN.md docs/*.svg docs/*.excalidraw
+        run: git diff --exit-code -- reports/ results/*.json results/*.md results/itemtriage/*.json HANDOFF.md README.md docs/SYSTEM_DESIGN.md docs/RESULTS.md docs/*.svg docs/*.excalidraw

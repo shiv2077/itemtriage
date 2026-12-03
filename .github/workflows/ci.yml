@@ -39,4 +39,4 @@ jobs:
           python -m itemtriage.cli report
       # Figures under figures/ are excluded because PNG bytes vary across font setups.
       - name: Determinism check
-        run: git diff --exit-code -- reports/ results/*.json results/*.md HANDOFF.md README.md docs/SYSTEM_DESIGN.md docs/*.svg docs/*.excalidraw
+        run: git diff --exit-code -- reports/ results/*.json results/*.md HANDOFF.md README.md docs/SYSTEM_DESIGN.md docs/RESULTS.md docs/*.svg docs/*.excalidraw
