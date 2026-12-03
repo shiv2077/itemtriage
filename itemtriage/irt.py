@@ -43,6 +43,8 @@ def fit_stage1(Y: np.ndarray, groups: np.ndarray, chance: float) -> dict:
     """Y: items x models binary. Returns theta per model, a per group, b per kept item, and the kept mask."""
     r = item_total_r(Y, groups)
     keep = np.nan_to_num(r, nan=-1) > R_MIN
+    if not keep.any():
+        raise ValueError(f"no item has item-total r above {R_MIN}, so stage 1 has nothing to fit")
     Yk, gk = Y[keep], groups[keep]
     ug, gi = np.unique(gk, return_inverse=True)
     n_i, n_m = Yk.shape

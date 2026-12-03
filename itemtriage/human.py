@@ -56,10 +56,12 @@ def render(item: dict) -> str:
             "Is this item sound? [o = ok, f = flawed (wrong key, no correct option, or several correct), u = unsure], "
             "optional note after a space: ")
     low = text.lower()
-    assert not prompts.CATEGORY_RE.search(text), "display leaks a category identifier"
+    if prompts.CATEGORY_RE.search(text):  # raises, not asserts, so python -O cannot disable the guard
+        raise ValueError("display leaks a category identifier")
     own = (item["question"] + " " + " ".join(opts)).lower()
     leaked = [w for w in SCORE_WORDS if w in low and w not in own]
-    assert not leaked, f"display leaks {leaked}"
+    if leaked:
+        raise ValueError(f"display leaks {leaked}")
     return text
 
 

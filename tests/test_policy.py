@@ -43,7 +43,7 @@ def test_ties_by_qid_and_nan():
 def test_budget_bounds():
     s = pd.Series([1.0, 2.0])
     for b in (0, 1, -0.1, 1.5):
-        with pytest.raises(AssertionError):
+        with pytest.raises(ValueError):
             flag_by_budget(s, b)
 
 

@@ -19,9 +19,10 @@ def flag_by_budget(scores: pd.Series, budget: float) -> pd.Series:
     Label-free and calibration-free by construction: the only inputs are the scores of the rows
     in the batch and the budget. No file is read. NaN scores are never flagged.
     """
-    assert 0 < budget < 1, f"budget must be in (0, 1), got {budget}"
+    if not 0 < budget < 1:
+        raise ValueError(f"budget must be in (0, 1), got {budget}")
     n = len(scores)
-    k = math.ceil(budget * n)
+    k = math.ceil(round(budget * n, 9))  # rounded so float error (0.3 * 10) cannot add a row
     s = scores.astype(float)
     idx = np.array(s.index, dtype=object)
     vals = s.to_numpy()

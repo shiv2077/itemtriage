@@ -204,6 +204,7 @@ def fetch_params() -> dict:
     from concurrent.futures import ThreadPoolExecutor
 
     from huggingface_hub import HfApi
+    from huggingface_hub.errors import GatedRepoError, RepositoryNotFoundError
 
     api = HfApi()
     names = model_names(safe_load(RAW / "lb.pickle"))
@@ -212,7 +213,7 @@ def fetch_params() -> dict:
         try:
             st = api.model_info(m, expand=["safetensors"]).safetensors
             return m, (int(st.total) if st else None)
-        except Exception:
+        except (RepositoryNotFoundError, GatedRepoError):  # removed or gated: the count is unknown, not an error
             return m, None
 
     with ThreadPoolExecutor(8) as ex:
@@ -242,6 +243,7 @@ def fetch_model_pkey(model: str, need: pd.DataFrame) -> dict:
     import time
 
     from huggingface_hub import HfApi, hf_hub_download
+    from huggingface_hub.errors import GatedRepoError, RepositoryNotFoundError
 
     out = PKEY_RAW / (model.replace("/", "__") + ".json")
     if out.exists():
@@ -255,7 +257,7 @@ def fetch_model_pkey(model: str, need: pd.DataFrame) -> dict:
                     files = [s.rfilename for s in HfApi().dataset_info(f"{org}/{slug}").siblings]
                     repo = f"{org}/{slug}"
                     break
-                except Exception:
+                except (RepositoryNotFoundError, GatedRepoError):  # not under this org: try the next one
                     continue
             if files is None:
                 res = {"model": model, "status": "no details repo"}
