@@ -33,7 +33,7 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="itemtriage.cli")
     sub = p.add_subparsers(dest="cmd", required=True)
     for name in ("ingest", "split", "audit-prompts", "findings", "collect", "pilot", "score", "evaluate", "calibrate",
-                 "hidden-capture", "h2", "explore", "report"):
+                 "hidden-capture", "h2", "explore", "example", "report"):
         sub.add_parser(name)
     mx = sub.add_parser("matrix")
     mx.add_argument("--download", action="store_true", help="fetch lb.pickle, detail files, platinum and parameter counts")
@@ -146,11 +146,16 @@ def main(argv=None) -> int:
         from . import explore
         o = explore.run()
         print(f"wrote {explore.OUT.relative_to(explore.paths.ROOT)} ({o['all']['n']} test items, {o['all']['positives']} primary positives)")
+        explore.reviewer_example()
+    elif a.cmd == "example":
+        from . import explore
+        o = explore.reviewer_example()
+        print(f"wrote {explore.EXAMPLE_OUT.relative_to(explore.paths.ROOT)} ({o['item_id']}, rank {o['rank']} of {o['n_test']})")
     elif a.cmd == "report":
         from . import report
         report.write_final()
         report.update_readme()
-        print("wrote reports/itemtriage_report.md, the README headline and docs/RESULTS.md")
+        print("wrote reports/itemtriage_report.md, the README blocks and docs/RESULTS.md")
     elif a.cmd == "panel-local":
         from . import panel_api, panel_local
         slugs = a.models.split(",") if a.models else list(panel_local.PANEL_LOCAL)
