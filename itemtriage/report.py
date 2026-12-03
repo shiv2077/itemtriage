@@ -156,6 +156,36 @@ def _cell(rows: list[dict], stratum: str, k: int):
     return next((r for r in rows if r["stratum"] == stratum and r["k"] == k), None)
 
 
+def budget_text(X: dict) -> list[str]:
+    """Exploratory, post-unblinding: global vs per-subject budgets, and the cost of a confidential panel."""
+    bp, cc = X.get("budget_policy"), X.get("confidentiality_cost")
+    if not bp:
+        return []
+    names = {"study1_conf_w": "Study 1 five-model `conf_w`", "seven_model_conf_w": "seven-model `conf_w`"}
+    L = ["## Exploratory, post-unblinding: global vs per-subject review budget", "",
+         "The global policy flags the top 10% of the test fold. The per-subject policy flags the top 10% of each "
+         "subject, ceil(0.1 n) per subject, so it flags slightly more items in total. Intervals are paired over the "
+         "Study 1 bootstrap indices (`docs/DECISIONS.md`, ADR-038).", "",
+         "| panel | items | global precision | per-subject precision | per-subject minus global | global recall | per-subject recall |",
+         "|---|---|---|---|---|---|---|"]
+    for scope, label in (("all", "all test items"), ("virology_excluded", "virology excluded")):
+        for k, nm in names.items():
+            r = bp[f"{scope}:{k}"]
+            L.append(f"| {nm} | {label} | {pct(r['global_precision'])} | {pct(r['stratum_precision'])} | "
+                     f"{pp(r['stratum_minus_global_precision'])} | {pct(r['global_recall'])} | {pct(r['stratum_recall'])} |")
+    L += ["", "Per subject loses when errors cluster in one subject and is level when they do not. It is the right "
+          "choice only when every subject must be audited.", ""]
+    if cc:
+        L += ["### Cost of a confidential panel", "",
+              "Reviewed items per error found at 10%, the local five-model panel (`conf_w`, confidential) against the "
+              "two-model API panel (`conf`), paired over the same resamples. The API panel ran after unblinding.", "",
+              f"- Local panel: {num(cc['local_conf_w'], 2)} items per error.",
+              f"- API panel: {num(cc['api_conf'], 2)} items per error.",
+              f"- Local minus API: {num(cc['local_minus_api'], 2)} items per error. `docs/SYSTEM_DESIGN.md` converts "
+              "this to expert-minutes under the reviewer-minutes assumption.", ""]
+    return L
+
+
 def study2_text(o: dict) -> list[str]:
     from . import matrix
 
@@ -336,6 +366,7 @@ def final_text() -> str:
     X = _load(explore.OUT)
     if X is not None:
         L += explore_text(X)
+        L += budget_text(X)
     A = _load(api_point.OUT)
     if A is not None:
         L += api_text(A)

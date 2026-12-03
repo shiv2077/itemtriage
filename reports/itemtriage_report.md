@@ -159,6 +159,27 @@ Paired differences at 10%: `conf_w-subject_mean` +5.5 [+3.2, +8.3] points (0.0% 
 | `qwen2.5-3b` | 29.9% [22.4, 38.7] | 63.1% [61.5, 64.8] |
 | `smollm2-1.7b` | 30.8% [23.1, 39.6] | 49.1% [47.4, 50.8] |
 
+## Exploratory, post-unblinding: global vs per-subject review budget
+
+The global policy flags the top 10% of the test fold. The per-subject policy flags the top 10% of each subject, ceil(0.1 n) per subject, so it flags slightly more items in total. Intervals are paired over the Study 1 bootstrap indices (`docs/DECISIONS.md`, ADR-038).
+
+| panel | items | global precision | per-subject precision | per-subject minus global | global recall | per-subject recall |
+|---|---|---|---|---|---|---|
+| Study 1 five-model `conf_w` | all test items | 13.0% [9.5, 16.9] | 7.7% [5.1, 10.2] | -5.3 [-8.4, -2.7] points (100.0% of resamples at or below zero) | 37.6% [28.9, 45.3] | 22.2% [16.1, 30.0] |
+| seven-model `conf_w` | all test items | 16.9% [13.0, 21.3] | 10.3% [7.1, 12.5] | -6.5 [-10.5, -4.1] points (100.0% of resamples at or below zero) | 48.7% [40.2, 57.5] | 29.9% [22.5, 36.4] |
+| Study 1 five-model `conf_w` | virology excluded | 5.8% [3.4, 8.5] | 5.2% [2.6, 7.6] | -0.6 [-2.4, +0.6] points (86.2% of resamples at or below zero) | 25.0% [15.8, 35.0] | 22.4% [13.2, 32.9] |
+| seven-model `conf_w` | virology excluded | 7.3% [4.6, 10.1] | 7.6% [4.4, 9.9] | +0.3 [-1.7, +1.3] points (58.5% of resamples at or below zero) | 31.6% [21.5, 41.3] | 32.9% [21.6, 42.2] |
+
+Per subject loses when errors cluster in one subject and is level when they do not. It is the right choice only when every subject must be audited.
+
+### Cost of a confidential panel
+
+Reviewed items per error found at 10%, the local five-model panel (`conf_w`, confidential) against the two-model API panel (`conf`), paired over the same resamples. The API panel ran after unblinding.
+
+- Local panel: 7.68 [5.93, 10.56] items per error.
+- API panel: 5.63 [4.51, 7.35] items per error.
+- Local minus API: 2.05 [0.86, 4.21] items per error. `docs/SYSTEM_DESIGN.md` converts this to expert-minutes under the reviewer-minutes assumption.
+
 ## Exploratory, post-unblinding: Study 1 with its preregistered API models
 
 Exploratory, post-unblinding: the API models ran on 24 November 2026, after the test fold was unblinded. The seven-model panel is the one PREREG named before Amendment 1: `gpt-4o`, `gpt-4o-mini`, `qwen2.5-3b`, `qwen2.5-1.5b`, `phi-3.5-mini`, `smollm2-1.7b`, `granite-3.1-2b`. Same test set (3380 items, 117 primary positives), same scorers, tie keys and bootstrap indices as H1. `ptrue_key` is restored.

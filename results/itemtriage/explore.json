@@ -419,7 +419,170 @@
   }
  },
  "budget": 0.1,
+ "budget_policy": {
+  "all:seven_model_conf_w": {
+   "global_flagged": 338,
+   "global_precision": {
+    "est": 0.16863905325443787,
+    "hi": 0.21301775147928995,
+    "lo": 0.1301775147928994,
+    "n_boot_valid": 2000
+   },
+   "global_recall": {
+    "est": 0.48717948717948717,
+    "hi": 0.5748031496062992,
+    "lo": 0.40156944667630834,
+    "n_boot_valid": 2000
+   },
+   "stratum_flagged": 339,
+   "stratum_minus_global_precision": {
+    "est": -0.06539421549632578,
+    "hi": -0.04076221629580243,
+    "lo": -0.10524511236011241,
+    "n_boot_valid": 2000,
+    "share_resamples_at_or_below_zero": 1.0
+   },
+   "stratum_precision": {
+    "est": 0.10324483775811209,
+    "hi": 0.125,
+    "lo": 0.07081652822458027,
+    "n_boot_valid": 2000
+   },
+   "stratum_recall": {
+    "est": 0.29914529914529914,
+    "hi": 0.36363636363636365,
+    "lo": 0.22498724489795918,
+    "n_boot_valid": 2000
+   }
+  },
+  "all:study1_conf_w": {
+   "global_flagged": 338,
+   "global_precision": {
+    "est": 0.1301775147928994,
+    "hi": 0.16863905325443787,
+    "lo": 0.09467455621301775,
+    "n_boot_valid": 2000
+   },
+   "global_recall": {
+    "est": 0.37606837606837606,
+    "hi": 0.45300925925925917,
+    "lo": 0.2892363318499682,
+    "n_boot_valid": 2000
+   },
+   "stratum_flagged": 339,
+   "stratum_minus_global_precision": {
+    "est": -0.053481349601158995,
+    "hi": -0.027080787745569716,
+    "lo": -0.08353743138632763,
+    "n_boot_valid": 2000,
+    "share_resamples_at_or_below_zero": 1.0
+   },
+   "stratum_precision": {
+    "est": 0.07669616519174041,
+    "hi": 0.10198300283286119,
+    "lo": 0.05099150141643059,
+    "n_boot_valid": 2000
+   },
+   "stratum_recall": {
+    "est": 0.2222222222222222,
+    "hi": 0.3,
+    "lo": 0.16083603896103896,
+    "n_boot_valid": 2000
+   }
+  },
+  "virology_excluded:seven_model_conf_w": {
+   "global_flagged": 328,
+   "global_precision": {
+    "est": 0.07317073170731707,
+    "hi": 0.10060975609756098,
+    "lo": 0.04573170731707317,
+    "n_boot_valid": 2000
+   },
+   "global_recall": {
+    "est": 0.3157894736842105,
+    "hi": 0.41250496031746026,
+    "lo": 0.21518987341772153,
+    "n_boot_valid": 2000
+   },
+   "stratum_flagged": 329,
+   "stratum_minus_global_precision": {
+    "est": 0.0028171102379716817,
+    "hi": 0.012624731319222603,
+    "lo": -0.017306550270743157,
+    "n_boot_valid": 2000,
+    "share_resamples_at_or_below_zero": 0.585
+   },
+   "stratum_precision": {
+    "est": 0.07598784194528875,
+    "hi": 0.09941520467836257,
+    "lo": 0.043731778425655975,
+    "n_boot_valid": 2000
+   },
+   "stratum_recall": {
+    "est": 0.32894736842105265,
+    "hi": 0.42189150528169006,
+    "lo": 0.2162085380835381,
+    "n_boot_valid": 2000
+   }
+  },
+  "virology_excluded:study1_conf_w": {
+   "global_flagged": 328,
+   "global_precision": {
+    "est": 0.057926829268292686,
+    "hi": 0.08536585365853659,
+    "lo": 0.03353658536585366,
+    "n_boot_valid": 2000
+   },
+   "global_recall": {
+    "est": 0.25,
+    "hi": 0.35,
+    "lo": 0.15789473684210525,
+    "n_boot_valid": 2000
+   },
+   "stratum_flagged": 329,
+   "stratum_minus_global_precision": {
+    "est": -0.006255096745496333,
+    "hi": 0.006027582956894461,
+    "lo": -0.02358793324775353,
+    "n_boot_valid": 2000,
+    "share_resamples_at_or_below_zero": 0.8615
+   },
+   "stratum_precision": {
+    "est": 0.05167173252279635,
+    "hi": 0.07602339181286549,
+    "lo": 0.02631578947368421,
+    "n_boot_valid": 2000
+   },
+   "stratum_recall": {
+    "est": 0.2236842105263158,
+    "hi": 0.3287671232876712,
+    "lo": 0.13156328320802005,
+    "n_boot_valid": 2000
+   }
+  }
+ },
  "class": "primary",
+ "confidentiality_cost": {
+  "api_conf": {
+   "est": 5.633333333333334,
+   "hi": 7.3478260869565215,
+   "lo": 4.506666666666667,
+   "n_boot_valid": 2000
+  },
+  "local_conf_w": {
+   "est": 7.681818181818182,
+   "hi": 10.5625,
+   "lo": 5.9298245614035086,
+   "n_boot_valid": 2000
+  },
+  "local_minus_api": {
+   "est": 2.048484848484848,
+   "hi": 4.206709956709957,
+   "lo": 0.8581480331262935,
+   "n_boot_valid": 2000
+  },
+  "unit": "reviewed items per error found"
+ },
  "disagree_all_wrong_items": 456,
  "flagged_at_primary_budget": 338,
  "label": "Exploratory, post-unblinding. No decision rule.",
