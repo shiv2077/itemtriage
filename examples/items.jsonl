@@ -1,0 +1,20 @@
+{"schema_version": 1, "id": "chem-01", "question": "What is the chemical symbol for sodium?", "options": ["Na", "S", "So", "Sd"], "key": 0, "stratum": "chemistry"}
+{"schema_version": 1, "id": "chem-02", "question": "Which gas makes up most of Earth's atmosphere?", "options": ["Oxygen", "Nitrogen", "Carbon dioxide", "Argon"], "key": 1, "stratum": "chemistry"}
+{"schema_version": 1, "id": "chem-03", "question": "What is the pH of pure water at 25 degrees Celsius?", "options": ["5", "7", "9", "14"], "key": 1, "stratum": "chemistry"}
+{"schema_version": 1, "id": "chem-04", "question": "How many protons does a carbon atom have?", "options": ["4", "6", "8", "12"], "key": 3, "stratum": "chemistry"}
+{"schema_version": 1, "id": "chem-05", "question": "Which of these is a noble gas?", "options": ["Helium", "Hydrogen", "Nitrogen", "Chlorine"], "key": 0, "stratum": "chemistry"}
+{"schema_version": 1, "id": "phys-01", "question": "What is the SI unit of force?", "options": ["Joule", "Watt", "Newton", "Pascal"], "key": 2, "stratum": "physics"}
+{"schema_version": 1, "id": "phys-02", "question": "Light travels fastest in which medium?", "options": ["Water", "Glass", "Vacuum", "Air"], "key": 2, "stratum": "physics"}
+{"schema_version": 1, "id": "phys-03", "question": "What does a voltmeter measure?", "options": ["Current", "Potential difference", "Resistance", "Power"], "key": 1, "stratum": "physics"}
+{"schema_version": 1, "id": "phys-04", "question": "Which colour of visible light has the longest wavelength?", "options": ["Blue", "Green", "Violet", "Red"], "key": 3, "stratum": "physics"}
+{"schema_version": 1, "id": "phys-05", "question": "At sea level, water boils at what temperature in Celsius?", "options": ["90", "100", "110", "120"], "key": 1, "stratum": "physics"}
+{"schema_version": 1, "id": "math-01", "question": "What is 7 times 8?", "options": ["54", "56", "58", "64"], "key": 1, "stratum": "mathematics"}
+{"schema_version": 1, "id": "math-02", "question": "What is the square root of 144?", "options": ["10", "11", "12", "14"], "key": 2, "stratum": "mathematics"}
+{"schema_version": 1, "id": "math-03", "question": "How many degrees are in the interior angles of a triangle?", "options": ["90", "180", "270", "360"], "key": 1, "stratum": "mathematics"}
+{"schema_version": 1, "id": "math-04", "question": "Which of these numbers is prime?", "options": ["21", "27", "29", "33"], "key": 2, "stratum": "mathematics"}
+{"schema_version": 1, "id": "math-05", "question": "What is 15% of 200?", "options": ["15", "20", "30", "45"], "key": 0, "stratum": "mathematics"}
+{"schema_version": 1, "id": "geo-01", "question": "What is the largest ocean on Earth?", "options": ["Atlantic", "Indian", "Arctic", "Pacific"], "key": 3, "stratum": "geography"}
+{"schema_version": 1, "id": "geo-02", "question": "Which continent is the Sahara Desert on?", "options": ["Asia", "Africa", "Australia", "South America"], "key": 1, "stratum": "geography"}
+{"schema_version": 1, "id": "geo-03", "question": "What is the capital of Japan?", "options": ["Osaka", "Kyoto", "Tokyo", "Nagoya"], "key": 2, "stratum": "geography"}
+{"schema_version": 1, "id": "geo-04", "question": "Which river flows through Egypt?", "options": ["Nile", "Amazon", "Danube", "Mekong"], "key": 0, "stratum": "geography"}
+{"schema_version": 1, "id": "geo-05", "question": "Mount Everest lies on the border of Nepal and which country?", "options": ["India", "China", "Bhutan", "Pakistan"], "key": 1, "stratum": "geography"}

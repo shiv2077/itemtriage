@@ -1,0 +1,6 @@
+# Confidential panel: both models run on your own GPU, so no item leaves the machine (ADR-037).
+# Snapshots pin the exact Hugging Face repositories. Needs the gpu extra and a CUDA GPU.
+confidential: true
+models:
+  - {name: qwen2.5-1.5b, provider: local, snapshot: Qwen/Qwen2.5-1.5B-Instruct, prompt_version: mc-v1}
+  - {name: phi-3.5-mini, provider: local, snapshot: microsoft/Phi-3.5-mini-instruct, prompt_version: mc-v1}

@@ -1,0 +1,6 @@
+# Test-only panel for a CPU smoke run of the command. The fake provider is deterministic and treats an option
+# whose text is "right" as true, so on real items its ranking means nothing. Use panel.local.yaml for real runs.
+confidential: true
+models:
+  - {name: fake-a, provider: fake, snapshot: fake-a-2026-01-01, skill: 0.9}
+  - {name: fake-b, provider: fake, snapshot: fake-b-2026-01-01, skill: 0.7}

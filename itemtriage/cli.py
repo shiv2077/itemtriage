@@ -16,6 +16,7 @@
   python3 -m itemtriage.cli label --annotator NAME    blind 150-item spot check
   python3 -m itemtriage.cli matrix [--download]   Study 2 response matrix (network only with --download)
   python3 -m itemtriage.cli study2 [--refit-irt]  Study 2 panels, metrics, figure (IRT refit takes hours)
+  python3 -m itemtriage.cli run --items X.jsonl --panel P.yaml --out DIR   rank your own items for review
   python3 -m itemtriage.cli api-point [--refit-irt]  Study 1 with the API models, run after unblinding (exploratory)
   python3 -m itemtriage.cli explore         exploratory subject versus item analysis (post-unblinding)
   python3 -m itemtriage.cli report          reports/itemtriage_report.md from results JSON
@@ -40,6 +41,14 @@ def main(argv=None) -> int:
     s2.add_argument("--refit-irt", action="store_true", help="fit IRT for every panel that needs it (hours, 8 workers)")
     ap = sub.add_parser("api-point")
     ap.add_argument("--refit-irt", action="store_true", help="refit the seven-model stage-1 IRT instead of reading its cache")
+    rn = sub.add_parser("run", help="rank any multiple-choice item set for review (docs/SYSTEM_DESIGN.md)")
+    rn.add_argument("--items", required=True, help="JSONL, one item per line, schema_version 1")
+    rn.add_argument("--panel", required=True, help="YAML panel file: models with provider, snapshot, prompt_version")
+    rn.add_argument("--out", required=True, help="output folder; its cache makes a rerun free")
+    rn.add_argument("--budget", type=float, default=0.1)
+    rn.add_argument("--per-stratum", action="store_true", help="flag the top budget share of each stratum")
+    rn.add_argument("--seed", type=int, default=42, help="orders items still tied at the cutoff")
+    rn.add_argument("--yes", action="store_true", help="accept an API cost over the panel's ceiling")
     lb = sub.add_parser("label")
     lb.add_argument("--annotator", required=True)
     pa = sub.add_parser("panel-api")
@@ -124,6 +133,11 @@ def main(argv=None) -> int:
         o = study2.run()
         print(json.dumps({"h4_gsm8k": o["gsm8k"]["h4"]["verdict"], "h4_mmlu": o["h4_mmlu"]["verdict"], "h5_k": o["h5"]["smallest_k"],
                           "h6": {k: v["crossing_k"] for k, v in o["h6"].items()}}))
+    elif a.cmd == "run":
+        from . import run as run_mod
+        m = run_mod.run(a.items, a.panel, a.out, a.budget, a.per_stratum, a.yes, a.seed)
+        print(f"{m['flagged']} of {m['items']} items flagged ({m['scorer']}, {m['policy']}), {m['calls_made']} calls, "
+              f"${m['cost_usd']:.4f}. Outputs in {a.out}")
     elif a.cmd == "api-point":
         from . import api_point
         o = api_point.run(refit=a.refit_irt)
