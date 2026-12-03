@@ -61,6 +61,86 @@ def _block(t: pd.DataFrame) -> dict:
     return evaluate.evaluate_scorers(y, S, evaluate.boot_indices(len(t)), PAIRS)
 
 
+def _found_per_stratum(y: np.ndarray, s1: np.ndarray, s2: np.ndarray, strata: np.ndarray, budget: float) -> tuple[float, int]:
+    """Expected errors found and items flagged when each stratum gets its own ceil(budget * n_stratum)."""
+    found, flagged = 0.0, 0
+    for u in np.unique(strata):
+        m = strata == u
+        k = rank.budget_k(int(m.sum()), budget)
+        found += rank.expected_flagged(y[m], s1[m], s2[m], k)[0]
+        flagged += k
+    return found, flagged
+
+
+def _policy_stats(y, s1, s2, strata, budget) -> dict:
+    k = rank.budget_k(len(y), budget)
+    g = rank.expected_flagged(y, s1, s2, k)[0]
+    f, kf = _found_per_stratum(y, s1, s2, strata, budget)
+    P = y.sum()
+    return {"global_precision": g / k, "global_recall": g / P, "stratum_precision": f / kf, "stratum_recall": f / P,
+            "global_flagged": k, "stratum_flagged": kf}
+
+
+def budget_policy(t: pd.DataFrame, budget: float) -> dict:
+    """Global quantile against a per-subject quantile at the same budget, for Study 1 conf_w and the seven-model
+    conf_w, with and without virology. Paired over the Study 1 bootstrap indices. Exploratory, post-unblinding."""
+    from . import api_point
+
+    s7 = pd.read_parquet(api_point.SCORES7).set_index("item_id").loc[t["item_id"]]
+    panels = {"study1_conf_w": (t["conf_w"].to_numpy(float), t["conf"].to_numpy(float)),
+              "seven_model_conf_w": (s7["conf_w"].to_numpy(float), s7["conf"].to_numpy(float))}
+    out = {}
+    for scope, mask in (("all", np.ones(len(t), bool)), ("virology_excluded", (t["subject"] != "virology").to_numpy())):
+        y = t["flaw_primary"].to_numpy(float)[mask]
+        strata = t["subject"].to_numpy()[mask]
+        idx = evaluate.boot_indices(len(y))
+        for name, (s1, s2) in panels.items():
+            a, b = s1[mask], s2[mask]
+            est = _policy_stats(y, a, b, strata, budget)
+            reps = [_policy_stats(y[i], a[i], b[i], strata[i], budget) for i in idx]
+            d = [r["stratum_precision"] - r["global_precision"] for r in reps]
+            res = {k: v for k, v in est.items() if k.endswith("flagged")}
+            for k in ("global_precision", "global_recall", "stratum_precision", "stratum_recall"):
+                res[k] = stats_ci(est[k], [r[k] for r in reps])
+            res["stratum_minus_global_precision"] = stats_ci(est["stratum_precision"] - est["global_precision"], d)
+            res["stratum_minus_global_precision"]["share_resamples_at_or_below_zero"] = float(np.mean(np.asarray(d) <= 0))
+            out[f"{scope}:{name}"] = res
+    return out
+
+
+def stats_ci(est: float, vals: list) -> dict:
+    lo, hi = np.percentile(np.asarray(vals, float), [2.5, 97.5])
+    return {"est": float(est), "lo": float(lo), "hi": float(hi), "n_boot_valid": len(vals)}
+
+
+def confidentiality_cost(t: pd.DataFrame, budget: float) -> dict:
+    """Reviewed items per error found at the budget: the confidential local panel (Study 1 conf_w) against the
+    two-model API panel (conf), paired over the Study 1 bootstrap indices. Multiply by reviewer minutes per item
+    to get expert-minutes per error. Exploratory, post-unblinding: the API panel ran after unblinding."""
+    from . import api_point
+
+    y = t["flaw_primary"].to_numpy(float)
+    a = api_point.api_scores().set_index("item_id").loc[t["item_id"]]
+    S = {"local_conf_w": (t["conf_w"].to_numpy(float), t["conf"].to_numpy(float)),
+         "api_conf": (a["conf"].to_numpy(float), a["disagree"].to_numpy(float))}
+
+    def per_error(yy, s1, s2):
+        p = rank.precision_at(yy, s1, s2, budget)
+        return 1.0 / p if p > 0 else float("nan")
+
+    est = {k: per_error(y, *v) for k, v in S.items()}
+    reps = {k: [] for k in S}
+    for i in evaluate.boot_indices(len(y)):
+        for k, (s1, s2) in S.items():
+            reps[k].append(per_error(y[i], s1[i], s2[i]))
+    diff = np.asarray(reps["local_conf_w"]) - np.asarray(reps["api_conf"])
+    ok = np.isfinite(diff)
+    out = {k: stats_ci(est[k], [v for v in reps[k] if np.isfinite(v)]) for k in S}
+    out["local_minus_api"] = stats_ci(est["local_conf_w"] - est["api_conf"], diff[ok].tolist())
+    out["unit"] = "reviewed items per error found"
+    return out
+
+
 def run() -> dict:
     f = subject_scores(evaluate.frame(caller="itemtriage.explore"))
     test = f[(f["fold"] == "test") & f["flaw_primary"].notna()]
@@ -72,7 +152,9 @@ def run() -> dict:
            "memorization_test": evaluate.memorization(f, folds=("test",)),
            # disagree's flagged slice is decided by its tie key when the all-wrong block exceeds the budget
            "disagree_all_wrong_items": int((test["disagree"] == 1.0).sum()),
-           "flagged_at_primary_budget": rank.budget_k(len(test), evaluate.PRIMARY_BUDGET)}
+           "flagged_at_primary_budget": rank.budget_k(len(test), evaluate.PRIMARY_BUDGET),
+           "budget_policy": budget_policy(test, evaluate.PRIMARY_BUDGET),
+           "confidentiality_cost": confidentiality_cost(test, evaluate.PRIMARY_BUDGET)}
     paths.RESULTS.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(out, indent=1, sort_keys=True, default=float))
     return out
