@@ -1,0 +1,159 @@
+{
+ "assumptions": {
+  "batch_items": {
+   "label": "assumption",
+   "value": 10000
+  },
+  "budget": {
+   "label": "preregistered primary budget",
+   "value": 0.1
+  },
+  "reviewer_minutes_per_item": {
+   "label": "assumption",
+   "sensitivity": [
+    5.0,
+    10.0
+   ],
+   "value": 2.0
+  },
+  "transfer": {
+   "label": "assumption",
+   "value": "the batch has the MMLU-Redux test base rate and each scorer keeps its test precision"
+  }
+ },
+ "cost_of_confidentiality_minutes_per_error": {
+  "10.0": {
+   "est": 20.484848484848477,
+   "hi": 42.06709956709957,
+   "lo": 8.581480331262934
+  },
+  "2.0": {
+   "est": 4.096969696969696,
+   "hi": 8.413419913419913,
+   "lo": 1.716296066252587
+  },
+  "5.0": {
+   "est": 10.242424242424239,
+   "hi": 21.033549783549784,
+   "lo": 4.290740165631467
+  }
+ },
+ "expert_hours": {
+  "10.0": 166.66666666666666,
+  "2.0": 33.333333333333336,
+  "5.0": 83.33333333333333
+ },
+ "items_reviewed": 1000.0,
+ "local_gpu_seconds": "not logged",
+ "model_cost_usd": {
+  "API panel, conf": 3.2300106140350877,
+  "local panel, conf_w (confidential)": 0.0
+ },
+ "panels": {
+  "API panel, conf": {
+   "errors_found": {
+    "est": 177.51479289940826,
+    "hi": 221.89349112426035,
+    "lo": 136.09467455621302
+   },
+   "expert_minutes_per_error": {
+    "10.0": {
+     "est": 56.333333333333336,
+     "hi": 73.47826086956522,
+     "lo": 45.06666666666667
+    },
+    "2.0": {
+     "est": 11.266666666666667,
+     "hi": 14.695652173913043,
+     "lo": 9.013333333333334
+    },
+    "5.0": {
+     "est": 28.166666666666668,
+     "hi": 36.73913043478261,
+     "lo": 22.533333333333335
+    }
+   },
+   "precision_at_10": {
+    "est": 0.17751479289940827,
+    "hi": 0.22189349112426035,
+    "lo": 0.13609467455621302,
+    "n_boot_valid": 2000
+   },
+   "source": "api_point.json panel2, explore.json",
+   "status": "exploratory, post-unblinding"
+  },
+  "local panel, conf_w (confidential)": {
+   "errors_found": {
+    "est": 130.17751479289942,
+    "hi": 168.63905325443787,
+    "lo": 94.67455621301775
+   },
+   "expert_minutes_per_error": {
+    "10.0": {
+     "est": 76.81818181818181,
+     "hi": 105.625,
+     "lo": 59.29824561403508
+    },
+    "2.0": {
+     "est": 15.363636363636363,
+     "hi": 21.125,
+     "lo": 11.859649122807017
+    },
+    "5.0": {
+     "est": 38.40909090909091,
+     "hi": 52.8125,
+     "lo": 29.64912280701754
+    }
+   },
+   "precision_at_10": {
+    "est": 0.1301775147928994,
+    "hi": 0.16863905325443787,
+    "lo": 0.09467455621301775,
+    "n_boot_valid": 2000
+   },
+   "source": "evaluation.json conf_w, explore.json confidentiality_cost",
+   "status": "Study 1 confirmatory"
+  },
+  "random review": {
+   "errors_found": {
+    "est": 34.61538461538462,
+    "hi": 41.32570738083993,
+    "lo": 28.961743426550115
+   },
+   "expert_minutes_per_error": {
+    "10.0": {
+     "est": 288.88888888888886,
+     "hi": 345.2830809499091,
+     "lo": 241.98012892663405
+    },
+    "2.0": {
+     "est": 57.77777777777777,
+     "hi": 69.05661618998182,
+     "lo": 48.39602578532681
+    },
+    "5.0": {
+     "est": 144.44444444444443,
+     "hi": 172.64154047495455,
+     "lo": 120.99006446331703
+    }
+   },
+   "precision_at_10": {
+    "est": 0.03461538461538462,
+    "hi": 0.04132570738083993,
+    "k": 117,
+    "lo": 0.028961743426550113,
+    "n": 3380
+   },
+   "source": "evaluation.json base_rate",
+   "status": "Study 1 test fold"
+  }
+ },
+ "throughput": {
+  "api_letter_calls": 20000,
+  "calls_per_second": 0.6944444444444444,
+  "overnight_hours": {
+   "label": "assumption",
+   "value": 8
+  }
+ }
+}

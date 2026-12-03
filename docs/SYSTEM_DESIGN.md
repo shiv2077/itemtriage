@@ -1,0 +1,239 @@
+# itemtriage as a system
+
+How itemtriage runs as the QA stage of a dataset-delivery pipeline. `ARCHITECTURE.md` covers the study:
+how the experiments ran and why each analysis is there. This document covers the system: what it must do,
+what it is made of, what it costs, where it breaks, and which parts exist in this repository today.
+
+![itemtriage as a QA stage: batch scoring, human review, learning](system_design.svg)
+
+## 1. Where itemtriage sits
+
+Experts write items. itemtriage decides which of them experts read a second time. The lab receives the batch.
+The scarce resource is expert time, so the system is judged by expert-hours per error found, and model cost is
+a second-order term (section 6).
+
+## 2. Requirements
+
+**Functional.**
+- Accept a batch of items: multiple choice now, coding tasks with tests as a design (section 12).
+- Run a model panel on every item.
+- Score and rank the items under a review budget.
+- Produce a review queue.
+- Record each reviewer verdict.
+- Recalibrate cutoffs and monitor drift from those verdicts.
+
+**Non-functional.**
+- A 10,000-item batch is scored overnight. Section 6 gives the call rate this needs.
+- The cost of a batch is known before the run. `itemtriage/costs.py` projects it from token counts and
+  refuses to run over a cap.
+- Every ranking is reproducible from stored responses, without new model calls.
+- Every item has an audit trail: which models saw it, under which snapshot and prompt, what they answered,
+  its score, whether it was flagged, and who reviewed it.
+- Client confidentiality, as a hard requirement (section 3).
+
+## 3. Confidentiality
+
+A private benchmark loses its value once its items reach a model provider's training data or logs. So the
+panel may use only endpoints whose terms exclude training on and retention of client items, or models the
+team hosts itself. Provider choice is a security decision first and a cost decision second (ADR-037).
+
+The study's own API pass does not meet this bar. OpenAI's data-controls page (read 3 December 2026,
+<https://developers.openai.com/api/docs/guides/your-data>) says that by default abuse-monitoring logs are
+"retained for up to 30 days", and that Zero Data Retention is available only with prior approval. A client
+panel therefore needs an approved zero-retention organisation or a self-hosted panel. The same page does not
+say whether log probabilities are returned under zero retention, so that is checked per organisation before
+`conf` is relied on.
+
+The price of the self-hosted route is measured in section 6: the confidential local panel needs more
+expert-minutes per error found than the API panel.
+
+## 4. Components and interfaces
+
+Each component lists its inputs, its outputs, and the module that implements it today.
+
+**Ingest and item schema.** In: a JSONL file, one item per line, with `schema_version`, `id`, `question`,
+`options`, `key` and an optional `stratum`. Out: validated items, each with
+`item_hash = ingest.text_hash(question, options)`. Built: `itemtriage/run.py` for any item set,
+`itemtriage/ingest.py` for MMLU-Redux.
+
+**Panel runner.** In: items and a panel file naming each model's provider, snapshot and prompt version.
+Out: one response per (item, model) with option probabilities, tokens, cost and the provider's backend
+fingerprint. Calls run in parallel per provider. Built: `itemtriage/run.py`, reusing the request shape of
+`panel_api.py` and the letter parsing of `parse.py`. Design only: a token-bucket rate limiter and
+exponential-backoff retries. Today a failed call is retried on the next run.
+
+**Response cache.** Key: `(item_hash, model_snapshot, prompt_version)` (ADR-036). Append-only. A second run on
+the same items makes no calls. Built: `itemtriage/run.py` writes `cache/responses.jsonl` beside each run.
+
+**Execution sandbox.** Design only. It runs a model's solution to a coding task against the task's tests and
+returns a verdict (section 12).
+
+**Scorer.** A pure function of the response matrix. `conf` when every model returns probabilities,
+`disagree` otherwise, each with its declared tie key (ADR-040). Built: `itemtriage/run.py`, with the study
+scorers in `itemtriage/scorers.py`.
+
+**Budget policy.** Flags the top `ceil(budget × n)` items of the batch, by the global quantile or per stratum
+(ADR-038). Ties left after the tie key are ordered by a hash of the run seed and the item hash, which is
+reproducible and never row order. Built: `itemtriage/rank.py` and `itemtriage/run.py`.
+
+**Review queue.** Design only. In: the flagged items with each model's answer and probability on the key, as
+`review_queue.jsonl`. Out: one verdict per item. Assignment balances reviewers by stratum, and a fixed share of
+items goes to two reviewers (section 8).
+
+**Label store.** Append-only verdicts, never edited. A correction is a new row that supersedes an old one.
+Built in the study as `data/itemtriage/human_labels.csv` and `data/test_human_labels.csv`.
+
+**Calibration.** Turns stored verdicts into cutoffs once there are enough of them. Learn-Then-Test with a
+Hoeffding bound needs a sample size set by the target risk, and the required-n tables in
+`results/itemtriage/calibration.json` and `reports/routing_report.md` give it. Until n is large enough, the
+budget policy runs alone. Built: `itemtriage/calibrate.py`, `routing/calibrate.py`.
+
+**Monitoring.** Design only. Per batch: the flag rate against the budget, the cutoff against the last
+batch's, the parse-failure rate, the share of calls per backend fingerprint, and reviewer agreement on the
+double-reviewed sample.
+
+## 5. Data model
+
+| record | fields |
+|---|---|
+| `items` | `item_hash`, `id`, `schema_version`, `stratum`, `batch` |
+| `responses` | `item_hash`, `model_snapshot`, `prompt_version`, `option_probs`, `answer_index`, `input_tokens`, `output_tokens`, `cost_usd`, `latency_ms`, `system_fingerprint` |
+| `scores` | `item_hash`, `batch`, `scorer`, `score`, `tie_key` |
+| `flags` | `item_hash`, `batch`, `budget`, `policy`, `cutoff`, `inclusion`, `flagged` |
+| `verdicts` | `item_hash`, `reviewer`, `time`, `category`, `note`, `supersedes` |
+
+A run's `manifest.json` ties them together: input hash, panel with snapshots, prompt version, scorer, budget,
+cutoff, calls, cost and git commit.
+
+## 6. Back-of-envelope
+
+<!-- numbers:start -->
+
+Generated by `scripts/system_design_numbers.py` from committed results. Do not edit by hand.
+
+Batch of 10,000 items (assumption), 10% review budget, so 1,000 items reviewed. Reviewer time is an assumption: 2 minutes per item, or 33.3 expert-hours per batch. The rows assume the batch has the MMLU-Redux test base rate and that each scorer keeps its test precision. Brackets are 95% intervals.
+
+| review order | status | precision at 10% | errors found per batch | expert-minutes per error (2 min per item) | model cost per batch |
+|---|---|---|---|---|---|
+| random review | Study 1 test fold | 3.5% [2.9, 4.1] | 34.6 [29.0, 41.3] | 57.8 [48.4, 69.1] | none |
+| local panel, conf_w (confidential) | Study 1 confirmatory | 13.0% [9.5, 16.9] | 130.2 [94.7, 168.6] | 15.4 [11.9, 21.1] | $0 API, GPU time not logged |
+| API panel, conf | exploratory, post-unblinding | 17.8% [13.6, 22.2] | 177.5 [136.1, 221.9] | 11.3 [9.0, 14.7] | $3.23 |
+
+**Cost of confidentiality:** the local panel needs 4.1 [1.7, 8.4] more expert-minutes per error found than the API panel, paired over the same bootstrap resamples (exploratory, post-unblinding).
+
+Sensitivity to the reviewer-minutes assumption, expert-minutes per error found:
+
+| review order | 2 min per item | 5 min per item | 10 min per item |
+|---|---|---|---|
+| random review | 57.8 [48.4, 69.1] | 144.4 [121.0, 172.6] | 288.9 [242.0, 345.3] |
+| local panel, conf_w (confidential) | 15.4 [11.9, 21.1] | 38.4 [29.6, 52.8] | 76.8 [59.3, 105.6] |
+| API panel, conf | 11.3 [9.0, 14.7] | 28.2 [22.5, 36.7] | 56.3 [45.1, 73.5] |
+| cost of confidentiality | 4.1 [1.7, 8.4] | 10.2 [4.3, 21.0] | 20.5 [8.6, 42.1] |
+
+Expert-hours per batch: 33.3 at 2 minutes per item, 83.3 at 5 minutes per item, 166.7 at 10 minutes per item.
+
+Throughput: the API panel makes 20,000 letter calls per batch. Finishing in 8 hours (assumption) needs 0.69 calls per second.
+
+<!-- numbers:end -->
+
+The system optimises expert-hours per error found, and the model bill is small beside it: $3.23 of API calls
+against 33.3 expert-hours for a 10,000-item batch at the assumed 2 minutes per item.
+
+## 7. Scaling
+
+Work is parallel per (item, model). Nothing in panel running or scoring couples two items, so throughput is
+bounded by provider rate limits, local GPU time and, for coding tasks, sandbox capacity.
+
+IRT is the one step that couples the whole response matrix. Study 2 shows it does not beat plain
+disagreement below large panels (H6, no crossing in range), so the system scores without it.
+
+- **10^5 items.** The cache, the calls and the review queue grow linearly. Ranking stays one sort of the
+  batch. The cache moves from one JSONL file to a keyed store.
+- **10^6 items.** Scoring shards by stratum. The global quantile comes from a streaming estimator, P-squared or
+  a fixed-size reservoir, with a warmup window. During warmup the batch is held, or a calibrated cutoff
+  stands in. Calibration refreshes on a fixed cadence, and each calibration file keeps its hash, n and date.
+
+For routing, the same budget policy runs per batch and logs the batch cutoff beside the flag count. A drift
+monitor compares the live score distribution with the calibration distribution (a Kolmogorov-Smirnov test, or a
+chi-square test on the flagged share), with an alert threshold set for a fixed false-alarm rate. An alert means
+"refresh calibration", never "tune the cutoff".
+
+## 8. Failure modes, ranked by what breaks first
+
+1. **A silent model change.** In the study's API pass, every call to `gpt-4o` was served by one dated snapshot,
+   but the backend fingerprint took 9 values over 5,700 calls, and `gpt-4o-mini`'s took 41
+   (`results/itemtriage/api_snapshots.json`). Pin snapshots in the panel file, record the fingerprint per
+   call, and alert when the mix shifts.
+2. **Parse failures.** A reply that is not a letter carries no signal. Routing counts its unparsed judge
+   replies in `reports/routing_report.md`, and `panel_responses.parquet` records `parse_ok` per response.
+   Monitor the rate per model and stop a run that crosses a set rate.
+3. **Base-rate shift between batches.** A cutoff fixed on one batch flags a different share of the next. In
+   Study 1, a `conf_w` cutoff fixed at the calibration 10% quantile flagged 12.3% of test items. The budget
+   policy flags exactly its budget, so a fixed cutoff is used only where Learn-Then-Test qualifies it.
+4. **Flaws clustered by topic.** Virology holds 41 of the 117 test errors. A global budget then spends most of
+   its review on one subject. Per-stratum budgets fix the coverage, at a measured cost in precision (ADR-038).
+5. **Strong models agreeing with wrong keys.** The memorisation table by error type
+   (`reports/itemtriage_report.md`) shows stronger models agree more with flagged keys only where the key can
+   be defensible. On wrong keys, the strongest decile stays below chance. Watch it per benchmark, because a
+   memorised wrong key lowers every response-based score.
+6. **Reviewer error.** The non-expert spot check agreed with the expert labels at kappa 0.564, and the routing
+   check agreed with the judges at kappa 0.828. Send a fixed share of the queue to two reviewers, track kappa
+   per reviewer, and treat a falling kappa as a reason to retrain or re-pair reviewers.
+7. **Provider outage.** The cache keeps finished work. A fallback panel, declared in the panel file, finishes
+   the batch, and the manifest records which items each panel scored.
+
+## 9. Built and design only
+
+| built in this repository | design only |
+|---|---|
+| item schema and validation (`itemtriage/run.py`) | rate limiter with backoff |
+| panel runner for OpenAI and local models, with a cost gate | review queue and its UI |
+| response cache keyed by hash, snapshot and prompt | execution sandbox for coding tasks |
+| scorers, tie keys and the budget policy, global or per stratum | streaming quantile for continuous intake |
+| run manifest and review queue file | monitoring dashboards and alerts |
+| append-only human labels, agreement reports | label store as a service |
+| Learn-Then-Test calibration and required-n tables | scheduled recalibration |
+
+## 10. Whiteboard version
+
+1. Items arrive as JSONL with a schema version and a content hash.
+2. A panel of models answers every item, inside the privacy boundary.
+3. Responses are cached by item hash, model snapshot and prompt version.
+4. The scorer is pure: `conf` if probabilities exist, else `disagree`.
+5. The budget policy flags the top 10% by batch quantile, globally or per stratum.
+6. Flagged items go to the review queue, with each model's answer.
+7. Experts write verdicts to an append-only store.
+8. Calibration turns enough verdicts into risk-controlled cutoffs.
+9. Monitoring watches flag rate, fingerprints, parse failures and reviewer kappa.
+10. The metric is expert-minutes per error found, not model cost.
+
+## 11. Running it
+
+`python3 -m itemtriage.cli run --items items.jsonl --panel panel.yaml --out DIR` runs this pipeline on any
+multiple-choice item set. The README's "Run on your own items" section has a worked example.
+
+## 12. Coding tasks (design only)
+
+For coding tasks the panel's answer is a solution, and the sandbox returns a verdict per model and task. The
+scorer is `disagree` on pass or fail. The flaw signal is the pattern where strong models fail and weak models
+pass, because a correct task with correct tests should go the other way.
+
+The sandbox must guarantee isolation (no network, a read-only base image, resource limits), wall-clock and CPU
+time limits, and deterministic tests (fixed seeds, no clock or network reads).
+
+Bandpass verdicts map to flaw evidence as follows. Only PASS and the two FAIL verdicts count as answers.
+PARSE_FAIL, TAMPER, OVERSIZE and TIMEOUT stay separate signals, so a harness problem never looks like
+disagreement about correctness.
+
+| verdict | meaning for one solution | flaw evidence for the task when |
+|---|---|---|
+| PASS | visible and hidden tests pass | weak models PASS while strong models fail: a loose or wrong test |
+| TEST_FAIL | a visible test fails | strong models TEST_FAIL while weak models PASS: a visible test encodes a wrong expectation |
+| HIDDEN_FAIL | visible tests pass, a hidden test fails | a strong model HIDDEN_FAILs while weaker models PASS: the hidden test is wrong or the statement under-specifies it |
+| PARSE_FAIL | the output cannot be parsed | most of the panel PARSE_FAILs: the required output format is ambiguous. One model alone is model noise |
+| ANCHOR_FAIL | the anchoring check fails | several models ANCHOR_FAIL: the task's anchor or reference is inconsistent |
+| TAMPER | the solution modified tests or harness | any TAMPER: the task leaves its tests writable, a sandbox defect rather than an item flaw |
+| OVERSIZE | the output exceeds the size limit | strong models OVERSIZE: the task asks for more than the limit allows |
+| TIMEOUT | the time limit is exceeded | strong models TIMEOUT where the reference finishes: the limit or the task scale is wrong |
+
+This mapping is a design. Nothing in this repository runs a sandbox.
