@@ -124,7 +124,7 @@ def nested(point_draws: np.ndarray, boot_draws: np.ndarray) -> tuple[float, np.n
 def eval_frame() -> pd.DataFrame:
     """Matched test-fold items with known primary labels, plus the secondary class."""
     corr_ids = pd.read_parquet(matrix.CORRECT, columns=["item_id"])["item_id"]
-    lab = labels_mod.load(caller="itemtriage.study2")[["item_id", "flaw_primary", "flaw_any"]]
+    lab = labels_mod.load(caller="itemtriage.study2")[["item_id", "flaw_primary", "flaw_any", "error_type_raw"]]
     fold = splits.fold_of(splits.load())
     f = pd.DataFrame({"item_id": corr_ids})
     f["fold"] = f["item_id"].map(fold)
@@ -308,6 +308,29 @@ def memorization_by_decile(f: pd.DataFrame, inp: dict, reps: pd.DataFrame, folds
     return out
 
 
+ERROR_TYPES = ("wrong_groundtruth", "no_correct_answer", "multiple_correct_answers")
+
+
+def memorization_by_error_type(f: pd.DataFrame, inp: dict, reps: pd.DataFrame) -> list[dict]:
+    """Agreement with the key on test items of each primary error type, per ability decile. Exploratory.
+
+    A rising curve on wrong_groundtruth would suggest memorised wrong keys. On no_correct_answer and
+    multiple_correct_answers the key can be a defensible pick, so agreement there can rise without memorisation.
+    """
+    sub = f[(f["fold"] == "test") & f["error_type_raw"].isin(ERROR_TYPES)]
+    pos = {i: n for n, i in enumerate(inp["item_id"])}
+    dec = pd.qcut(reps["ability"].rank(method="first", ascending=True), 10, labels=False).to_numpy()
+    out = []
+    for et in ERROR_TYPES:
+        rows = np.array([pos[i] for i in sub.loc[sub["error_type_raw"] == et, "item_id"]])
+        idx = evaluate.boot_indices(len(rows))
+        for d in range(10):
+            v = inp["Y"][reps["model"][dec == d].tolist()].to_numpy(float)[rows].mean(axis=1)
+            out.append({"error_type": et, "decile": d + 1, "items": int(len(rows)),
+                        **ci(v.mean(), np.array([v[i].mean() for i in idx]))})
+    return out
+
+
 def local_point(ids: np.ndarray, c: Ctx) -> dict:
     sc = pd.read_parquet(scorers.SCORES).set_index("item_id").loc[ids]
     out = {"models": scorers.panel_models(), "regime": "zero-shot, direct letters, own run (Study 1)", "k": len(scorers.panel_models())}
@@ -409,6 +432,9 @@ def run(workers: int = 8) -> dict:
     out["params_proxy"] = {k: v for k, v in params_proxy(plist).items() if k.split("-")[0] in ("top", "bottom", "all")}
     out["memorization_by_decile"] = {"calibration_and_validation": memorization_by_decile(f, inp, reps, ("calibration_fit", "validation")),
                                      "test_post_unblinding": memorization_by_decile(f, inp, reps, ("test",))}
+    out["memorization_by_error_type"] = memorization_by_error_type(f, inp, reps)
+    top3 = reps.head(panels.STRONG)
+    out["top3"] = {"models": top3["model"].tolist(), "lineages": int(top3["lineage"].nunique())}
     out["gsm8k"] = gsm8k(reps, plist, workers)
     paths.RESULTS.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(out, indent=1, sort_keys=True, default=_jsonable))
@@ -430,7 +456,7 @@ def figure(o: dict) -> None:
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    fig, axes = plt.subplots(1, 2, figsize=(12, 5))
+    fig, axes = plt.subplots(1, 2, figsize=(12, 5), sharey=True)
     style = {"top": ("#1b6ca8", "o"), "bottom": ("#c0392b", "v"), "random": ("#555555", "s"), "lineage": ("#2e8b57", "D")}
     n_all = o["models"]
     for ax, sc, title in ((axes[0], "disagree", "disagree"), (axes[1], "irt_small", "irt_small (Δℓ)")):
@@ -449,16 +475,19 @@ def figure(o: dict) -> None:
         if sc == "disagree":
             lp = o["local_point"]["disagree"]
             ax.errorbar([o["local_point"]["k"]], [100 * lp["est"]], yerr=[[100 * (lp["est"] - lp["lo"])], [100 * (lp["hi"] - lp["est"])]],
-                        fmt="P", color="#8e44ad", ms=10, label="own 5-model panel (zero-shot letters)")
+                        fmt="P", color="#8e44ad", ms=10, label="own 5-model panel, zero-shot letters")
         ap = o.get("api_point")
         if ap is not None and sc == "disagree":
             usd = sum((v["usd_per_1000_items"] or 0.0) for k, v in ap["usd_per_1000_items"].items() if k.endswith(":mc"))
             v = ap["disagree"]
             ax.errorbar([ap["k"]], [100 * v["est"]], yerr=[[100 * (v["est"] - v["lo"])], [100 * (v["hi"] - v["est"])]],
-                        fmt="X", color="#d35400", ms=10, label=f"API panel gpt-4o + mini (${usd:.2f} per 1,000 items)")
+                        fmt="X", color="#d35400", ms=10, label=f"gpt-4o + gpt-4o-mini, letters, ${usd:.2f} per 1,000 items")
+        lc = o["length_control"][f"precision_{PRIMARY}"]
+        ax.axhline(100 * lc["est"], ls="--", color="#888888", lw=1, label="length control (panel-free)")
         ax.set_xscale("log")
         ax.set_xlabel("panel size k (leaderboard models, 5-shot log-likelihood)", fontsize=9)
-        ax.set_ylabel("precision at 10% budget (%)")
+        if ax is axes[0]:
+            ax.set_ylabel("precision at 10% budget (%), ties in expectation")
         ax.set_title(f"{title}, MMLU-Redux test (post-unblinding)", fontsize=10)
         ax.grid(alpha=0.3)
     handles, labels = axes[0].get_legend_handles_labels()
