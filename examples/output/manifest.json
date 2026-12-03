@@ -1,0 +1,40 @@
+{
+ "budget": 0.1,
+ "cached_responses_used": 0,
+ "calls_made": 40,
+ "confidential": true,
+ "cost_usd": 0.0,
+ "cutoff": 0.999840175,
+ "finished_utc": "2026-12-03T13:24:12+00:00",
+ "flagged": 2,
+ "git_commit": "47b722c6356f72d2ffab9bbd1b4b6c6412ced7e6",
+ "input_sha256": "7f6a3a3668d66b3c4676e01c543655d0310b9e97e54a792a0b82aa6cf61d7957",
+ "items": 20,
+ "panel": [
+  {
+   "fingerprints": [
+    "None"
+   ],
+   "name": "qwen2.5-1.5b",
+   "prompt_version": "mc-v1",
+   "provider": "local",
+   "snapshot": "Qwen/Qwen2.5-1.5B-Instruct"
+  },
+  {
+   "fingerprints": [
+    "None"
+   ],
+   "name": "phi-3.5-mini",
+   "prompt_version": "mc-v1",
+   "provider": "local",
+   "snapshot": "microsoft/Phi-3.5-mini-instruct"
+  }
+ ],
+ "policy": "global",
+ "schema_version": 1,
+ "scorer": "conf",
+ "seed": 42,
+ "started_utc": "2026-12-03T13:03:04+00:00",
+ "tie_key": "disagree",
+ "wall_seconds": 1267.8
+}
