@@ -822,3 +822,176 @@ private benchmarks, so the cost is small.
 needs an explicit shared tenant id rather than an exception to the rule.
 
 **Evidence:** `docs/SYSTEM_DESIGN.md` section 3.1, `itemtriage/run.py`.
+
+## ADR-043: Cross-subject budget allocation by a label-free estimate of each subject's error rate
+
+**Status:** accepted 2026-12-04, before any allocation result was computed. Exploratory: the test fold was
+unblinded on 2 October 2026.
+
+**Context:** Study 1's gain sits mostly in one subject, virology. A global quantile spends the whole budget
+wherever scores are high. A per-subject quantile spends the same share everywhere. A middle policy gives each
+subject a budget in proportion to its estimated error rate times its size.
+
+**Decision:** For a batch of n items and a budget of 10%, k = ceil(0.1 n) items are flagged in total. Subject s
+gets a quota proportional to r_s * n_s, where r_s is a label-free estimate of its error rate. Quotas are
+rounded by largest remainder so they sum to k exactly. A quota above n_s is capped at n_s and the rest is
+shared again over the other subjects. Remainder ties go to the subject that sorts first by name. Inside each
+subject, items are ranked by `conf_w` with `conf` as the tie key, and a tie at a subject's cutoff resolves in
+expectation, as in `itemtriage.rank`. Three estimators of r_s, fixed now:
+
+- (a) `mean_conf_w`: the subject's mean `conf_w`.
+- (b) `share_above_p90`: the share of the subject's items whose `conf_w` is above the batch's 90th percentile
+  of `conf_w` (numpy linear interpolation).
+- (c) `share_confident_other`: the share of the subject's items where the panel's top option (largest mean
+  probability over the five local models) is not the key and has a mean probability of at least 0.5.
+
+The estimator is chosen on the validation fold only, by precision at 10%, with ties going to the earlier letter.
+The choice is recorded below and then evaluated once on the test fold, against the global ranking, the
+per-subject budget (ceil(0.1 n_s) per subject) and `length`.
+
+Known before any result: under (b) the quotas equal the count of items above the batch's 90th percentile in each
+subject, so (b) reproduces the global ranking up to rounding and ties.
+
+**Alternatives rejected:**
+- *Estimating r_s from labels on another fold*: subjects do not repeat across folds, so there is nothing to carry.
+- *Choosing on the test fold*: forbidden.
+
+**Consequences:** The validation fold has 6 subjects and 15 primary positives, so the choice rests on little
+data. It is a declared, label-free procedure, not a tuned one.
+
+**Where it breaks:** a batch with one subject reduces every allocation to the global ranking.
+
+**Choice (2026-12-04, validation fold only, 597 items, 15 primary positives, 6 subjects):** precision at 10% was
+8.3% for (a), 8.3% for (b) and 6.7% for (c). (a) and (b) tie, and the tie rule picks the earlier letter.
+Chosen on validation: `mean_conf_w`.
+
+**Evidence:** `itemtriage/allocate.py`, `results/itemtriage/allocation.json`.
+
+## ADR-044: An open-weight API panel through OpenRouter, with a fixed floor for missing letters
+
+**Status:** accepted 2026-12-04, before any OpenRouter response was parsed. Exploratory: the MMLU test fold was
+unblinded on 2 October 2026.
+
+**Context:** The confidential local panel costs about four times the expert-minutes of the gpt-4o panel. A
+client could instead self-host a large open-weight model. This study serves such models through OpenRouter.
+Providers return different numbers of top log probabilities, and a letter can be absent from the list.
+
+**Decision:**
+- Models, from OpenRouter's live list on 2026-12-04: `meta-llama/llama-3.3-70b-instruct` and
+  `qwen/qwen3-235b-a22b-2507`. Both are open-weight instruct models of 70B parameters or more that list
+  `top_logprobs` and answer without a reasoning phase.
+- Request: the `mc-v1` prompt, temperature 0, one output token, `top_logprobs` 20, seed 42, two option orders
+  (shifts 0 and 1, as the local panel), and `provider.require_parameters: true` so only providers that support
+  every requested parameter serve the call. The serving provider is logged per response.
+- A response with fewer than 5 top log probabilities is dropped, and that item and order is redone once.
+- Letter distribution: letter tokens present in the list are pooled by logsumexp, as in `itemtriage.parse`. Each
+  missing letter gets a fixed floor probability of 1e-6. The letters are then renormalised. The two orders are
+  averaged in probability space.
+- Fair comparison: the cached gpt-4o and gpt-4o-mini responses are re-parsed with their top list truncated to K,
+  the smallest list length among the accepted OpenRouter responses, and the same 1e-6 floor. No new OpenAI calls.
+- If no provider returns log probabilities, the panel answers by top letter only and `disagree` is reported for
+  it, the gpt-4o panel and the local panel.
+
+**Alternatives rejected:**
+- *The lowest returned probability as the floor*, the Study 1 rule: it depends on how many tokens a provider
+  returns, so it would differ across providers and across the comparison.
+
+**Consequences:** OpenRouter serves a model with whatever weights and quantisation the chosen provider runs. The
+result predicts a self-hosted panel only if the weights and quantisation match.
+
+**Where it breaks:** a provider that changes quantisation mid-run. The provider is logged per response so this can
+be checked.
+
+**Evidence:** `itemtriage/panel_openrouter.py`, `itemtriage/stronger.py`.
+
+## ADR-045: Planted wrong keys for Study 3 code items
+
+**Status:** accepted 2026-12-05, before any model output for Study 3 existed.
+
+**Context:** EvalPlus documents real errors in MBPP and HumanEval, but there may be too few in one split to test a
+ranking. Planted errors give a controlled second label set.
+
+**Decision:** A plant is a wrong key: the reference solution and its tests agree with each other but not with the
+task text, so a check that the reference passes its tests cannot catch it.
+
+1. Eligible tasks: not a real positive (`itemtriage.code_labels`), with at least one flat assertion unit
+   (`assert f(args) == expected`).
+2. Eligible tasks are visited in a seeded order (sha256 of `42|task_id`). For each, up to 20 mutants of the
+   reference come from `itemtriage.mutate` with seed 42, in their seeded order.
+3. For a mutant, the sandbox computes the mutant's value of every flat unit's call. Each flat unit's expected
+   value is rewritten to `repr` of that value when `repr` round-trips through `ast.literal_eval`; otherwise that
+   unit keeps its original expected value. Non-flat units are kept as they are.
+4. The plant is kept only if at least one expected value changed and the mutant passes every unit of the
+   rewritten tests in the sandbox. Otherwise the next mutant is tried, then the next task.
+5. Exactly 30 plants in the dev split and 30 in the test split. The planted copy (mutant reference and rewritten
+   units) replaces the task's reference and tests in Study 3. The original tests are never modified. Which tasks
+   are planted is stored in the code label store, read only through `itemtriage.labels.load_code`.
+
+**Scope:** plants cover one error class, a wrong reference with tests that match it. They may be easier or harder
+to find than real errors: a one-operator mutation can change outputs on every input, or on very few.
+
+**Alternatives rejected:**
+- *Editing only the expected values*: then the reference fails its own tests, which a grader check catches for
+  free, so it measures nothing beyond 4.1.
+
+**Evidence:** `itemtriage/plant.py`, `data/itemtriage/code/planted.jsonl`.
+
+## ADR-046: Canonical values for comparing code outputs
+
+**Status:** accepted 2026-12-05, before any Study 3 sample was run.
+
+**Context:** `output_agree` compares what model samples return for a flat unit's call with the unit's expected
+value. Python values that are equal can print differently (`1.0` and `1.0000000001`, a set in any order, a tuple
+and a list).
+
+**Decision:** Values are serialised inside the sandbox by `code_exec.CANON`: floats to 9 significant digits
+(NaN as `"nan"`), tuples as lists, sets sorted by their JSON form, dict keys as strings, anything else as its
+`repr`. Two outputs agree when their serialisations are equal. A call that raises gives no value and is skipped.
+
+**Consequences:** Tuple and list outputs count as equal, as `==` would not. Floats that differ past 9 digits
+count as equal; MBPP's tolerance asserts are not flat units, so this does not touch them.
+
+**Evidence:** `itemtriage/code_exec.py`.
+
+## ADR-047: Study 3 labels, split and preregistration freeze
+
+**Status:** accepted 2026-12-05.
+
+**Context:** Study 3 needs real labels for code tasks, a split with enough positives to confirm anything, and a
+preregistration that is fixed before the test run although the commits are made at the end.
+
+**Decision:**
+1. Real labels come only from what EvalPlus changed (`itemtriage/code_labels.py`, `docs/LABELS_CODE.md`):
+   tasks MBPP+ removed, references EvalPlus changed that fail EvalPlus's test, and original units that
+   EvalPlus's reference fails. A timeout is not evidence.
+2. The split was chosen from label counts only: test = MBPP (101 of 427 positive), dev = HumanEval (17 of 164).
+3. `docs/PREREG_3.md` is frozen by writing its sha256 to `results/itemtriage/prereg3_freeze.json` and stamping
+   that file with OpenTimestamps before the test run. `code_eval.run("test")` refuses to run if the hash differs.
+
+**Alternatives rejected:** A random split across both datasets would mix two test styles in each split and
+leave fewer positives for the confirmatory test. Committing the preregistration first would break the owner's
+instruction to make all commits at the end.
+
+**Evidence:** `data/itemtriage/code/labels.parquet`, `results/itemtriage/prereg3_freeze.json`.
+
+## ADR-048: Local quantisation for Study 3: NF4 for the coders, GGUF for the 7B multiple-choice panel
+
+**Status:** accepted 2026-12-05, before the PREREG_3 freeze.
+
+**Context:** The plan ran Qwen2.5-Coder 3B and 7B as AWQ checkpoints, and the stage 2.1 fallbacks for
+Qwen2.5-7B-Instruct were AWQ, then GGUF. NF4 on the 7B peaked at 5.74 GB in the smoke test, over the 5.5 GB
+gate. transformers 5.7 loads AWQ only through `gptqmodel` 5 or later, which ships as a source build, and a dry
+run of its install would change torch, transformers and numpy.
+
+**Decision:**
+1. No AWQ. The coders run in bitsandbytes NF4 from their fp16 checkpoints (`itemtriage/codegen.py`). There is no
+   memory gate for code generation; the 7B peaked at 5.38 GiB allocated and ran to completion.
+2. The 7B multiple-choice panel runs the official Q4_K_M GGUF through llama.cpp (`itemtriage.gpu.GGUFModel`,
+   llama-cpp-python 0.3.19 cu124 wheel, CUDA 12 runtime from pip), with every layer on the GPU. It used
+   4,786 MiB by nvidia-smi, under the gate. Last-token logits come from `llama_get_logits_ith`.
+
+**Alternatives rejected:** Building gptqmodel against the pinned torch (long CUDA compile, version drift).
+Quantising the LM head under NF4 to pass the gate (not one of the listed fallbacks).
+
+**Evidence:** `results/itemtriage/prereg3_freeze.json` (snapshots), `results/itemtriage/stronger.json`,
+`docs/worklog_study3.md`.
