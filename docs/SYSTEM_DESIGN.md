@@ -221,8 +221,10 @@ What happens after a reviewer confirms a flaw, from verdict to delivery:
 |---|---|
 | item schema and validation (`itemtriage/run.py`) | workers, rate limits and backoff retries |
 | panel runner for OpenAI and local models, with a cost gate | review queue and its UI |
-| response cache keyed by hash, snapshot and prompt | execution sandbox for coding tasks |
-| scorers, tie keys and the budget policy, global or per stratum | streaming quantile for continuous intake |
+| response cache keyed by hash, snapshot and prompt | streaming quantile for continuous intake |
+| scorers, tie keys and the budget policy, global or per stratum | stage-2 checks inside the privacy boundary (the built `verify` uses an API model) |
+| execution sandbox for code (`itemtriage/sandbox.py`) and the Study 3 code scorers | the Bandpass verdict mapping in section 13 |
+| stage-2 check of a run's review queue (`itemtriage verify`, not confidential) | |
 | run manifest, review queue file and `qa_summary.md` | full QA report with verdicts, fixes and coverage |
 | append-only human labels, agreement reports | monitoring dashboards and alerts |
 | Learn-Then-Test calibration and required-n tables | scheduled recalibration, and the label store as a service |
@@ -246,7 +248,14 @@ What happens after a reviewer confirms a flaw, from verdict to delivery:
 `python3 -m itemtriage.cli run --items items.jsonl --panel panel.yaml --out DIR` runs this pipeline on any
 multiple-choice item set. The README's "Run on your own items" section has a worked example.
 
-## 13. Coding tasks (design only)
+## 13. Coding tasks
+
+Built for Study 3 (`itemtriage/sandbox.py`, `code_exec.py`, `code_scores.py`, ADR-045 to ADR-047). Every
+model solution, reference, mutant and test runs in a Docker container with no network, a read-only root, a
+64 MB tmpfs, 512 MB of memory, one CPU, 64 processes, no capabilities, an unprivileged user and a timeout.
+Tests split into assertion units, and the scorers work per unit: `consensus` flags a unit that samples which
+pass the task's other units still fail. The rest of this section is the earlier design for Bandpass verdicts,
+which is not built.
 
 For coding tasks the panel's answer is a solution, and the sandbox returns a verdict per model and task. The
 scorer is `disagree` on pass or fail. The flaw signal is the pattern where strong models fail and weak models
@@ -270,4 +279,4 @@ disagreement about correctness.
 | OVERSIZE | the output exceeds the size limit | strong models OVERSIZE: the task asks for more than the limit allows |
 | TIMEOUT | the time limit is exceeded | strong models TIMEOUT where the reference finishes: the limit or the task scale is wrong |
 
-This mapping is a design. Nothing in this repository runs a sandbox.
+This mapping is a design. The Study 3 sandbox returns pass, fail, error or timeout per unit, not these verdicts.
