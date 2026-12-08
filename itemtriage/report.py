@@ -373,6 +373,7 @@ def final_text() -> str:
     S2 = _load(study2.OUT)
     if S2 is not None:
         L += study2_text(S2)
+    L += study3_sections()
     if H2 is not None:
         r = H2["result"]
         L += ["## H2: hidden-state tier", "",
@@ -446,6 +447,186 @@ def final_text() -> str:
 def write_final() -> None:
     paths.REPORTS.mkdir(parents=True, exist_ok=True)
     FINAL_OUT.write_text(final_text())
+
+
+def subjects_text(SJ: dict) -> list[str]:
+    """Exploratory: subject structure of the Study 1 local panel (itemtriage.subjects)."""
+    W, LO, BA = SJ["within_subject"], SJ["leave_one_subject_out"], SJ["batch_alarm"]
+    L = ["## Exploratory: subject structure", "",
+         f"{SJ['label']} Study 1 local panel, test fold, {SJ['items']} items, {SJ['positives']} primary positives. "
+         "Ties follow Study 1's declared keys.", "",
+         f"**Within-subject average precision**, the Study 2 metric: AP inside each of the "
+         f"{W['subjects_with_a_positive']} test subjects with an error, averaged, resampled within subject.", "",
+         "| scorer | precision at 10% | AP | within-subject AP |", "|---|---|---|---|"]
+    for k, v in W["scorers"].items():
+        L.append(f"| `{k}` | {pct(v['precision_0.1'])} | {num(v['ap'])} | {num(v['within_subject_ap'])} |")
+    f = LO["full"]
+    L += ["", f"**Leave one subject out.** Global precision at 10% on all test subjects is {pct(f['conf_w'])} for `conf_w` "
+          f"and {pct(f['length'])} for `length`. The subjects whose removal moves it most:", "",
+          "| removed subject | positives removed | `conf_w` without it | change | `length` without it | change |",
+          "|---|---:|---|---:|---|---:|"]
+    movers = list(dict.fromkeys(LO["largest_change"]["conf_w"] + LO["largest_change"]["length"]))
+    for r in (r for m in movers for r in LO["rows"] if r["subject"] == m):
+        L.append(f"| {r['subject']} | {r['positives_removed']} | {pct(r['conf_w'])} | {100 * r['conf_w']['change']:+.1f} points | "
+                 f"{pct(r['length'])} | {100 * r['length']['change']:+.1f} points |")
+    L += ["", f"**Batch alarm.** Subjects ranked by mean score, {BA['subjects']} test subjects. Spearman correlation between a "
+          "subject's mean score and its error rate, with an interval from resampling subjects:", "",
+          "| scorer | virology's rank | Spearman |", "|---|---:|---|"]
+    for k in ("conf_w", "length"):
+        L.append(f"| `{k}` | {BA[k]['virology_rank']} of {BA['subjects']} | {num(BA[k]['spearman'], 2)} |")
+    return L + [""]
+
+
+def allocation_text(A: dict) -> list[str]:
+    """Exploratory: cross-subject allocation (itemtriage.allocate, ADR-043)."""
+    if "test" not in A:
+        return []
+    V, T, ch = A["validation"], A["test"], A["chosen"]
+    names = {f"alloc:{ch}": f"allocation by `{ch}`", "global_conf_w": "global `conf_w`",
+             "per_subject_conf_w": "per-subject budget, `conf_w`", "global_length": "global `length`"}
+    L = ["### Cross-subject budget allocation", "",
+         f"{A['label']} Each subject's budget is proportional to its estimated error rate times its size, rounded by "
+         "largest remainder to the batch budget, and items are ranked by `conf_w` inside each subject (ADR-043). On the "
+         f"validation fold ({V['n']} items, {V['positives']} positives, {V['subjects']} subjects) precision at 10% was "
+         + ", ".join(f"{100 * v:.1f}% for `{e}`" for e, v in A["validation_precision"].items())
+         + f", so `{ch}` was chosen by the declared tie rule.", "",
+         f"Test fold, {T['n']} items, {T['positives']} positives:", "",
+         "| policy | precision at 10% | recall at 10% |", "|---|---|---|"]
+    for k, nm in names.items():
+        r = T["policies"][k]
+        L.append(f"| {nm} | {pct(r['precision'])} | {pct(r['recall'])} |")
+    L += ["", "Paired differences in precision at 10%: " + ", ".join(
+        f"allocation minus {names[k.split('-', 1)[1]]} {pp(v)}" for k, v in T["paired_precision_diff"].items()) + ".", ""]
+    return L
+
+
+def stage2_text(V: dict) -> list[str]:
+    """Exploratory: stage-2 checking of the flagged queue (itemtriage.stage2)."""
+    B, W = V["bootstrap"], V["wrong_groundtruth"]
+    L = ["### Stage-2 checking of the flagged queue", "",
+         f"{V['label']} The queue is the local panel's top 10% of the test fold by `conf_w`, {V['queue_items']} items "
+         f"holding {V['queue_positives']} of the {V['test_positives']} primary errors. `{V['model']}` (reasoning capped "
+         f"at {V['reasoning_tokens_cap']} tokens, {V['max_tokens']} output tokens) read each item and its key, never a "
+         f"label, and answered in strict JSON. Cost ${V['cost_usd']:.4f}, OpenRouter's reported cost.", "",
+         f"- No verdict (truncated or unparsable): {pct(V['no_verdict'])}.",
+         f"- It called {V['verdict_false']} keys wrong. They hold {V['verdict_false_positives']} errors: precision "
+         f"{pct(B['verdict_precision'])}, against {pct(B['stage1_precision_same_n'])} for the same number of items in "
+         f"stage-1 order. Paired difference {pp(B['precision_verdict_minus_stage1'])}.",
+         f"- Recall inside the queue {pct(B['verdict_recall_in_queue'])}; of all test errors "
+         f"{pct(V['recall_of_all_test_positives'])}.",
+         f"- Average precision over the queue: {num(B['ap_verdict_order'])} re-ranked by the verdict, "
+         f"{num(B['ap_stage1_order'])} in stage-1 order.",
+         f"- On the {W['verdict_false_with_a_redux_answer']} `wrong_groundtruth` items it called wrong and for which "
+         f"MMLU-Redux gives a correct answer, its proposed answer matches in {pct(W['proposed_matches_redux'])}.", "",
+         "MMLU-Redux has been public since 2024, so the checking model may have seen its labels.", ""]
+    return L
+
+
+def stronger_text(S: dict) -> list[str]:
+    """Exploratory: stronger panels on MMLU (itemtriage.stronger)."""
+    names = {"local5:conf_w": "five local models, `conf_w` (Study 1)", "local5:conf": "five local models, `conf`",
+             "qwen2.5-7b-gguf:conf": "Qwen2.5-7B (GGUF q4_k_m) alone, `conf`", "local6:conf": "five local plus 7B, `conf`",
+             "local6:conf_w": "five local plus 7B, `conf_w`", "openrouter:conf": "open-weight API panel, `conf`",
+             "openrouter:conf_w": "open-weight API panel, `conf_w`", "openrouter:disagree": "open-weight API panel, `disagree`",
+             "gpt4o_panel:conf": "gpt-4o panel, `conf`", "gpt4o_panel:disagree": "gpt-4o panel, `disagree`",
+             "gpt4o_panel_truncated:conf": "gpt-4o panel, `conf`, top list truncated"}
+    sc = S["scorers"]
+    L = ["### Stronger panels", "",
+         f"{S['label']} Same test set ({S['items']} items, {S['positives']} primary positives), Study 1 tie keys. "
+         f"Expert-minutes assume {S['review_minutes_per_item_assumed']:g} reviewer minutes per item, an assumption.", ""]
+    if "openrouter" in S:
+        o = S["openrouter"]
+        L += ["The open-weight API panel is " + ", ".join(f"`{v}`" for v in o["models"].values()) + ", served through "
+              "OpenRouter for this study (ADR-044). It stands for a panel a client could self-host. It predicts a "
+              "self-hosted result only if the weights and quantisation match. Serving providers: "
+              + "; ".join(f"{m}: " + ", ".join(f"{p} {n}" for p, n in v.items()) for m, v in o["providers"].items()) + "."]
+        if "truncation_k" in S:
+            L[-1] += (f" For a fair comparison the cached gpt-4o panel is also re-parsed with its top list cut to "
+                      f"{S['truncation_k']} entries and the same floor.")
+        L.append("")
+    if "seven_b" in S:
+        L += [f"The 7B model is `{S['seven_b']['snapshot']}`. 4-bit quantisation can change calibration.", ""]
+    L += ["| panel and scorer | precision at 10% | items per error | expert-minutes per error | AP | within-subject AP |",
+          "|---|---|---|---|---|---|"]
+    for k, nm in names.items():
+        if k in sc:
+            v = sc[k]
+            L.append(f"| {nm} | {pct(v['precision_0.1'])} | {num(v['items_per_error'], 1)} | "
+                     f"{num(v['expert_minutes_per_error_assumed'], 1)} | {num(v['ap'])} | {num(v['within_subject_ap'])} |")
+    if S["paired_precision_diff"]:
+        L += ["", "Paired differences in precision at 10%: " + ", ".join(
+            f"{names.get(a, a)} minus {names.get(b, b)} {pp(v)}"
+            for (a, b), v in ((_pair(k, sc), v) for k, v in S["paired_precision_diff"].items())) + ".", ""]
+    return L
+
+
+def _pair(key: str, known) -> tuple[str, str]:
+    """Split "a-b" where a and b are scorer names that may themselves contain hyphens."""
+    return next(((key[:i], key[i + 1:]) for i, c in enumerate(key) if c == "-" and key[:i] in known
+                 and key[i + 1:] in known), (key, ""))
+
+
+def hypothesis(d) -> str:
+    """PREREG_3 rule: holds if the paired interval lies above 0, reversed if below, otherwise inconclusive."""
+    if d is None:
+        return "not run"
+    return "holds" if d["lo"] > 0 else "reversed" if d["hi"] < 0 else "inconclusive"
+
+
+def study3_text(R: dict, title: str) -> list[str]:
+    """Study 3 on code (itemtriage.code_eval): one table per panel and label set."""
+    L = [f"### {title}", "", R["label"] + ".", ""]
+    if R.get("prereg"):
+        L += [f"Preregistration `docs/PREREG_3.md` sha256 `{R['prereg']['prereg_sha256'][:16]}...`, frozen "
+              f"{R['prereg']['frozen_utc']}.", ""]
+    for pname, res in R["results"].items():
+        L += [f"Panel `{pname}`: " + ", ".join(f"`{m}`" for m in R["panels"][pname]) + ".", ""]
+        for ls in ("real", "planted"):
+            b = res[ls]
+            L += [f"{ls.capitalize()} labels: {b['n']} tasks, {b['positives']} positives (base rate {pct(b['base_rate'])}); "
+                  f"{b['excluded_other_label_items']} tasks of the other label set left out.", "",
+                  "| scorer | precision at 10% | recall at 10% | AP | AUROC |", "|---|---|---|---|---|"]
+            for k, v in b["scorers"].items():
+                L.append(f"| `{k}` | {pct(v['precision_0.1'])} | {pct(v['recall_0.1'])} | {num(v['ap'])} | {num(v['auroc'])} |")
+            L += ["", "Paired differences in precision at 10%: " + "; ".join(
+                f"`{a}` minus `{c}` {pp(v)}" for (a, c), v in ((_pair(k, b["scorers"]), v)
+                                                         for k, v in b["paired_precision_diff"].items())) + ".", ""]
+    if "consensus-solve_rate" in R["results"].get("local", {}).get("real", {}).get("paired_precision_diff", {}):
+        r = R["results"]
+        L += ["Decision rules (PREREG_3): " + "; ".join(
+            f"{h} {hypothesis(r.get(p, {}).get(ls, {}).get('paired_precision_diff', {}).get('consensus-solve_rate'))}"
+            for h, p, ls in (("H7 (local, real)", "local", "real"), ("H8 (local_api, real)", "local_api", "real"),
+                             ("H9 (local, planted)", "local", "planted"), ("H9 (local_api, planted)", "local_api", "planted")))
+              + ".", ""]
+    for ls, v in (R.get("confidentiality_cost") or {}).items():
+        d = v["paired_precision_diff"].get("consensus_local_api-consensus_local")
+        L += [f"Confidentiality cost (H10), {ls} labels: `consensus` on local_api minus on local {pp(d)}.", ""]
+    return L
+
+
+def study3_sections() -> list[str]:
+    """Sections added in the Study 3 job, each rendered only when its results file exists."""
+    from . import allocate, code_eval, stage2, stronger, subjects
+
+    L = []
+    SJ = _load(subjects.OUT)
+    if SJ is not None:
+        L += subjects_text(SJ)
+    AL = _load(allocate.OUT)
+    if AL is not None:
+        L += allocation_text(AL)
+    ST = _load(stronger.OUT)
+    if ST is not None:
+        L += stronger_text(ST)
+    V = _load(stage2.OUT)
+    if V is not None:
+        L += stage2_text(V)
+    for path, title in ((code_eval.OUT, "Study 3: code benchmarks, test split (MBPP)"),
+                        (code_eval.DEV_OUT, "Study 3: dev split (HumanEval), scorer checks only")):
+        R = _load(path)
+        if R is not None:
+            L += study3_text(R, title)
+    return L
 
 
 README = paths.ROOT / "README.md"
@@ -635,6 +816,9 @@ def results_doc() -> str:
     E, X, S2 = _load(evaluate.EVAL_OUT), _load(explore.OUT), _load(study2.OUT)
     if E is None or X is None:
         return body + "\n"
+    extra = study3_sections()
+    if extra:
+        body = body.rstrip() + "\n\n" + "\n".join(extra)
     return body.rstrip() + "\n\n" + "\n".join(limitations(E, X, S2))
 
 

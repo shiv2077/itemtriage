@@ -50,7 +50,7 @@ Study 1 numbers come from the MMLU-Redux 2.0 test fold, split by subject and fro
 
 ![Expert-minutes per error found, by review order](docs/headline_chart.svg)
 
-- **Cost of confidentiality, for this panel.** The local panel needs 4.1 [1.7, 8.4] more expert-minutes per error found than the API panel. A stronger self-hosted panel is untested.
+- **Cost of confidentiality, for this panel.** The local panel needs 4.1 [1.7, 8.4] more expert-minutes per error found than the API panel. Open-weight models (Llama 3.3 70B, Qwen3 235B, via OpenRouter) reach 18.0%, +6.2 [+3.3, +9.8] points over local confidence (exploratory).
 - **Most of the gain is one subject.** Virology has 100 items. Without it, the local panel's precision falls to 5.8%, level with the item-length control (5.2%).
 - **Within a subject the ranking still works.** Average precision within subjects is 0.372 [0.271, 0.464] for the three strongest leaderboard models' confidence, against 0.079 for item length (leaderboard panel, Study 2).
 - **`run` uses plain confidence.** It reaches 11.8% on the same panel. The table uses the preregistered IRT-weighted version.
@@ -268,7 +268,7 @@ Intervals, the cascade frontier and the risk-controlled lane are in [routing/REA
 2. **API results are exploratory.** The API models ran on 24 November 2026, after the test fold was unblinded.
 3. **The scorer comparisons did not favour complexity.** The primary measurement beats random review, but confidence did not clearly beat a vote (H1a), hidden states did not help (H2), H4 was inconclusive and H1b could not be computed.
 4. **One annotator.** Every human label, for itemtriage and routing, comes from the author.
-5. **Coding tasks are design only.** Nothing here runs a sandbox.
+5. **Code (Study 3).** MBPP: consensus reaches 55.0% (base 25.4%), +5.0 points over solve rate: H7 inconclusive ([PREREG_3](docs/PREREG_3.md), [RESULTS](docs/RESULTS.md)).
 6. **Two regimes.** Study 2's leaderboard models answer 5-shot by log-likelihood, unlike the own panel, so the two are never pooled.
 7. **Correlated models.** Leaderboard models share backbones, so a panel of k carries fewer than k independent votes.
 8. **Subject splits.** 16 of 34 test subjects contain no error, and the split was stratified by each subject's error rate.

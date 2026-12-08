@@ -51,7 +51,8 @@ def _sources() -> dict:
 
     return {"n": _load(SYSTEM_NUMBERS), "E": _load(evaluate.EVAL_OUT), "X": _load(explore.OUT), "S2": _load(study2.OUT),
             "C": _load(calibrate.CAL_OUT), "H2": _load(evaluate.H2_OUT), "U": _load(paths.RESULTS / "unblinding.json"),
-            "R": _load(explore.EXAMPLE_OUT), "F": _load(paths.RESULTS / "api_snapshots.json")}
+            "R": _load(explore.EXAMPLE_OUT), "F": _load(paths.RESULTS / "api_snapshots.json"),
+            "ST": _load(paths.RESULTS / "stronger.json")}
 
 
 def lede(s: dict) -> str:
@@ -106,7 +107,7 @@ def efficiency(s: dict) -> str:
     L += ["", "![Expert-minutes per error found, by review order](docs/headline_chart.svg)", "",
           f"- **Cost of confidentiality, for this panel.** The local panel needs "
           f"{num(n['cost_of_confidentiality_minutes_per_error'][m], 1)} more expert-minutes per error found than the API "
-          "panel. A stronger self-hosted panel is untested.",
+          "panel. " + _stronger(s.get("ST")),
           f"- **Most of the gain is one subject.** Virology has {vir['items']} items. Without it, the local panel's "
           "precision falls to "
           f"{pt(V['conf_w']['precision_0.1'])}, level with the item-length control ({pt(V['length']['precision_0.1'])}).",
@@ -120,6 +121,29 @@ def efficiency(s: dict) -> str:
           f"panel needs {loc[sens[0]]['est']:.1f} or {loc[sens[1]]['est']:.1f} "
           "([sensitivity table](docs/SYSTEM_DESIGN.md#6-back-of-envelope))."]
     return "\n".join(L)
+
+
+def _stronger(st: dict | None) -> str:
+    """One sentence on the open-weight panel (itemtriage.stronger), exploratory."""
+    if st is None:
+        return "A stronger self-hosted panel is untested."
+    d = st["paired_precision_diff"]["openrouter:conf-local5:conf"]
+    return ("Open-weight models (Llama 3.3 70B, Qwen3 235B, via OpenRouter) reach "
+            f"{pt(st['scorers']['openrouter:conf']['precision_0.1'])}, {100 * d['est']:+.1f} "
+            f"[{100 * d['lo']:+.1f}, {100 * d['hi']:+.1f}] points over local confidence (exploratory).")
+
+
+def _code_limit(r: dict | None) -> str:
+    """Limitation 5 from Study 3's test result (itemtriage.code_eval)."""
+    if r is None:
+        return "5. **Coding tasks are new.** Study 3 runs code in a sandbox ([PREREG_3](docs/PREREG_3.md))."
+    real = r["results"]["local"]["real"]
+    d = real["paired_precision_diff"]["consensus-solve_rate"]
+    from .report import hypothesis
+
+    return (f"5. **Code (Study 3).** MBPP: consensus reaches {pt(real['scorers']['consensus']['precision_0.1'])} "
+            f"(base {pt(real['base_rate'])}), {100 * d['est']:+.1f} points "
+            f"over solve rate: H7 {hypothesis(d)} ([PREREG_3](docs/PREREG_3.md), [RESULTS](docs/RESULTS.md)).")
 
 
 def panel(s: dict) -> str:
@@ -314,7 +338,7 @@ def limitations(s: dict) -> str:
         "confidence did not clearly beat a vote (H1a), hidden states did not help (H2), H4 was inconclusive and H1b "
         "could not be computed.",
         "4. **One annotator.** Every human label, for itemtriage and routing, comes from the author.",
-        "5. **Coding tasks are design only.** Nothing here runs a sandbox.",
+        _code_limit(_load(paths.RESULTS / "study3.json")),
         "6. **Two regimes.** Study 2's leaderboard models answer 5-shot by log-likelihood, unlike the own panel, so the "
         "two are never pooled.",
         "7. **Correlated models.** Leaderboard models share backbones, so a panel of k carries fewer than k independent "
