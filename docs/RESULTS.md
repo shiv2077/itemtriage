@@ -40,6 +40,230 @@ Preregistered in [`docs/PREREG_2.md`](PREREG_2.md). Panels of k models drawn fro
 
 Amendment 1 (2 October 2026, before unblinding): the OpenAI key was invalid, so the panel is the five local models and ptrue_key is undefined and dropped (docs/PREREG.md).
 
+## Exploratory: subject structure
+
+Exploratory, post-unblinding. The test fold was unblinded on 2 October 2026. No decision rule. Study 1 local panel, test fold, 3380 items, 117 primary positives. Ties follow Study 1's declared keys.
+
+**Within-subject average precision**, the Study 2 metric: AP inside each of the 18 test subjects with an error, averaged, resampled within subject.
+
+| scorer | precision at 10% | AP | within-subject AP |
+|---|---|---|---|
+| `conf` | 11.8% [8.6, 15.4] | 0.179 [0.115, 0.253] | 0.329 [0.222, 0.413] |
+| `conf_w` | 13.0% [9.5, 16.9] | 0.190 [0.123, 0.268] | 0.353 [0.247, 0.438] |
+| `disagree` | 11.2% [8.0, 14.8] | 0.177 [0.115, 0.251] | 0.328 [0.220, 0.413] |
+| `length` | 5.6% [3.3, 8.3] | 0.051 [0.031, 0.083] | 0.079 [0.072, 0.115] |
+
+**Leave one subject out.** Global precision at 10% on all test subjects is 13.0% [9.5, 16.9] for `conf_w` and 5.6% [3.3, 8.3] for `length`. The subjects whose removal moves it most:
+
+| removed subject | positives removed | `conf_w` without it | change | `length` without it | change |
+|---|---:|---|---:|---|---:|
+| virology | 41 | 5.8% [3.4, 8.5] | -7.2 points | 5.2% [2.7, 7.6] | -0.4 points |
+| computer_security | 3 | 12.2% [8.8, 15.9] | -0.8 points | 5.8% [3.4, 8.5] | +0.2 points |
+| college_computer_science | 3 | 13.4% [9.5, 17.4] | +0.4 points | 5.8% [3.4, 8.8] | +0.2 points |
+| professional_law | 13 | 12.8% [9.1, 16.5] | -0.2 points | 2.1% [0.9, 4.0] | -3.5 points |
+| professional_medicine | 0 | 13.4% [9.8, 17.1] | +0.4 points | 6.1% [3.7, 9.1] | +0.5 points |
+| formal_logic | 12 | 12.8% [9.1, 16.5] | -0.2 points | 5.2% [2.7, 7.9] | -0.4 points |
+
+**Batch alarm.** Subjects ranked by mean score, 34 test subjects. Spearman correlation between a subject's mean score and its error rate, with an interval from resampling subjects:
+
+| scorer | virology's rank | Spearman |
+|---|---:|---|
+| `conf_w` | 6 of 34 | 0.19 [-0.21, 0.55] |
+| `length` | 26 of 34 | 0.24 [-0.13, 0.58] |
+
+### Cross-subject budget allocation
+
+Exploratory. Estimator chosen on validation; test fold evaluated once, after its 2 October 2026 unblinding. Each subject's budget is proportional to its estimated error rate times its size, rounded by largest remainder to the batch budget, and items are ranked by `conf_w` inside each subject (ADR-043). On the validation fold (597 items, 15 positives, 6 subjects) precision at 10% was 8.3% for `mean_conf_w`, 8.3% for `share_above_p90`, 6.7% for `share_confident_other`, so `mean_conf_w` was chosen by the declared tie rule.
+
+Test fold, 3380 items, 117 positives:
+
+| policy | precision at 10% | recall at 10% |
+|---|---|---|
+| allocation by `mean_conf_w` | 8.9% [6.5, 11.8] | 25.6% [19.1, 32.3] |
+| global `conf_w` | 13.0% [9.5, 16.9] | 37.6% [28.9, 45.3] |
+| per-subject budget, `conf_w` | 7.7% [5.1, 10.2] | 22.2% [16.1, 30.0] |
+| global `length` | 5.6% [3.3, 8.3] | 16.2% [10.2, 22.8] |
+
+Paired differences in precision at 10%: allocation minus global `conf_w` -4.1 [-6.5, -1.8] points (100.0% of resamples at or below zero), allocation minus global `length` +3.3 [+0.0, +6.8] points (4.2% of resamples at or below zero), allocation minus per-subject budget, `conf_w` +1.2 [+0.0, +2.7] points (2.0% of resamples at or below zero).
+
+### Stronger panels
+
+Exploratory, post-unblinding: these panels ran in December 2026, after the test fold was unblinded on 2 October 2026. Same test set (3380 items, 117 primary positives), Study 1 tie keys. Expert-minutes assume 2 reviewer minutes per item, an assumption.
+
+The open-weight API panel is `meta-llama/llama-3.3-70b-instruct`, `qwen/qwen3-235b-a22b-2507`, served through OpenRouter for this study (ADR-044). It stands for a panel a client could self-host. It predicts a self-hosted result only if the weights and quantisation match. Serving providers: llama-3.3-70b: AkashML 45, CoreWeave 4, Parasail 5692; qwen3-235b: Parasail 5700. For a fair comparison the cached gpt-4o panel is also re-parsed with its top list cut to 20 entries and the same floor.
+
+The 7B model is `Qwen/Qwen2.5-7B-Instruct-GGUF@bb5d59e06d9551d752d08b292a50eb208b07ab1f|llama.cpp-q4_k_m,all-layers-gpu`. 4-bit quantisation can change calibration.
+
+| panel and scorer | precision at 10% | items per error | expert-minutes per error | AP | within-subject AP |
+|---|---|---|---|---|---|
+| five local models, `conf_w` (Study 1) | 13.0% [9.5, 16.9] | 7.7 [5.9, 10.6] | 15.4 [11.9, 21.1] | 0.190 [0.123, 0.268] | 0.353 [0.247, 0.438] |
+| five local models, `conf` | 11.8% [8.6, 15.4] | 8.5 [6.5, 11.7] | 16.9 [13.0, 23.3] | 0.179 [0.115, 0.253] | 0.329 [0.222, 0.413] |
+| Qwen2.5-7B (GGUF q4_k_m) alone, `conf` | 14.2% [10.7, 18.0] | 7.0 [5.5, 9.4] | 14.1 [11.1, 18.8] | 0.225 [0.153, 0.311] | 0.367 [0.262, 0.459] |
+| five local plus 7B, `conf` | 12.7% [9.5, 16.6] | 7.9 [6.0, 10.6] | 15.7 [12.1, 21.1] | 0.191 [0.125, 0.268] | 0.332 [0.225, 0.413] |
+| five local plus 7B, `conf_w` | 13.3% [9.8, 17.2] | 7.5 [5.8, 10.2] | 15.0 [11.7, 20.5] | 0.203 [0.134, 0.281] | 0.340 [0.230, 0.424] |
+| open-weight API panel, `conf` | 18.0% [14.2, 22.8] | 5.5 [4.4, 7.0] | 11.1 [8.8, 14.1] | 0.355 [0.263, 0.451] | 0.510 [0.389, 0.595] |
+| open-weight API panel, `conf_w` | 18.6% [14.5, 23.4] | 5.4 [4.3, 6.9] | 10.7 [8.6, 13.8] | 0.360 [0.267, 0.456] | 0.496 [0.383, 0.586] |
+| open-weight API panel, `disagree` | 18.0% [14.2, 22.8] | 5.5 [4.4, 7.0] | 11.1 [8.8, 14.1] | 0.354 [0.262, 0.450] | 0.510 [0.389, 0.595] |
+| gpt-4o panel, `conf` | 17.8% [13.6, 22.2] | 5.6 [4.5, 7.3] | 11.3 [9.0, 14.7] | 0.302 [0.221, 0.401] | 0.446 [0.339, 0.547] |
+| gpt-4o panel, `disagree` | 17.8% [13.6, 22.2] | 5.6 [4.5, 7.3] | 11.3 [9.0, 14.7] | 0.302 [0.221, 0.401] | 0.446 [0.339, 0.547] |
+| gpt-4o panel, `conf`, top list truncated | 17.8% [13.6, 22.2] | 5.6 [4.5, 7.3] | 11.3 [9.0, 14.7] | 0.321 [0.234, 0.413] | 0.449 [0.343, 0.549] |
+
+Paired differences in precision at 10%: five local models, `conf_w` (Study 1) minus open-weight API panel, `conf` -5.0 [-8.3, -2.4] points (100.0% of resamples at or below zero), five local plus 7B, `conf_w` minus five local models, `conf_w` (Study 1) +0.3 [-1.2, +2.4] points (37.0% of resamples at or below zero), open-weight API panel, `conf` minus gpt-4o panel, `conf` +0.3 [-1.5, +2.4] points (41.6% of resamples at or below zero), open-weight API panel, `conf` minus gpt-4o panel, `conf`, top list truncated +0.3 [-1.5, +2.4] points (41.6% of resamples at or below zero), open-weight API panel, `conf` minus five local models, `conf` +6.2 [+3.3, +9.8] points (0.0% of resamples at or below zero), Qwen2.5-7B (GGUF q4_k_m) alone, `conf` minus five local models, `conf` +2.4 [+0.0, +5.0] points (3.1% of resamples at or below zero).
+
+### Stage-2 checking of the flagged queue
+
+Exploratory, post-unblinding: run in December 2026 on the test fold unblinded on 2 October 2026. The queue is the local panel's top 10% of the test fold by `conf_w`, 338 items holding 44 of the 117 primary errors. `openai/gpt-oss-120b` (reasoning capped at 1024 tokens, 1536 output tokens) read each item and its key, never a label, and answered in strict JSON. Cost $0.0144, OpenRouter's reported cost.
+
+- No verdict (truncated or unparsable): 0.3% [0.1, 1.7].
+- It called 126 keys wrong. They hold 40 errors: precision 31.7% [24.2, 40.0], against 24.6% [17.2, 32.0] for the same number of items in stage-1 order. Paired difference +7.1 [+2.1, +12.8] points (0.3% of resamples at or below zero).
+- Recall inside the queue 90.9% [81.4, 98.1]; of all test errors 34.2% [26.2, 43.2].
+- Average precision over the queue: 0.488 [0.342, 0.630] re-ranked by the verdict, 0.390 [0.253, 0.534] in stage-1 order.
+- On the 33 `wrong_groundtruth` items it called wrong and for which MMLU-Redux gives a correct answer, its proposed answer matches in 78.8% [62.2, 89.3].
+
+MMLU-Redux has been public since 2024, so the checking model may have seen its labels.
+
+### Study 3: code benchmarks, test split (MBPP)
+
+Study 3, preregistered in docs/PREREG_3.md.
+
+Preregistration `docs/PREREG_3.md` sha256 `30f97ae8f4d5fcd3...`, frozen 2026-12-05T23:53:10Z.
+
+Panel `local`: `coder-1.5b`, `coder-3b`, `coder-7b`.
+
+Real labels: 397 tasks, 101 positives (base rate 25.4% [21.4, 29.9]); 30 tasks of the other label set left out.
+
+| scorer | precision at 10% | recall at 10% | AP | AUROC |
+|---|---|---|---|---|
+| `consensus` | 55.0% [37.5, 67.5] | 21.8% [15.1, 26.9] | 0.414 [0.325, 0.517] | 0.642 [0.573, 0.710] |
+| `grader_flags` | 52.5% [37.4, 67.5] | 20.8% [14.9, 26.7] | 0.371 [0.288, 0.481] | 0.577 [0.504, 0.651] |
+| `length` | 40.0% [25.0, 55.0] | 15.8% [10.1, 21.9] | 0.304 [0.236, 0.388] | 0.554 [0.489, 0.618] |
+| `mutation` | 22.5% [12.5, 40.0] | 8.9% [4.9, 15.6] | 0.310 [0.245, 0.387] | 0.558 [0.491, 0.629] |
+| `output_agree` | 42.5% [27.5, 57.5] | 16.8% [10.9, 23.0] | 0.377 [0.293, 0.468] | 0.620 [0.550, 0.690] |
+| `random` | 30.0% [17.5, 45.0] | 11.9% [6.7, 17.8] | 0.301 [0.234, 0.387] | 0.509 [0.440, 0.577] |
+| `solve_rate` | 50.0% [32.5, 65.0] | 19.8% [13.0, 25.2] | 0.395 [0.310, 0.496] | 0.646 [0.578, 0.711] |
+
+Paired differences in precision at 10%: `consensus` minus `length` +15.0 [-7.5, +32.5] points (14.6% of resamples at or below zero); `consensus` minus `random` +25.0 [+0.0, +42.5] points (2.6% of resamples at or below zero); `consensus` minus `solve_rate` +5.0 [-12.5, +22.5] points (36.6% of resamples at or below zero); `grader_flags` minus `solve_rate` +2.5 [-12.6, +20.0] points (40.1% of resamples at or below zero); `mutation` minus `solve_rate` -27.5 [-42.5, -2.5] points (98.7% of resamples at or below zero); `output_agree` minus `solve_rate` -7.5 [-22.5, +10.0] points (81.3% of resamples at or below zero).
+
+Planted labels: 326 tasks, 30 positives (base rate 9.2% [6.5, 12.8]); 101 tasks of the other label set left out.
+
+| scorer | precision at 10% | recall at 10% | AP | AUROC |
+|---|---|---|---|---|
+| `consensus` | 21.2% [6.1, 36.4] | 23.3% [8.8, 39.3] | 0.254 [0.139, 0.403] | 0.764 [0.702, 0.825] |
+| `grader_flags` | 24.2% [9.1, 42.4] | 26.7% [10.8, 42.9] | 0.265 [0.119, 0.431] | 0.476 [0.343, 0.613] |
+| `length` | 9.1% [0.0, 21.2] | 10.0% [0.0, 21.7] | 0.110 [0.072, 0.163] | 0.574 [0.469, 0.673] |
+| `mutation` | 21.2% [6.1, 33.3] | 23.3% [8.0, 36.8] | 0.171 [0.083, 0.290] | 0.565 [0.429, 0.690] |
+| `output_agree` | 54.5% [33.3, 69.7] | 60.0% [38.1, 78.3] | 0.468 [0.317, 0.640] | 0.932 [0.899, 0.961] |
+| `random` | 6.1% [0.0, 18.2] | 6.7% [0.0, 20.0] | 0.092 [0.058, 0.140] | 0.471 [0.359, 0.585] |
+| `solve_rate` | 42.4% [24.2, 57.6] | 46.7% [27.3, 64.3] | 0.492 [0.322, 0.648] | 0.925 [0.890, 0.954] |
+
+Paired differences in precision at 10%: `consensus` minus `length` +12.1 [-3.0, +30.3] points (10.1% of resamples at or below zero); `consensus` minus `random` +15.2 [-3.0, +33.3] points (7.0% of resamples at or below zero); `consensus` minus `solve_rate` -21.2 [-39.4, +3.0] points (97.4% of resamples at or below zero); `grader_flags` minus `solve_rate` -18.2 [-36.4, +3.0] points (95.4% of resamples at or below zero); `mutation` minus `solve_rate` -21.2 [-42.4, +0.0] points (98.2% of resamples at or below zero); `output_agree` minus `solve_rate` +12.1 [-6.1, +30.3] points (14.8% of resamples at or below zero).
+
+Panel `local_api`: `coder-1.5b`, `coder-3b`, `coder-7b`, `qwen3-coder`, `gpt-4o-mini`.
+
+Real labels: 397 tasks, 101 positives (base rate 25.4% [21.4, 29.9]); 30 tasks of the other label set left out.
+
+| scorer | precision at 10% | recall at 10% | AP | AUROC |
+|---|---|---|---|---|
+| `consensus` | 55.0% [37.5, 70.0] | 21.8% [15.6, 27.2] | 0.426 [0.337, 0.528] | 0.642 [0.574, 0.712] |
+| `grader_flags` | 52.5% [37.5, 70.0] | 20.8% [15.4, 26.8] | 0.379 [0.294, 0.488] | 0.573 [0.500, 0.647] |
+| `length` | 40.0% [25.0, 55.0] | 15.8% [10.1, 21.9] | 0.304 [0.236, 0.388] | 0.554 [0.489, 0.618] |
+| `mutation` | 22.5% [12.5, 40.0] | 8.9% [4.9, 15.6] | 0.309 [0.244, 0.385] | 0.555 [0.487, 0.626] |
+| `output_agree` | 50.0% [35.0, 67.5] | 19.8% [14.6, 26.4] | 0.390 [0.305, 0.483] | 0.623 [0.554, 0.693] |
+| `random` | 30.0% [17.5, 45.0] | 11.9% [6.7, 17.8] | 0.301 [0.234, 0.387] | 0.509 [0.440, 0.577] |
+| `solve_rate` | 52.5% [35.0, 70.0] | 20.8% [14.7, 27.1] | 0.418 [0.331, 0.522] | 0.654 [0.588, 0.719] |
+
+Paired differences in precision at 10%: `consensus` minus `length` +15.0 [-7.5, +32.6] points (12.8% of resamples at or below zero); `consensus` minus `random` +25.0 [+2.5, +42.5] points (1.6% of resamples at or below zero); `consensus` minus `solve_rate` +2.5 [-15.0, +17.5] points (51.4% of resamples at or below zero); `grader_flags` minus `solve_rate` +0.0 [-17.5, +17.5] points (56.1% of resamples at or below zero); `mutation` minus `solve_rate` -30.0 [-47.5, -5.0] points (99.8% of resamples at or below zero); `output_agree` minus `solve_rate` -2.5 [-17.5, +15.0] points (61.3% of resamples at or below zero).
+
+Planted labels: 326 tasks, 30 positives (base rate 9.2% [6.5, 12.8]); 101 tasks of the other label set left out.
+
+| scorer | precision at 10% | recall at 10% | AP | AUROC |
+|---|---|---|---|---|
+| `consensus` | 24.2% [9.1, 42.4] | 26.7% [10.8, 42.9] | 0.279 [0.151, 0.437] | 0.762 [0.695, 0.825] |
+| `grader_flags` | 24.2% [9.1, 42.4] | 26.7% [10.8, 42.9] | 0.275 [0.124, 0.440] | 0.473 [0.341, 0.610] |
+| `length` | 9.1% [0.0, 21.2] | 10.0% [0.0, 21.7] | 0.110 [0.072, 0.163] | 0.574 [0.469, 0.673] |
+| `mutation` | 21.2% [6.1, 33.3] | 23.3% [8.0, 37.0] | 0.171 [0.083, 0.290] | 0.563 [0.426, 0.689] |
+| `output_agree` | 63.6% [42.4, 78.8] | 70.0% [44.7, 87.0] | 0.527 [0.371, 0.708] | 0.950 [0.924, 0.972] |
+| `random` | 6.1% [0.0, 18.2] | 6.7% [0.0, 20.0] | 0.092 [0.058, 0.140] | 0.471 [0.359, 0.585] |
+| `solve_rate` | 51.5% [33.3, 66.7] | 56.7% [38.3, 75.0] | 0.553 [0.383, 0.717] | 0.947 [0.921, 0.968] |
+
+Paired differences in precision at 10%: `consensus` minus `length` +15.2 [-3.0, +33.3] points (6.3% of resamples at or below zero); `consensus` minus `random` +18.2 [+0.0, +36.4] points (4.7% of resamples at or below zero); `consensus` minus `solve_rate` -27.3 [-45.5, -3.0] points (99.4% of resamples at or below zero); `grader_flags` minus `solve_rate` -27.3 [-45.5, -3.0] points (99.4% of resamples at or below zero); `mutation` minus `solve_rate` -30.3 [-51.5, -9.1] points (99.9% of resamples at or below zero); `output_agree` minus `solve_rate` +12.1 [-6.1, +27.3] points (13.5% of resamples at or below zero).
+
+Decision rules (PREREG_3): H7 (local, real) inconclusive; H8 (local_api, real) inconclusive; H9 (local, planted) inconclusive; H9 (local_api, planted) reversed.
+
+Confidentiality cost (H10), planted labels: `consensus` on local_api minus on local +3.0 [+0.0, +9.1] points (44.3% of resamples at or below zero).
+
+Confidentiality cost (H10), real labels: `consensus` on local_api minus on local +0.0 [-7.5, +10.0] points (57.9% of resamples at or below zero).
+
+### Study 3: dev split (HumanEval), scorer checks only
+
+Dev split: scorer checks only, not a result.
+
+Panel `local`: `coder-1.5b`, `coder-3b`, `coder-7b`.
+
+Real labels: 134 tasks, 17 positives (base rate 12.7% [8.1, 19.4]); 30 tasks of the other label set left out.
+
+| scorer | precision at 10% | recall at 10% | AP | AUROC |
+|---|---|---|---|---|
+| `consensus` | 28.6% [7.1, 57.1] | 23.5% [6.7, 45.5] | 0.291 [0.133, 0.493] | 0.679 [0.508, 0.826] |
+| `grader_flags` | 28.6% [7.1, 57.1] | 23.5% [6.7, 45.5] | 0.298 [0.140, 0.497] | 0.714 [0.572, 0.840] |
+| `length` | 21.4% [0.0, 50.0] | 17.6% [0.0, 37.5] | 0.183 [0.092, 0.353] | 0.571 [0.418, 0.711] |
+| `mutation` | 7.1% [0.0, 28.6] | 5.9% [0.0, 25.0] | 0.168 [0.091, 0.312] | 0.596 [0.466, 0.721] |
+| `output_agree` | 21.4% [0.0, 50.0] | 17.6% [0.0, 38.9] | 0.224 [0.122, 0.369] | 0.694 [0.553, 0.820] |
+| `random` | 0.0% [0.0, 35.7] | 0.0% [0.0, 27.8] | 0.160 [0.091, 0.260] | 0.596 [0.471, 0.716] |
+| `solve_rate` | 21.4% [0.0, 50.0] | 17.6% [0.0, 38.5] | 0.305 [0.128, 0.510] | 0.653 [0.486, 0.805] |
+
+Paired differences in precision at 10%: `consensus` minus `length` +7.1 [-21.4, +35.7] points (39.0% of resamples at or below zero); `consensus` minus `random` +28.6 [-7.1, +50.0] points (10.2% of resamples at or below zero); `consensus` minus `solve_rate` +7.1 [-7.1, +21.4] points (32.8% of resamples at or below zero); `grader_flags` minus `solve_rate` +7.1 [-7.1, +21.4] points (33.4% of resamples at or below zero); `mutation` minus `solve_rate` -14.3 [-42.9, +14.3] points (88.3% of resamples at or below zero); `output_agree` minus `solve_rate` +0.0 [-21.4, +14.3] points (69.5% of resamples at or below zero).
+
+Planted labels: 147 tasks, 30 positives (base rate 20.4% [14.7, 27.6]); 17 tasks of the other label set left out.
+
+| scorer | precision at 10% | recall at 10% | AP | AUROC |
+|---|---|---|---|---|
+| `consensus` | 86.7% [60.0, 100.0] | 43.3% [30.6, 57.1] | 0.655 [0.489, 0.791] | 0.821 [0.734, 0.893] |
+| `grader_flags` | 93.3% [66.7, 100.0] | 46.7% [33.3, 60.9] | 0.660 [0.498, 0.804] | 0.706 [0.567, 0.832] |
+| `length` | 53.3% [26.7, 80.0] | 26.7% [14.3, 40.9] | 0.384 [0.217, 0.563] | 0.596 [0.464, 0.718] |
+| `mutation` | 33.3% [13.3, 66.7] | 16.7% [8.3, 33.3] | 0.367 [0.242, 0.549] | 0.693 [0.579, 0.801] |
+| `output_agree` | 93.3% [80.0, 100.0] | 46.7% [33.3, 68.4] | 0.931 [0.812, 0.996] | 0.987 [0.968, 0.999] |
+| `random` | 26.7% [6.7, 46.7] | 13.3% [2.8, 23.5] | 0.220 [0.136, 0.349] | 0.500 [0.384, 0.622] |
+| `solve_rate` | 93.3% [80.0, 100.0] | 46.7% [34.3, 66.7] | 0.947 [0.857, 0.999] | 0.989 [0.972, 1.000] |
+
+Paired differences in precision at 10%: `consensus` minus `length` +33.3 [+0.0, +60.0] points (4.0% of resamples at or below zero); `consensus` minus `random` +60.0 [+33.3, +86.7] points (0.0% of resamples at or below zero); `consensus` minus `solve_rate` -6.7 [-33.3, +13.3] points (86.5% of resamples at or below zero); `grader_flags` minus `solve_rate` +0.0 [-26.7, +13.3] points (78.1% of resamples at or below zero); `mutation` minus `solve_rate` -60.0 [-80.0, -26.7] points (100.0% of resamples at or below zero); `output_agree` minus `solve_rate` +0.0 [-20.0, +20.0] points (67.0% of resamples at or below zero).
+
+Panel `local_api`: `coder-1.5b`, `coder-3b`, `coder-7b`, `qwen3-coder`, `gpt-4o-mini`.
+
+Real labels: 134 tasks, 17 positives (base rate 12.7% [8.1, 19.4]); 30 tasks of the other label set left out.
+
+| scorer | precision at 10% | recall at 10% | AP | AUROC |
+|---|---|---|---|---|
+| `consensus` | 28.6% [7.1, 57.1] | 23.5% [5.0, 44.4] | 0.256 [0.129, 0.457] | 0.675 [0.505, 0.821] |
+| `grader_flags` | 28.6% [7.1, 57.1] | 23.5% [5.0, 44.4] | 0.263 [0.138, 0.460] | 0.710 [0.570, 0.837] |
+| `length` | 21.4% [0.0, 50.0] | 17.6% [0.0, 37.5] | 0.183 [0.092, 0.353] | 0.571 [0.418, 0.711] |
+| `mutation` | 7.1% [0.0, 28.6] | 5.9% [0.0, 25.0] | 0.169 [0.091, 0.313] | 0.599 [0.469, 0.721] |
+| `output_agree` | 21.4% [0.0, 50.0] | 17.6% [0.0, 38.5] | 0.227 [0.122, 0.380] | 0.692 [0.549, 0.822] |
+| `random` | 0.0% [0.0, 35.7] | 0.0% [0.0, 27.8] | 0.160 [0.091, 0.260] | 0.596 [0.471, 0.716] |
+| `solve_rate` | 14.3% [0.0, 42.9] | 11.8% [0.0, 37.5] | 0.262 [0.118, 0.449] | 0.645 [0.481, 0.793] |
+
+Paired differences in precision at 10%: `consensus` minus `length` +7.1 [-21.4, +35.7] points (48.2% of resamples at or below zero); `consensus` minus `random` +28.6 [-14.3, +50.0] points (14.8% of resamples at or below zero); `consensus` minus `solve_rate` +14.3 [-7.1, +28.6] points (43.2% of resamples at or below zero); `grader_flags` minus `solve_rate` +14.3 [-7.1, +28.6] points (43.5% of resamples at or below zero); `mutation` minus `solve_rate` -7.1 [-35.7, +14.3] points (83.4% of resamples at or below zero); `output_agree` minus `solve_rate` +7.1 [-14.3, +21.4] points (69.5% of resamples at or below zero).
+
+Planted labels: 147 tasks, 30 positives (base rate 20.4% [14.7, 27.6]); 17 tasks of the other label set left out.
+
+| scorer | precision at 10% | recall at 10% | AP | AUROC |
+|---|---|---|---|---|
+| `consensus` | 93.3% [60.0, 100.0] | 46.7% [32.1, 60.9] | 0.665 [0.498, 0.804] | 0.819 [0.731, 0.893] |
+| `grader_flags` | 93.3% [66.7, 100.0] | 46.7% [33.3, 63.6] | 0.671 [0.507, 0.817] | 0.707 [0.567, 0.835] |
+| `length` | 53.3% [26.7, 80.0] | 26.7% [14.3, 40.9] | 0.384 [0.217, 0.563] | 0.596 [0.464, 0.718] |
+| `mutation` | 33.3% [13.3, 66.7] | 16.7% [8.3, 33.3] | 0.367 [0.242, 0.550] | 0.694 [0.579, 0.802] |
+| `output_agree` | 93.3% [80.0, 100.0] | 46.7% [33.3, 70.0] | 0.947 [0.834, 1.000] | 0.992 [0.975, 1.000] |
+| `random` | 26.7% [6.7, 46.7] | 13.3% [2.8, 23.5] | 0.220 [0.136, 0.349] | 0.500 [0.384, 0.622] |
+| `solve_rate` | 93.3% [80.0, 100.0] | 46.7% [34.3, 66.7] | 0.952 [0.865, 1.000] | 0.991 [0.975, 1.000] |
+
+Paired differences in precision at 10%: `consensus` minus `length` +40.0 [+0.0, +66.7] points (2.9% of resamples at or below zero); `consensus` minus `random` +66.7 [+33.3, +86.7] points (0.0% of resamples at or below zero); `consensus` minus `solve_rate` +0.0 [-33.3, +13.3] points (77.3% of resamples at or below zero); `grader_flags` minus `solve_rate` +0.0 [-26.7, +13.3] points (70.4% of resamples at or below zero); `mutation` minus `solve_rate` -60.0 [-80.0, -26.7] points (100.0% of resamples at or below zero); `output_agree` minus `solve_rate` +0.0 [-20.0, +20.0] points (65.8% of resamples at or below zero).
+
+Decision rules (PREREG_3): H7 (local, real) inconclusive; H8 (local_api, real) inconclusive; H9 (local, planted) inconclusive; H9 (local_api, planted) inconclusive.
+
+Confidentiality cost (H10), planted labels: `consensus` on local_api minus on local +6.7 [+0.0, +20.0] points (60.5% of resamples at or below zero).
+
+Confidentiality cost (H10), real labels: `consensus` on local_api minus on local +0.0 [-21.4, +14.3] points (81.5% of resamples at or below zero).
+
 ## Limitations
 
 - Two benchmarks, both with few errors: MMLU-Redux (short multiple-choice items, a 3.5% [2.9, 4.1] error base rate) and 300 platinum GSM8K items with 33 errors, where intervals are wide.
