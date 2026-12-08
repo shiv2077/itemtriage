@@ -60,6 +60,7 @@ results/*
 !results/human_agreement.md
 !results/ptrue_variants.json
 !results/system_design_numbers.json
+!results/api_spend.json
 *.h5
 # itemtriage: track derived tables, splits, results and call log; keep raw downloads and caches local
 data/itemtriage/raw/
@@ -68,6 +69,8 @@ data/itemtriage/cache/
 results/itemtriage/*
 !results/itemtriage/*.json
 !results/itemtriage/calls.jsonl
+!results/itemtriage/openrouter_calls.jsonl
+!results/itemtriage/prereg3_freeze.json.ots
 !results/itemtriage/scores.parquet
 !results/itemtriage/api_point_scores.parquet
 !results/itemtriage/study2_irt.parquet
