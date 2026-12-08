@@ -172,3 +172,23 @@ def test_qa_summary_reports_gpu_seconds_for_local_models():
     rows = [[{"model": "loc", "latency_ms": 1000}], [{"model": "loc", "latency_ms": 3000}]]
     text = run.qa_summary(man, items, np.array([True, False]), rows)
     assert "a 2-item sample, model load excluded" in text and "| loc | 2.00 |" in text
+
+
+def test_manifest_separates_model_load_from_inference(tmp_path, monkeypatch):
+    items, _ = _items(tmp_path, n=20, planted=2)
+    real = run.PROVIDER_FN["fake"]
+
+    def loading(m, its):  # a provider that times a 0.3 s model load, as local_responses does
+        import time
+
+        t = time.monotonic()
+        time.sleep(0.3)
+        run.TIMING["model_load_seconds"] += time.monotonic() - t
+        yield from real(m, its)
+
+    monkeypatch.setitem(run.PROVIDER_FN, "fake", loading)
+    m = run.run(items, _panel(tmp_path), tmp_path / "out")
+    assert 0.9 <= m["model_load_seconds"] < 1.5  # three models
+    assert 0 <= m["inference_seconds"] < m["model_load_seconds"]
+    again = run.run(items, _panel(tmp_path), tmp_path / "out")
+    assert again["model_load_seconds"] == 0 and again["calls_made"] == 0

@@ -60,7 +60,8 @@ def test_label_loader_refuses_unlisted_callers():
 
 
 def test_label_free_modules_never_touch_labels():
-    for mod in ("prompts", "panel_api", "panel_local", "scorers", "irt", "rank", "hidden", "panels"):
+    for mod in ("prompts", "panel_api", "panel_local", "scorers", "irt", "rank", "hidden", "panels", "panel_openrouter",
+                "verify", "code_data", "codegen", "code_exec", "code_scores", "mutate", "sandbox"):
         p = ROOT / "itemtriage" / f"{mod}.py"
         if not p.exists():
             continue
@@ -69,6 +70,7 @@ def test_label_free_modules_never_touch_labels():
         mods = {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.module}
         assert "labels" not in names and not any(m.endswith("labels") for m in mods), mod
         assert "labels.parquet" not in p.read_text() and "paths.LABELS" not in p.read_text(), mod
+        assert not (names | mods) & {"plant", "code_labels", "evaluate"} and "planted.jsonl" not in p.read_text(), mod
 
 
 @needs_data
