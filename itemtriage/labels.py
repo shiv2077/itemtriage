@@ -16,7 +16,9 @@ from . import paths
 
 ALLOWED_CALLERS = ("itemtriage.splits", "itemtriage.evaluate", "itemtriage.calibrate", "itemtriage.supervised",
                    "itemtriage.gates", "itemtriage.audit", "itemtriage.human", "itemtriage.findings",
-                   "itemtriage.explore", "itemtriage.study2", "itemtriage.api_point")
+                   "itemtriage.explore", "itemtriage.study2", "itemtriage.api_point",
+                   "itemtriage.subjects", "itemtriage.allocate",
+                   "itemtriage.stronger", "itemtriage.stage2", "itemtriage.code_eval")
 
 
 def load(caller: str | None = None) -> pd.DataFrame:
@@ -34,3 +36,13 @@ def load_gsm8k(caller: str | None = None) -> pd.DataFrame:
     from .matrix import GSM_LABELS
 
     return pd.read_parquet(GSM_LABELS)
+
+
+def load_code(caller: str | None = None) -> pd.DataFrame:
+    """Study 3 code labels from EvalPlus evidence and the planted errors. Same allowlist as load()."""
+    mod = caller or inspect.getmodule(inspect.stack()[1].frame).__name__
+    if not (mod in ALLOWED_CALLERS or mod.startswith("tests.") or mod.startswith("test_")):
+        raise PermissionError(f"{mod} may not read labels; allowed: {ALLOWED_CALLERS}")
+    from .code_labels import LABELS
+
+    return pd.read_parquet(LABELS)
