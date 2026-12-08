@@ -1,0 +1,33 @@
+{
+ "caps": {
+  "openai": {
+   "stage2": 1.0,
+   "total": 8.0
+  },
+  "openrouter": {
+   "stage2": 7.0,
+   "stage4": 5.0,
+   "total": 12.0
+  }
+ },
+ "openai": {
+  "by_stage": {
+   "stage4": 0.3438
+  },
+  "repo_cap": 25.0,
+  "repo_total_including_before_study3": 7.5222,
+  "total": 0.3438
+ },
+ "openrouter": {
+  "by_stage": {
+   "stage2": 0.5112,
+   "stage4": 0.6653
+  },
+  "total": 1.1765
+ },
+ "source": [
+  "results/itemtriage/openrouter_calls.jsonl",
+  "results/itemtriage/calls.jsonl",
+  "results/calls.jsonl"
+ ]
+}
