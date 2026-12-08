@@ -1,0 +1,105 @@
+{
+ "bootstrap": {
+  "ap_stage1_order": {
+   "est": 0.39038173845880575,
+   "hi": 0.534381685257117,
+   "lo": 0.2532647708558704,
+   "n_boot_valid": 2000
+  },
+  "ap_verdict_minus_stage1": {
+   "est": 0.09748754359986955,
+   "hi": 0.15133210093298505,
+   "lo": 0.0489937632904462,
+   "n_boot_valid": 2000,
+   "share_resamples_at_or_below_zero": 0.0
+  },
+  "ap_verdict_order": {
+   "est": 0.4878692820586753,
+   "hi": 0.6296050701477302,
+   "lo": 0.34168446348905623,
+   "n_boot_valid": 2000
+  },
+  "precision_verdict_minus_stage1": {
+   "est": 0.07142857142857142,
+   "hi": 0.12783506932468777,
+   "lo": 0.020614891669209687,
+   "n_boot_valid": 2000,
+   "share_resamples_at_or_below_zero": 0.003
+  },
+  "stage1_precision_same_n": {
+   "est": 0.24603174603174602,
+   "hi": 0.3203270755597014,
+   "lo": 0.17240032327586208,
+   "n_boot_valid": 2000
+  },
+  "verdict_precision": {
+   "est": 0.31746031746031744,
+   "hi": 0.4,
+   "lo": 0.2416594827586207,
+   "n_boot_valid": 2000
+  },
+  "verdict_recall_in_queue": {
+   "est": 0.9090909090909091,
+   "hi": 0.9807783018867924,
+   "lo": 0.813953488372093,
+   "n_boot_valid": 2000
+  }
+ },
+ "cost_usd": 0.014389523999999999,
+ "label": "Exploratory, post-unblinding: run in December 2026 on the test fold unblinded on 2 October 2026.",
+ "max_tokens": 1536,
+ "model": "openai/gpt-oss-120b",
+ "no_verdict": {
+  "est": 0.0029585798816568047,
+  "hi": 0.016566176876094626,
+  "k": 1,
+  "lo": 0.0005224396059251152,
+  "n": 338
+ },
+ "providers": {
+  "AkashML": 12,
+  "CoreWeave": 104,
+  "Crusoe": 122,
+  "DeepInfra": 69,
+  "Google": 1,
+  "Mancer 2": 1,
+  "Near AI": 6,
+  "Parasail": 1,
+  "PrimeIntellect": 22
+ },
+ "queue_items": 338,
+ "queue_positives": 44,
+ "reasoning": true,
+ "reasoning_tokens_cap": 1024,
+ "recall_of_all_test_positives": {
+  "est": 0.3418803418803419,
+  "hi": 0.43163036500290713,
+  "k": 40,
+  "lo": 0.2621836857875492,
+  "n": 117
+ },
+ "stage1_queue_precision": {
+  "est": 0.1301775147928994,
+  "hi": 0.17024680741242437,
+  "k": 44,
+  "lo": 0.09842031794622125,
+  "n": 338
+ },
+ "test_positives": 117,
+ "verdict_false": 126,
+ "verdict_false_positives": 40,
+ "verify_version": "verify-v1",
+ "wrong_groundtruth": {
+  "field": "correct_answer_raw: a letter, or a 0-based option index; empty when none given",
+  "in_queue": 37,
+  "proposed_matches_redux": {
+   "est": 0.7878787878787878,
+   "hi": 0.8932411343356381,
+   "k": 26,
+   "lo": 0.6224802241287064,
+   "n": 33
+  },
+  "verdict_false": 34,
+  "verdict_false_with_a_redux_answer": 33
+ }
+}

@@ -1,0 +1,856 @@
+{
+ "batch_alarm": {
+  "conf_w": {
+   "spearman": {
+    "est": 0.19403108712747552,
+    "hi": 0.5532224555122083,
+    "lo": -0.20576150408533603,
+    "n_boot_valid": 2000
+   },
+   "top5": [
+    {
+     "error_rate": 0.0,
+     "mean": 0.6460744160739839,
+     "subject": "moral_scenarios"
+    },
+    {
+     "error_rate": 0.0,
+     "mean": 0.6411306804681525,
+     "subject": "college_mathematics"
+    },
+    {
+     "error_rate": 0.0,
+     "mean": 0.6124191187673127,
+     "subject": "high_school_mathematics"
+    },
+    {
+     "error_rate": 0.03,
+     "mean": 0.5959746238569591,
+     "subject": "high_school_physics"
+    },
+    {
+     "error_rate": 0.13,
+     "mean": 0.5872510255882839,
+     "subject": "professional_law"
+    }
+   ],
+   "virology_rank": 6
+  },
+  "length": {
+   "spearman": {
+    "est": 0.24124531832849452,
+    "hi": 0.575629807980912,
+    "lo": -0.12539260272033204,
+    "n_boot_valid": 2000
+   },
+   "top5": [
+    {
+     "error_rate": 0.13,
+     "mean": 1132.21,
+     "subject": "professional_law"
+    },
+    {
+     "error_rate": 0.0,
+     "mean": 765.93,
+     "subject": "professional_medicine"
+    },
+    {
+     "error_rate": 0.05102040816326531,
+     "mean": 414.6530612244898,
+     "subject": "professional_accounting"
+    },
+    {
+     "error_rate": 0.05,
+     "mean": 398.61,
+     "subject": "international_law"
+    },
+    {
+     "error_rate": 0.03,
+     "mean": 393.74,
+     "subject": "college_computer_science"
+    }
+   ],
+   "virology_rank": 26
+  },
+  "subjects": 34,
+  "unit": "subject; interval from resampling subjects"
+ },
+ "budget": 0.1,
+ "items": 3380,
+ "label": "Exploratory, post-unblinding. The test fold was unblinded on 2 October 2026. No decision rule.",
+ "leave_one_subject_out": {
+  "full": {
+   "conf_w": {
+    "est": 0.1301775147928994,
+    "hi": 0.16863905325443787,
+    "lo": 0.09467455621301775,
+    "n_boot_valid": 2000
+   },
+   "length": {
+    "est": 0.05621301775147929,
+    "hi": 0.08284023668639054,
+    "lo": 0.03254437869822485,
+    "n_boot_valid": 2000
+   }
+  },
+  "largest_change": {
+   "conf_w": [
+    "virology",
+    "computer_security",
+    "college_computer_science"
+   ],
+   "length": [
+    "professional_law",
+    "professional_medicine",
+    "formal_logic"
+   ]
+  },
+  "rows": [
+   {
+    "conf_w": {
+     "change": 0.0009200461827103545,
+     "est": 0.13109756097560976,
+     "hi": 0.17073170731707318,
+     "lo": 0.09451219512195122,
+     "n_boot_valid": 2000
+    },
+    "items_removed": 100,
+    "length": {
+     "change": 0.0017138115168133933,
+     "est": 0.057926829268292686,
+     "hi": 0.08536585365853659,
+     "lo": 0.03353658536585366,
+     "n_boot_valid": 2000
+    },
+    "positives_removed": 1,
+    "subject": "anatomy"
+   },
+   {
+    "conf_w": {
+     "change": -0.002128734305094526,
+     "est": 0.12804878048780488,
+     "hi": 0.1676829268292683,
+     "lo": 0.09146341463414634,
+     "n_boot_valid": 2000
+    },
+    "items_removed": 100,
+    "length": {
+     "change": 0.0017138115168133933,
+     "est": 0.057926829268292686,
+     "hi": 0.08536585365853659,
+     "lo": 0.03353658536585366,
+     "n_boot_valid": 2000
+    },
+    "positives_removed": 2,
+    "subject": "astronomy"
+   },
+   {
+    "conf_w": {
+     "change": 0.00052157335299724,
+     "est": 0.13069908814589665,
+     "hi": 0.16717325227963525,
+     "lo": 0.09422492401215805,
+     "n_boot_valid": 2000
+    },
+    "items_removed": 99,
+    "length": {
+     "change": 0.0015377421269401614,
+     "est": 0.057750759878419454,
+     "hi": 0.0851063829787234,
+     "lo": 0.03343465045592705,
+     "n_boot_valid": 2000
+    },
+    "positives_removed": 0,
+    "subject": "business_ethics"
+   },
+   {
+    "conf_w": {
+     "change": 0.003968826670515235,
+     "est": 0.13414634146341464,
+     "hi": 0.17378048780487804,
+     "lo": 0.09451219512195122,
+     "n_boot_valid": 2000
+    },
+    "items_removed": 100,
+    "length": {
+     "change": 0.0017138115168133933,
+     "est": 0.057926829268292686,
+     "hi": 0.08841463414634146,
+     "lo": 0.03353658536585366,
+     "n_boot_valid": 2000
+    },
+    "positives_removed": 3,
+    "subject": "college_computer_science"
+   },
+   {
+    "conf_w": {
+     "change": 0.003968826670515235,
+     "est": 0.13414634146341464,
+     "hi": 0.17378048780487804,
+     "lo": 0.09451219512195122,
+     "n_boot_valid": 2000
+    },
+    "items_removed": 100,
+    "length": {
+     "change": 0.0017138115168133933,
+     "est": 0.057926829268292686,
+     "hi": 0.08536585365853659,
+     "lo": 0.03353658536585366,
+     "n_boot_valid": 2000
+    },
+    "positives_removed": 0,
+    "subject": "college_mathematics"
+   },
+   {
+    "conf_w": {
+     "change": 0.003968826670515235,
+     "est": 0.13414634146341464,
+     "hi": 0.17073170731707318,
+     "lo": 0.09451219512195122,
+     "n_boot_valid": 2000
+    },
+    "items_removed": 100,
+    "length": {
+     "change": 0.0017138115168133933,
+     "est": 0.057926829268292686,
+     "hi": 0.08536585365853659,
+     "lo": 0.03353658536585366,
+     "n_boot_valid": 2000
+    },
+    "positives_removed": 0,
+    "subject": "college_physics"
+   },
+   {
+    "conf_w": {
+     "change": -0.008226295280704288,
+     "est": 0.12195121951219512,
+     "hi": 0.15861280487804838,
+     "lo": 0.08841463414634146,
+     "n_boot_valid": 2000
+    },
+    "items_removed": 100,
+    "length": {
+     "change": 0.0017138115168133933,
+     "est": 0.057926829268292686,
+     "hi": 0.08536585365853659,
+     "lo": 0.03353658536585366,
+     "n_boot_valid": 2000
+    },
+    "positives_removed": 3,
+    "subject": "computer_security"
+   },
+   {
+    "conf_w": {
+     "change": -0.0025179403248143106,
+     "est": 0.1276595744680851,
+     "hi": 0.1641337386018237,
+     "lo": 0.09110942249240121,
+     "n_boot_valid": 2000
+    },
+    "items_removed": 97,
+    "length": {
+     "change": 0.0015377421269401614,
+     "est": 0.057750759878419454,
+     "hi": 0.0851063829787234,
+     "lo": 0.03343465045592705,
+     "n_boot_valid": 2000
+    },
+    "positives_removed": 5,
+    "subject": "conceptual_physics"
+   },
+   {
+    "conf_w": {
+     "change": 0.003968826670515235,
+     "est": 0.13414634146341464,
+     "hi": 0.17073170731707318,
+     "lo": 0.09451219512195122,
+     "n_boot_valid": 2000
+    },
+    "items_removed": 100,
+    "length": {
+     "change": 0.0017138115168133933,
+     "est": 0.057926829268292686,
+     "hi": 0.08536585365853659,
+     "lo": 0.03353658536585366,
+     "n_boot_valid": 2000
+    },
+    "positives_removed": 1,
+    "subject": "electrical_engineering"
+   },
+   {
+    "conf_w": {
+     "change": 0.0009200461827103545,
+     "est": 0.13109756097560976,
+     "hi": 0.1676829268292683,
+     "lo": 0.09146341463414634,
+     "n_boot_valid": 2000
+    },
+    "items_removed": 100,
+    "length": {
+     "change": 0.0017138115168133933,
+     "est": 0.057926829268292686,
+     "hi": 0.08536585365853659,
+     "lo": 0.03353658536585366,
+     "n_boot_valid": 2000
+    },
+    "positives_removed": 2,
+    "subject": "elementary_mathematics"
+   },
+   {
+    "conf_w": {
+     "change": -0.002128734305094526,
+     "est": 0.12804878048780488,
+     "hi": 0.16463414634146342,
+     "lo": 0.09146341463414634,
+     "n_boot_valid": 2000
+    },
+    "items_removed": 100,
+    "length": {
+     "change": -0.004383749458796368,
+     "est": 0.051829268292682924,
+     "hi": 0.07926829268292683,
+     "lo": 0.027439024390243903,
+     "n_boot_valid": 2000
+    },
+    "positives_removed": 12,
+    "subject": "formal_logic"
+   },
+   {
+    "conf_w": {
+     "change": 0.003968826670515235,
+     "est": 0.13414634146341464,
+     "hi": 0.17378048780487804,
+     "lo": 0.0975609756097561,
+     "n_boot_valid": 2000
+    },
+    "items_removed": 100,
+    "length": {
+     "change": 0.0017138115168133933,
+     "est": 0.057926829268292686,
+     "hi": 0.08536585365853659,
+     "lo": 0.03353658536585366,
+     "n_boot_valid": 2000
+    },
+    "positives_removed": 0,
+    "subject": "high_school_chemistry"
+   },
+   {
+    "conf_w": {
+     "change": 0.0009200461827103545,
+     "est": 0.13109756097560976,
+     "hi": 0.17073170731707318,
+     "lo": 0.0975609756097561,
+     "n_boot_valid": 2000
+    },
+    "items_removed": 100,
+    "length": {
+     "change": 0.0017138115168133933,
+     "est": 0.057926829268292686,
+     "hi": 0.08231707317073171,
+     "lo": 0.03353658536585366,
+     "n_boot_valid": 2000
+    },
+    "positives_removed": 0,
+    "subject": "high_school_geography"
+   },
+   {
+    "conf_w": {
+     "change": 0.003968826670515235,
+     "est": 0.13414634146341464,
+     "hi": 0.17378048780487804,
+     "lo": 0.0975609756097561,
+     "n_boot_valid": 2000
+    },
+    "items_removed": 100,
+    "length": {
+     "change": 0.0017138115168133933,
+     "est": 0.057926829268292686,
+     "hi": 0.08231707317073171,
+     "lo": 0.03353658536585366,
+     "n_boot_valid": 2000
+    },
+    "positives_removed": 0,
+    "subject": "high_school_mathematics"
+   },
+   {
+    "conf_w": {
+     "change": -0.002128734305094526,
+     "est": 0.12804878048780488,
+     "hi": 0.1676829268292683,
+     "lo": 0.0944359756097561,
+     "n_boot_valid": 2000
+    },
+    "items_removed": 100,
+    "length": {
+     "change": 0.0017138115168133933,
+     "est": 0.057926829268292686,
+     "hi": 0.08231707317073171,
+     "lo": 0.03353658536585366,
+     "n_boot_valid": 2000
+    },
+    "positives_removed": 1,
+    "subject": "high_school_microeconomics"
+   },
+   {
+    "conf_w": {
+     "change": -0.002128734305094526,
+     "est": 0.12804878048780488,
+     "hi": 0.1676829268292683,
+     "lo": 0.09146341463414634,
+     "n_boot_valid": 2000
+    },
+    "items_removed": 100,
+    "length": {
+     "change": 0.0017138115168133933,
+     "est": 0.057926829268292686,
+     "hi": 0.08536585365853659,
+     "lo": 0.03353658536585366,
+     "n_boot_valid": 2000
+    },
+    "positives_removed": 3,
+    "subject": "high_school_physics"
+   },
+   {
+    "conf_w": {
+     "change": 0.0035610870308087905,
+     "est": 0.1337386018237082,
+     "hi": 0.1702127659574468,
+     "lo": 0.09422492401215805,
+     "n_boot_valid": 2000
+    },
+    "items_removed": 99,
+    "length": {
+     "change": 0.0015377421269401614,
+     "est": 0.057750759878419454,
+     "hi": 0.08214285714285673,
+     "lo": 0.03343465045592705,
+     "n_boot_valid": 2000
+    },
+    "positives_removed": 0,
+    "subject": "human_aging"
+   },
+   {
+    "conf_w": {
+     "change": -0.002128734305094526,
+     "est": 0.12804878048780488,
+     "hi": 0.1676829268292683,
+     "lo": 0.09451219512195122,
+     "n_boot_valid": 2000
+    },
+    "items_removed": 100,
+    "length": {
+     "change": -0.004383749458796368,
+     "est": 0.051829268292682924,
+     "hi": 0.07926829268292683,
+     "lo": 0.03048780487804878,
+     "n_boot_valid": 2000
+    },
+    "positives_removed": 5,
+    "subject": "international_law"
+   },
+   {
+    "conf_w": {
+     "change": 0.003968826670515235,
+     "est": 0.13414634146341464,
+     "hi": 0.17073170731707318,
+     "lo": 0.0975609756097561,
+     "n_boot_valid": 2000
+    },
+    "items_removed": 100,
+    "length": {
+     "change": 0.0017138115168133933,
+     "est": 0.057926829268292686,
+     "hi": 0.08231707317073171,
+     "lo": 0.03353658536585366,
+     "n_boot_valid": 2000
+    },
+    "positives_removed": 0,
+    "subject": "jurisprudence"
+   },
+   {
+    "conf_w": {
+     "change": 0.0009200461827103545,
+     "est": 0.13109756097560976,
+     "hi": 0.17073170731707318,
+     "lo": 0.0975609756097561,
+     "n_boot_valid": 2000
+    },
+    "items_removed": 100,
+    "length": {
+     "change": 0.0017138115168133933,
+     "est": 0.057926829268292686,
+     "hi": 0.08536585365853659,
+     "lo": 0.03353658536585366,
+     "n_boot_valid": 2000
+    },
+    "positives_removed": 10,
+    "subject": "logical_fallacies"
+   },
+   {
+    "conf_w": {
+     "change": 0.0009200461827103545,
+     "est": 0.13109756097560976,
+     "hi": 0.16775914634146302,
+     "lo": 0.09451219512195122,
+     "n_boot_valid": 2000
+    },
+    "items_removed": 100,
+    "length": {
+     "change": 0.0017138115168133933,
+     "est": 0.057926829268292686,
+     "hi": 0.08231707317073171,
+     "lo": 0.03353658536585366,
+     "n_boot_valid": 2000
+    },
+    "positives_removed": 3,
+    "subject": "machine_learning"
+   },
+   {
+    "conf_w": {
+     "change": 0.00052157335299724,
+     "est": 0.13069908814589665,
+     "hi": 0.16724924012158013,
+     "lo": 0.09422492401215805,
+     "n_boot_valid": 2000
+    },
+    "items_removed": 99,
+    "length": {
+     "change": 0.0015377421269401614,
+     "est": 0.057750759878419454,
+     "hi": 0.08206686930091185,
+     "lo": 0.03343465045592705,
+     "n_boot_valid": 2000
+    },
+    "positives_removed": 0,
+    "subject": "management"
+   },
+   {
+    "conf_w": {
+     "change": 0.0009200461827103545,
+     "est": 0.13109756097560976,
+     "hi": 0.1676829268292683,
+     "lo": 0.09451219512195122,
+     "n_boot_valid": 2000
+    },
+    "items_removed": 100,
+    "length": {
+     "change": 0.0017138115168133933,
+     "est": 0.057926829268292686,
+     "hi": 0.08231707317073171,
+     "lo": 0.03353658536585366,
+     "n_boot_valid": 2000
+    },
+    "positives_removed": 1,
+    "subject": "moral_disputes"
+   },
+   {
+    "conf_w": {
+     "change": 0.003968826670515235,
+     "est": 0.13414634146341464,
+     "hi": 0.17073170731707318,
+     "lo": 0.0975609756097561,
+     "n_boot_valid": 2000
+    },
+    "items_removed": 100,
+    "length": {
+     "change": 0.0017138115168133933,
+     "est": 0.057926829268292686,
+     "hi": 0.08231707317073171,
+     "lo": 0.03353658536585366,
+     "n_boot_valid": 2000
+    },
+    "positives_removed": 0,
+    "subject": "moral_scenarios"
+   },
+   {
+    "conf_w": {
+     "change": 0.0035610870308087905,
+     "est": 0.1337386018237082,
+     "hi": 0.1702127659574468,
+     "lo": 0.09422492401215805,
+     "n_boot_valid": 2000
+    },
+    "items_removed": 99,
+    "length": {
+     "change": 0.0015377421269401614,
+     "est": 0.057750759878419454,
+     "hi": 0.0851063829787234,
+     "lo": 0.03343465045592705,
+     "n_boot_valid": 2000
+    },
+    "positives_removed": 0,
+    "subject": "nutrition"
+   },
+   {
+    "conf_w": {
+     "change": 0.0031558185404339245,
+     "est": 0.13333333333333333,
+     "hi": 0.1696969696969697,
+     "lo": 0.09393939393939393,
+     "n_boot_valid": 2000
+    },
+    "items_removed": 89,
+    "length": {
+     "change": 0.0013627398242782862,
+     "est": 0.05757575757575758,
+     "hi": 0.08484848484848485,
+     "lo": 0.03333333333333333,
+     "n_boot_valid": 2000
+    },
+    "positives_removed": 0,
+    "subject": "philosophy"
+   },
+   {
+    "conf_w": {
+     "change": 0.0035610870308087905,
+     "est": 0.1337386018237082,
+     "hi": 0.17325227963525835,
+     "lo": 0.0972644376899696,
+     "n_boot_valid": 2000
+    },
+    "items_removed": 98,
+    "length": {
+     "change": 0.0015377421269401614,
+     "est": 0.057750759878419454,
+     "hi": 0.0851063829787234,
+     "lo": 0.03343465045592705,
+     "n_boot_valid": 2000
+    },
+    "positives_removed": 5,
+    "subject": "professional_accounting"
+   },
+   {
+    "conf_w": {
+     "change": -0.002128734305094526,
+     "est": 0.12804878048780488,
+     "hi": 0.16471036585365814,
+     "lo": 0.09146341463414634,
+     "n_boot_valid": 2000
+    },
+    "items_removed": 100,
+    "length": {
+     "change": -0.03487155433684515,
+     "est": 0.021341463414634148,
+     "hi": 0.039634146341463415,
+     "lo": 0.009146341463414634,
+     "n_boot_valid": 2000
+    },
+    "positives_removed": 13,
+    "subject": "professional_law"
+   },
+   {
+    "conf_w": {
+     "change": 0.003968826670515235,
+     "est": 0.13414634146341464,
+     "hi": 0.17080792682926788,
+     "lo": 0.0975609756097561,
+     "n_boot_valid": 2000
+    },
+    "items_removed": 100,
+    "length": {
+     "change": 0.004762592004618267,
+     "est": 0.06097560975609756,
+     "hi": 0.09146341463414634,
+     "lo": 0.036585365853658534,
+     "n_boot_valid": 2000
+    },
+    "positives_removed": 0,
+    "subject": "professional_medicine"
+   },
+   {
+    "conf_w": {
+     "change": 0.0009200461827103545,
+     "est": 0.13109756097560976,
+     "hi": 0.1676829268292683,
+     "lo": 0.09451219512195122,
+     "n_boot_valid": 2000
+    },
+    "items_removed": 100,
+    "length": {
+     "change": 0.0017138115168133933,
+     "est": 0.057926829268292686,
+     "hi": 0.08536585365853659,
+     "lo": 0.03353658536585366,
+     "n_boot_valid": 2000
+    },
+    "positives_removed": 6,
+    "subject": "public_relations"
+   },
+   {
+    "conf_w": {
+     "change": 0.0009200461827103545,
+     "est": 0.13109756097560976,
+     "hi": 0.17073170731707318,
+     "lo": 0.09451219512195122,
+     "n_boot_valid": 2000
+    },
+    "items_removed": 100,
+    "length": {
+     "change": 0.0017138115168133933,
+     "est": 0.057926829268292686,
+     "hi": 0.08536585365853659,
+     "lo": 0.03353658536585366,
+     "n_boot_valid": 2000
+    },
+    "positives_removed": 0,
+    "subject": "sociology"
+   },
+   {
+    "conf_w": {
+     "change": 0.0009200461827103545,
+     "est": 0.13109756097560976,
+     "hi": 0.17073170731707318,
+     "lo": 0.09451219512195122,
+     "n_boot_valid": 2000
+    },
+    "items_removed": 100,
+    "length": {
+     "change": 0.0017138115168133933,
+     "est": 0.057926829268292686,
+     "hi": 0.08239329268292642,
+     "lo": 0.03353658536585366,
+     "n_boot_valid": 2000
+    },
+    "positives_removed": 0,
+    "subject": "us_foreign_policy"
+   },
+   {
+    "conf_w": {
+     "change": -0.07225068552460673,
+     "est": 0.057926829268292686,
+     "hi": 0.08536585365853659,
+     "lo": 0.03353658536585366,
+     "n_boot_valid": 2000
+    },
+    "items_removed": 100,
+    "length": {
+     "change": -0.004383749458796368,
+     "est": 0.051829268292682924,
+     "hi": 0.07621951219512195,
+     "lo": 0.027439024390243903,
+     "n_boot_valid": 2000
+    },
+    "positives_removed": 41,
+    "subject": "virology"
+   },
+   {
+    "conf_w": {
+     "change": 0.0009200461827103545,
+     "est": 0.13109756097560976,
+     "hi": 0.17073170731707318,
+     "lo": 0.0975609756097561,
+     "n_boot_valid": 2000
+    },
+    "items_removed": 100,
+    "length": {
+     "change": 0.0017138115168133933,
+     "est": 0.057926829268292686,
+     "hi": 0.08231707317073171,
+     "lo": 0.03353658536585366,
+     "n_boot_valid": 2000
+    },
+    "positives_removed": 0,
+    "subject": "world_religions"
+   }
+  ]
+ },
+ "panel": [
+  "qwen2.5-3b",
+  "qwen2.5-1.5b",
+  "phi-3.5-mini",
+  "smollm2-1.7b",
+  "granite-3.1-2b"
+ ],
+ "positives": 117,
+ "tie_keys": {
+  "conf": "disagree",
+  "conf_w": "conf",
+  "disagree": "conf",
+  "length": "conf"
+ },
+ "within_subject": {
+  "scorers": {
+   "conf": {
+    "ap": {
+     "est": 0.17859869568641487,
+     "hi": 0.253075043853594,
+     "lo": 0.11519082716331204,
+     "n_boot_valid": 2000
+    },
+    "precision_0.1": {
+     "est": 0.11834319526627218,
+     "hi": 0.15384615384615385,
+     "lo": 0.08579881656804733,
+     "n_boot_valid": 2000
+    },
+    "within_subject_ap": {
+     "est": 0.32870389210529516,
+     "hi": 0.4133560049286373,
+     "lo": 0.2217057526816824,
+     "n_boot_valid": 2000
+    }
+   },
+   "conf_w": {
+    "ap": {
+     "est": 0.18996067768976474,
+     "hi": 0.2678890445007614,
+     "lo": 0.12326985973292258,
+     "n_boot_valid": 2000
+    },
+    "precision_0.1": {
+     "est": 0.1301775147928994,
+     "hi": 0.16863905325443787,
+     "lo": 0.09467455621301775,
+     "n_boot_valid": 2000
+    },
+    "within_subject_ap": {
+     "est": 0.35347735719008333,
+     "hi": 0.4376470940712643,
+     "lo": 0.24698503761156235,
+     "n_boot_valid": 2000
+    }
+   },
+   "disagree": {
+    "ap": {
+     "est": 0.17747241639694808,
+     "hi": 0.2514491779093676,
+     "lo": 0.115311925840279,
+     "n_boot_valid": 2000
+    },
+    "precision_0.1": {
+     "est": 0.11242603550295859,
+     "hi": 0.14792899408284024,
+     "lo": 0.07988165680473373,
+     "n_boot_valid": 2000
+    },
+    "within_subject_ap": {
+     "est": 0.3279241744064738,
+     "hi": 0.41256071449148174,
+     "lo": 0.22042349120726282,
+     "n_boot_valid": 2000
+    }
+   },
+   "length": {
+    "ap": {
+     "est": 0.05134057431210511,
+     "hi": 0.08300552682361378,
+     "lo": 0.0313263362801275,
+     "n_boot_valid": 2000
+    },
+    "precision_0.1": {
+     "est": 0.05621301775147929,
+     "hi": 0.08284023668639054,
+     "lo": 0.03254437869822485,
+     "n_boot_valid": 2000
+    },
+    "within_subject_ap": {
+     "est": 0.07914202434541819,
+     "hi": 0.11519712883112242,
+     "lo": 0.07194308076312418,
+     "n_boot_valid": 2000
+    }
+   }
+  },
+  "subjects_with_a_positive": 18
+ }
+}

@@ -1,0 +1,556 @@
+{
+ "floor": 1e-06,
+ "items": 3380,
+ "label": "Exploratory, post-unblinding: these panels ran in December 2026, after the test fold was unblinded on 2 October 2026.",
+ "openrouter": {
+  "all_items": true,
+  "models": {
+   "llama-3.3-70b": "meta-llama/llama-3.3-70b-instruct",
+   "qwen3-235b": "qwen/qwen3-235b-a22b-2507"
+  },
+  "providers": {
+   "llama-3.3-70b": {
+    "AkashML": 45,
+    "CoreWeave": 4,
+    "Parasail": 5692
+   },
+   "qwen3-235b": {
+    "Parasail": 5700
+   }
+  },
+  "spend_usd": 0.4968
+ },
+ "paired_items_per_error_diff": {
+  "local5:conf_w-openrouter:conf": {
+   "est": 2.140834575260805,
+   "hi": 4.2923429232804216,
+   "lo": 1.005778940886699,
+   "n_boot_valid": 2000
+  },
+  "local6:conf_w-local5:conf_w": {
+   "est": -0.17070707070707147,
+   "hi": 0.7838589981447122,
+   "lo": -1.4533169533169534,
+   "n_boot_valid": 2000
+  },
+  "openrouter:conf-gpt4o_panel:conf": {
+   "est": -0.09234972677595721,
+   "hi": 0.5007407407407412,
+   "lo": -0.8303991209601005,
+   "n_boot_valid": 2000
+  },
+  "openrouter:conf-gpt4o_panel_truncated:conf": {
+   "est": -0.09234972677595721,
+   "hi": 0.5007407407407412,
+   "lo": -0.8303991209601005,
+   "n_boot_valid": 2000
+  },
+  "openrouter:conf-local5:conf": {
+   "est": -2.9090163934426245,
+   "hi": -1.5361898395721933,
+   "lo": -5.538978494623657,
+   "n_boot_valid": 2000
+  },
+  "qwen2.5-7b-gguf:conf-local5:conf": {
+   "est": -1.408333333333335,
+   "hi": 0.0,
+   "lo": -3.584848484848486,
+   "n_boot_valid": 2000
+  }
+ },
+ "paired_precision_diff": {
+  "local5:conf_w-openrouter:conf": {
+   "est": -0.05029585798816569,
+   "hi": -0.023668639053254434,
+   "lo": -0.08284023668639054,
+   "n_boot_valid": 2000,
+   "share_resamples_at_or_below_zero": 1.0
+  },
+  "local6:conf_w-local5:conf_w": {
+   "est": 0.00295857988165682,
+   "hi": 0.02366863905325442,
+   "lo": -0.011834319526627224,
+   "n_boot_valid": 2000,
+   "share_resamples_at_or_below_zero": 0.3705
+  },
+  "openrouter:conf-gpt4o_panel:conf": {
+   "est": 0.00295857988165682,
+   "hi": 0.023668639053254448,
+   "lo": -0.014866863905325458,
+   "n_boot_valid": 2000,
+   "share_resamples_at_or_below_zero": 0.416
+  },
+  "openrouter:conf-gpt4o_panel_truncated:conf": {
+   "est": 0.00295857988165682,
+   "hi": 0.023668639053254448,
+   "lo": -0.014866863905325458,
+   "n_boot_valid": 2000,
+   "share_resamples_at_or_below_zero": 0.416
+  },
+  "openrouter:conf-local5:conf": {
+   "est": 0.06213017751479291,
+   "hi": 0.09763313609467456,
+   "lo": 0.03254437869822485,
+   "n_boot_valid": 2000,
+   "share_resamples_at_or_below_zero": 0.0
+  },
+  "qwen2.5-7b-gguf:conf-local5:conf": {
+   "est": 0.023668639053254448,
+   "hi": 0.05029585798816569,
+   "lo": 0.0,
+   "n_boot_valid": 2000,
+   "share_resamples_at_or_below_zero": 0.0315
+  }
+ },
+ "panels": {
+  "gpt4o_panel": [
+   "gpt-4o",
+   "gpt-4o-mini"
+  ],
+  "local5": [
+   "qwen2.5-3b",
+   "qwen2.5-1.5b",
+   "phi-3.5-mini",
+   "smollm2-1.7b",
+   "granite-3.1-2b"
+  ],
+  "local6": [
+   "qwen2.5-3b",
+   "qwen2.5-1.5b",
+   "phi-3.5-mini",
+   "smollm2-1.7b",
+   "granite-3.1-2b",
+   "qwen2.5-7b-gguf"
+  ],
+  "openrouter": [
+   "llama-3.3-70b",
+   "qwen3-235b"
+  ]
+ },
+ "positives": 117,
+ "review_minutes_per_item_assumed": 2.0,
+ "scorers": {
+  "gpt4o_panel:conf": {
+   "ap": {
+    "est": 0.3022985510867133,
+    "hi": 0.40119124145640095,
+    "lo": 0.22093249840501708,
+    "n_boot_valid": 2000
+   },
+   "expert_minutes_per_error_assumed": {
+    "est": 11.266666666666667,
+    "hi": 14.695652173913043,
+    "lo": 9.013333333333334,
+    "n_boot_valid": 2000
+   },
+   "items_per_error": {
+    "est": 5.633333333333334,
+    "hi": 7.3478260869565215,
+    "lo": 4.506666666666667,
+    "n_boot_valid": 2000
+   },
+   "precision_0.1": {
+    "est": 0.17751479289940827,
+    "hi": 0.22189349112426035,
+    "lo": 0.13609467455621302,
+    "n_boot_valid": 2000
+   },
+   "within_subject_ap": {
+    "est": 0.44593127487600204,
+    "hi": 0.54681251760575,
+    "lo": 0.33894210324687535,
+    "n_boot_valid": 2000
+   }
+  },
+  "gpt4o_panel:disagree": {
+   "ap": {
+    "est": 0.3023305497261198,
+    "hi": 0.40119720280302895,
+    "lo": 0.22095927919046704,
+    "n_boot_valid": 2000
+   },
+   "expert_minutes_per_error_assumed": {
+    "est": 11.266666666666667,
+    "hi": 14.695652173913043,
+    "lo": 9.013333333333334,
+    "n_boot_valid": 2000
+   },
+   "items_per_error": {
+    "est": 5.633333333333334,
+    "hi": 7.3478260869565215,
+    "lo": 4.506666666666667,
+    "n_boot_valid": 2000
+   },
+   "precision_0.1": {
+    "est": 0.17751479289940827,
+    "hi": 0.22189349112426035,
+    "lo": 0.13609467455621302,
+    "n_boot_valid": 2000
+   },
+   "within_subject_ap": {
+    "est": 0.44596057425469227,
+    "hi": 0.5468962377447869,
+    "lo": 0.3389573923155558,
+    "n_boot_valid": 2000
+   }
+  },
+  "gpt4o_panel_truncated:conf": {
+   "ap": {
+    "est": 0.32135544601752924,
+    "hi": 0.412504481072008,
+    "lo": 0.23432800372147983,
+    "n_boot_valid": 2000
+   },
+   "expert_minutes_per_error_assumed": {
+    "est": 11.266666666666667,
+    "hi": 14.695652173913043,
+    "lo": 9.013333333333334,
+    "n_boot_valid": 2000
+   },
+   "items_per_error": {
+    "est": 5.633333333333334,
+    "hi": 7.3478260869565215,
+    "lo": 4.506666666666667,
+    "n_boot_valid": 2000
+   },
+   "precision_0.1": {
+    "est": 0.17751479289940827,
+    "hi": 0.22189349112426035,
+    "lo": 0.13609467455621302,
+    "n_boot_valid": 2000
+   },
+   "within_subject_ap": {
+    "est": 0.4489407883282378,
+    "hi": 0.5492160171349392,
+    "lo": 0.34258049646151895,
+    "n_boot_valid": 2000
+   }
+  },
+  "local5:conf": {
+   "ap": {
+    "est": 0.17859869568641487,
+    "hi": 0.253075043853594,
+    "lo": 0.11519082716331204,
+    "n_boot_valid": 2000
+   },
+   "expert_minutes_per_error_assumed": {
+    "est": 16.900000000000002,
+    "hi": 23.31034482758621,
+    "lo": 13.0,
+    "n_boot_valid": 2000
+   },
+   "items_per_error": {
+    "est": 8.450000000000001,
+    "hi": 11.655172413793105,
+    "lo": 6.5,
+    "n_boot_valid": 2000
+   },
+   "precision_0.1": {
+    "est": 0.11834319526627218,
+    "hi": 0.15384615384615385,
+    "lo": 0.08579881656804733,
+    "n_boot_valid": 2000
+   },
+   "within_subject_ap": {
+    "est": 0.32870389210529516,
+    "hi": 0.4133560049286373,
+    "lo": 0.2217057526816824,
+    "n_boot_valid": 2000
+   }
+  },
+  "local5:conf_w": {
+   "ap": {
+    "est": 0.18996067768976474,
+    "hi": 0.2678890445007614,
+    "lo": 0.12326985973292258,
+    "n_boot_valid": 2000
+   },
+   "expert_minutes_per_error_assumed": {
+    "est": 15.363636363636363,
+    "hi": 21.125,
+    "lo": 11.859649122807017,
+    "n_boot_valid": 2000
+   },
+   "items_per_error": {
+    "est": 7.681818181818182,
+    "hi": 10.5625,
+    "lo": 5.9298245614035086,
+    "n_boot_valid": 2000
+   },
+   "precision_0.1": {
+    "est": 0.1301775147928994,
+    "hi": 0.16863905325443787,
+    "lo": 0.09467455621301775,
+    "n_boot_valid": 2000
+   },
+   "within_subject_ap": {
+    "est": 0.35347735719008333,
+    "hi": 0.4376470940712643,
+    "lo": 0.24698503761156235,
+    "n_boot_valid": 2000
+   }
+  },
+  "local5:disagree": {
+   "ap": {
+    "est": 0.17747241639694808,
+    "hi": 0.2514491779093676,
+    "lo": 0.115311925840279,
+    "n_boot_valid": 2000
+   },
+   "expert_minutes_per_error_assumed": {
+    "est": 17.789473684210524,
+    "hi": 25.037037037037035,
+    "lo": 13.52,
+    "n_boot_valid": 2000
+   },
+   "items_per_error": {
+    "est": 8.894736842105262,
+    "hi": 12.518518518518517,
+    "lo": 6.76,
+    "n_boot_valid": 2000
+   },
+   "precision_0.1": {
+    "est": 0.11242603550295859,
+    "hi": 0.14792899408284024,
+    "lo": 0.07988165680473373,
+    "n_boot_valid": 2000
+   },
+   "within_subject_ap": {
+    "est": 0.3279241744064738,
+    "hi": 0.41256071449148174,
+    "lo": 0.22042349120726282,
+    "n_boot_valid": 2000
+   }
+  },
+  "local6:conf": {
+   "ap": {
+    "est": 0.19095146613586933,
+    "hi": 0.26783605464585664,
+    "lo": 0.12525684429866338,
+    "n_boot_valid": 2000
+   },
+   "expert_minutes_per_error_assumed": {
+    "est": 15.720930232558137,
+    "hi": 21.125,
+    "lo": 12.071428571428571,
+    "n_boot_valid": 2000
+   },
+   "items_per_error": {
+    "est": 7.860465116279069,
+    "hi": 10.5625,
+    "lo": 6.035714285714286,
+    "n_boot_valid": 2000
+   },
+   "precision_0.1": {
+    "est": 0.12721893491124261,
+    "hi": 0.16568047337278108,
+    "lo": 0.09467455621301775,
+    "n_boot_valid": 2000
+   },
+   "within_subject_ap": {
+    "est": 0.3324974795990889,
+    "hi": 0.4134504921644207,
+    "lo": 0.2247034478586154,
+    "n_boot_valid": 2000
+   }
+  },
+  "local6:conf_w": {
+   "ap": {
+    "est": 0.20253480714407607,
+    "hi": 0.281425130534652,
+    "lo": 0.13408212872695688,
+    "n_boot_valid": 2000
+   },
+   "expert_minutes_per_error_assumed": {
+    "est": 15.02222222222222,
+    "hi": 20.484848484848484,
+    "lo": 11.655172413793105,
+    "n_boot_valid": 2000
+   },
+   "items_per_error": {
+    "est": 7.51111111111111,
+    "hi": 10.242424242424242,
+    "lo": 5.8275862068965525,
+    "n_boot_valid": 2000
+   },
+   "precision_0.1": {
+    "est": 0.13313609467455623,
+    "hi": 0.17159763313609466,
+    "lo": 0.09763313609467456,
+    "n_boot_valid": 2000
+   },
+   "within_subject_ap": {
+    "est": 0.3399777225709353,
+    "hi": 0.42433555785840543,
+    "lo": 0.22951362894679106,
+    "n_boot_valid": 2000
+   }
+  },
+  "local6:disagree": {
+   "ap": {
+    "est": 0.18860270448892624,
+    "hi": 0.2666619481173646,
+    "lo": 0.12432495656344494,
+    "n_boot_valid": 2000
+   },
+   "expert_minutes_per_error_assumed": {
+    "est": 16.48780487804878,
+    "hi": 22.533333333333335,
+    "lo": 12.290909090909091,
+    "n_boot_valid": 2000
+   },
+   "items_per_error": {
+    "est": 8.24390243902439,
+    "hi": 11.266666666666667,
+    "lo": 6.1454545454545455,
+    "n_boot_valid": 2000
+   },
+   "precision_0.1": {
+    "est": 0.12130177514792899,
+    "hi": 0.16272189349112426,
+    "lo": 0.08875739644970414,
+    "n_boot_valid": 2000
+   },
+   "within_subject_ap": {
+    "est": 0.3297885172483139,
+    "hi": 0.40940897687988725,
+    "lo": 0.22180124882252192,
+    "n_boot_valid": 2000
+   }
+  },
+  "openrouter:conf": {
+   "ap": {
+    "est": 0.35464680152927325,
+    "hi": 0.45079192402121204,
+    "lo": 0.262739059268669,
+    "n_boot_valid": 2000
+   },
+   "expert_minutes_per_error_assumed": {
+    "est": 11.081967213114753,
+    "hi": 14.083333333333332,
+    "lo": 8.779220779220779,
+    "n_boot_valid": 2000
+   },
+   "items_per_error": {
+    "est": 5.5409836065573765,
+    "hi": 7.041666666666666,
+    "lo": 4.3896103896103895,
+    "n_boot_valid": 2000
+   },
+   "precision_0.1": {
+    "est": 0.1804733727810651,
+    "hi": 0.22781065088757396,
+    "lo": 0.14201183431952663,
+    "n_boot_valid": 2000
+   },
+   "within_subject_ap": {
+    "est": 0.5104095272853872,
+    "hi": 0.5954646972156037,
+    "lo": 0.3893889385265401,
+    "n_boot_valid": 2000
+   }
+  },
+  "openrouter:conf_w": {
+   "ap": {
+    "est": 0.3597860248148179,
+    "hi": 0.4557453809137179,
+    "lo": 0.26659735124307044,
+    "n_boot_valid": 2000
+   },
+   "expert_minutes_per_error_assumed": {
+    "est": 10.73015873015873,
+    "hi": 13.795918367346939,
+    "lo": 8.556962025316455,
+    "n_boot_valid": 2000
+   },
+   "items_per_error": {
+    "est": 5.365079365079365,
+    "hi": 6.8979591836734695,
+    "lo": 4.2784810126582276,
+    "n_boot_valid": 2000
+   },
+   "precision_0.1": {
+    "est": 0.1863905325443787,
+    "hi": 0.23372781065088757,
+    "lo": 0.14497041420118342,
+    "n_boot_valid": 2000
+   },
+   "within_subject_ap": {
+    "est": 0.49645124511916994,
+    "hi": 0.5855781512420647,
+    "lo": 0.38305703780635825,
+    "n_boot_valid": 2000
+   }
+  },
+  "openrouter:disagree": {
+   "ap": {
+    "est": 0.35410037260011784,
+    "hi": 0.45002430915046165,
+    "lo": 0.26197864679931,
+    "n_boot_valid": 2000
+   },
+   "expert_minutes_per_error_assumed": {
+    "est": 11.081967213114753,
+    "hi": 14.083333333333332,
+    "lo": 8.779220779220779,
+    "n_boot_valid": 2000
+   },
+   "items_per_error": {
+    "est": 5.5409836065573765,
+    "hi": 7.041666666666666,
+    "lo": 4.3896103896103895,
+    "n_boot_valid": 2000
+   },
+   "precision_0.1": {
+    "est": 0.1804733727810651,
+    "hi": 0.22781065088757396,
+    "lo": 0.14201183431952663,
+    "n_boot_valid": 2000
+   },
+   "within_subject_ap": {
+    "est": 0.5100656855006716,
+    "hi": 0.5948680474119532,
+    "lo": 0.3886593468413095,
+    "n_boot_valid": 2000
+   }
+  },
+  "qwen2.5-7b-gguf:conf": {
+   "ap": {
+    "est": 0.22505650136953975,
+    "hi": 0.31143147040189,
+    "lo": 0.1528342842928589,
+    "n_boot_valid": 2000
+   },
+   "expert_minutes_per_error_assumed": {
+    "est": 14.083333333333332,
+    "hi": 18.77777777777778,
+    "lo": 11.081967213114753,
+    "n_boot_valid": 2000
+   },
+   "items_per_error": {
+    "est": 7.041666666666666,
+    "hi": 9.38888888888889,
+    "lo": 5.5409836065573765,
+    "n_boot_valid": 2000
+   },
+   "precision_0.1": {
+    "est": 0.14201183431952663,
+    "hi": 0.1804733727810651,
+    "lo": 0.10650887573964497,
+    "n_boot_valid": 2000
+   },
+   "within_subject_ap": {
+    "est": 0.366940696316723,
+    "hi": 0.4590379968032499,
+    "lo": 0.26231333504678345,
+    "n_boot_valid": 2000
+   }
+  }
+ },
+ "seven_b": {
+  "orders_agree_share": 0.8238596491228071,
+  "snapshot": "Qwen/Qwen2.5-7B-Instruct-GGUF@bb5d59e06d9551d752d08b292a50eb208b07ab1f|llama.cpp-q4_k_m,all-layers-gpu"
+ },
+ "truncation_k": 20,
+ "within_subject_ap_subjects": 18
+}
