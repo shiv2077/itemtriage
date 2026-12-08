@@ -24,6 +24,15 @@ def temperature() -> int | None:
         return None
 
 
+def vram_used_mib() -> int | None:
+    try:
+        out = subprocess.run(["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"],
+                             capture_output=True, text=True, timeout=10).stdout.strip()
+        return int(out.splitlines()[0])
+    except Exception:
+        return None
+
+
 def pace(step: int, label: str) -> None:
     """Call every row; checks the temperature every CHECK_EVERY rows and sleeps while the GPU is hot."""
     if step % CHECK_EVERY:

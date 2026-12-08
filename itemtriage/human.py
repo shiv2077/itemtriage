@@ -11,6 +11,7 @@ from __future__ import annotations
 import csv
 import json
 import sys
+import time
 from datetime import datetime, timezone
 
 import numpy as np
@@ -27,6 +28,9 @@ N_TOP, N_RANDOM, SEED = 75, 75, 42
 SAMPLE = paths.DATA / "human_sample.json"
 LABELS_CSV = paths.DATA / "human_labels.csv"
 COLS = ["item_id", "annotator", "verdict", "note", "timestamp"]
+TIMED_COLS = [*COLS, "seconds"]    # sessions record the seconds from display to answer
+SESSION_DIR = paths.DATA / "timing_session"
+SESSION_FLAGGED, SESSION_RANDOM = 50, 50
 KEYS = {"f": "flawed", "o": "ok", "u": "unsure"}
 SCORE_WORDS = tuple(scorers.LABEL_FREE) + ("score", "pool", "flagged", "random")
 
@@ -65,18 +69,53 @@ def render(item: dict) -> str:
     return text
 
 
-def run(annotator: str, stdin=None, stdout=None) -> int:
+def build_session(annotator: str) -> dict:
+    """A blinded timing session: the next 50 items by conf_w within the judgeable test subjects, and 50 random items
+    from the rest of those subjects, none labelled before by this annotator, shuffled together with seed 42. The
+    pools are stored for the analysis and never shown."""
+    SESSION_DIR.mkdir(parents=True, exist_ok=True)
+    out = SESSION_DIR / "sample.json"
+    if out.exists():
+        return json.loads(out.read_text())
+    seen = set()
+    for f in (LABELS_CSV, SESSION_DIR / "labels.csv"):
+        if f.exists():
+            d = pd.read_csv(f, dtype=str, keep_default_na=False)
+            seen |= set(d.loc[d["annotator"] == annotator, "item_id"])
+    sc = pd.read_parquet(scorers.SCORES)
+    test = set(splits.load()["item_ids"]["test"])
+    pool = sc[sc["item_id"].isin(test) & sc["subject"].isin(JUDGEABLE) & ~sc["item_id"].isin(seen)].sort_values("item_id")
+    order = np.lexsort((-pool[scorers.TIE_KEY["conf_w"]].to_numpy(), -pool["conf_w"].to_numpy()))
+    flagged = pool.iloc[order[:SESSION_FLAGGED]]["item_id"].tolist()
+    rest = sorted(set(pool["item_id"]) - set(flagged))
+    rng = np.random.RandomState(SEED)
+    rand = rng.choice(rest, SESSION_RANDOM, replace=False).tolist()
+    ids = [str(x) for x in rng.permutation(flagged + rand)]
+    s = {"annotator": annotator, "item_ids": ids, "flagged": sorted(flagged), "random": sorted(rand), "seed": SEED,
+         "excluded_already_labelled": len(seen)}
+    out.write_text(json.dumps(s, indent=1))
+    return s
+
+
+def run(annotator: str, stdin=None, stdout=None, session: bool = False) -> int:
+    """Label items blind. With session=True, label the timing session and record seconds per item."""
     stdin, stdout = stdin or sys.stdin, stdout or sys.stdout
-    ids = sample()
+    if session:
+        ids, csv_path = json.loads((SESSION_DIR / "sample.json").read_text())["item_ids"], SESSION_DIR / "labels.csv"
+    else:
+        ids, csv_path = sample(), LABELS_CSV
     items = pd.read_parquet(paths.ITEMS).set_index("item_id")
     done = set()
-    if LABELS_CSV.exists():
-        d = pd.read_csv(LABELS_CSV, dtype=str, keep_default_na=False)
+    if csv_path.exists():
+        d = pd.read_csv(csv_path, dtype=str, keep_default_na=False)
         done = set(d.loc[d["annotator"] == annotator, "item_id"])
+    # An existing file keeps its header; new files get the timed header.
+    cols = csv_path.read_text().splitlines()[0].split(",") if csv_path.exists() else TIMED_COLS
     n = 0
     for i, iid in enumerate([x for x in ids if x not in done], len(done) + 1):
         stdout.write(f"[{i}/{len(ids)}]" + render(items.loc[iid].to_dict() | {"item_id": iid}))
         stdout.flush()
+        t0 = time.monotonic()
         line = stdin.readline()
         if not line:
             break
@@ -88,13 +127,15 @@ def run(annotator: str, stdin=None, stdout=None) -> int:
             if not line:
                 return n
             key, _, note = line.strip().partition(" ")
-        new = not LABELS_CSV.exists()
-        with open(LABELS_CSV, "a", newline="") as fh:
-            w = csv.DictWriter(fh, fieldnames=COLS)
+        new = not csv_path.exists()
+        row = {"item_id": iid, "annotator": annotator, "verdict": KEYS[key.lower()], "note": note.strip(),
+               "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+               "seconds": round(time.monotonic() - t0, 1)}
+        with open(csv_path, "a", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore")
             if new:
                 w.writeheader()
-            w.writerow({"item_id": iid, "annotator": annotator, "verdict": KEYS[key.lower()], "note": note.strip(),
-                        "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds")})
+            w.writerow(row)
         n += 1
     stdout.write(f"\n{n} labelled this session.\n")
     return n

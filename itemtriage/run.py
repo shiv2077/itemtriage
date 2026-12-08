@@ -34,6 +34,7 @@ DEFAULT_STRATUM = "general knowledge"
 TOP_LOGPROBS, SEED = 20, 42
 DEFAULT_USD_WITHOUT_YES = 1.0
 CALLS = {"n": 0}                # provider calls made in this process, for tests and the manifest
+TIMING = {"model_load_seconds": 0.0}  # download plus load, added by providers that load a model
 
 
 # ------------------------------------------------------------------ inputs
@@ -166,7 +167,9 @@ def local_responses(m: dict, items: list[dict]):
 
     _repo, quant, _family = panel_local.MODELS[m["name"]]
     with GpuLock(wait=True):
+        t_load = time.monotonic()
         model, tok = load_model(m["snapshot"], quant)
+        TIMING["model_load_seconds"] += time.monotonic() - t_load
         with torch.inference_mode():
             for it in items:
                 lids = panel_local.letter_token_ids(tok, it["n_options"])
@@ -255,6 +258,8 @@ def run(items_path: Path, panel_path: Path, out: Path, budget: float = 0.1, per_
             raise SystemExit(f"projected ${pr['projected_usd']:.2f} is over the panel's ${panel['max_usd_without_yes']:.2f} "
                              "ceiling. Rerun with --yes to accept it.")
     calls_before = CALLS["n"]
+    load_before = TIMING["model_load_seconds"]
+    t_calls = time.monotonic()
     new = []
     for m in panel["models"]:
         if todo[m["name"]]:
@@ -264,6 +269,8 @@ def run(items_path: Path, panel_path: Path, out: Path, budget: float = 0.1, per_
                     fh.write(json.dumps(r, sort_keys=True) + "\n")
                     fh.flush()
                     new.append(r)
+    load_s = TIMING["model_load_seconds"] - load_before
+    infer_s = time.monotonic() - t_calls - load_s
     cache = read_cache(cache_path)
     scorer, s1, s2, rows = score(items, panel, cache)
     incl, flagged, ranks = flag(items, s1, s2, budget, per_stratum, seed)
@@ -297,7 +304,8 @@ def run(items_path: Path, panel_path: Path, out: Path, budget: float = 0.1, per_
         "calls_made": CALLS["n"] - calls_before, "cached_responses_used": len(items) * len(panel["models"]) - len(new),
         "cost_usd": round(sum(r.get("cost_usd") or 0.0 for r in new), 6), "git_commit": _git_commit(),
         "started_utc": started, "finished_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "wall_seconds": round(time.monotonic() - t_start, 1),
+        "wall_seconds": round(time.monotonic() - t_start, 1), "model_load_seconds": round(load_s, 1),
+        "inference_seconds": round(infer_s, 1),
     }
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1, sort_keys=True) + "\n")
     (out / "qa_summary.md").write_text(qa_summary(manifest, items, flagged, rows))
