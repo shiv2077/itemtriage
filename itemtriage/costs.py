@@ -88,3 +88,34 @@ def render(pr: dict) -> str:
              f"(routing ${pr['routing_usd']:.2f}, itemtriage ${pr['itemtriage_usd']:.2f}); "
              f"after ${pr['after_usd']:.2f} of ${pr['cap_usd']:.0f}; within cap: {pr['within_cap']}")
     return "\n".join(L)
+
+
+# Study 3 caps from the job description, per provider and stage.
+STUDY3_CAPS = {"openrouter": {"total": 12.0, "stage2": 7.0, "stage4": 5.0},
+               "openai": {"total": 8.0, "stage2": 1.0}}
+
+
+def _by_stage(path, stage_of) -> dict:
+    out: dict = {}
+    if not path.exists():
+        return out
+    for r in map(json.loads, filter(str.strip, path.read_text().splitlines())):
+        s = stage_of(r["purpose"])
+        if s:
+            out[s] = out.get(s, 0.0) + (r.get("cost_usd") or 0.0)
+    return out
+
+
+def api_spend() -> dict:
+    """Study 3 spend per provider and stage from the calls logs. Writes results/api_spend.json."""
+    from . import panel_openrouter
+
+    orr = _by_stage(panel_openrouter.CALLS, lambda p: "stage4" if p.startswith("study3:") else "stage2")
+    oai = _by_stage(CALLS, lambda p: "stage4" if p.startswith("study3:") else None)
+    out = {"openrouter": {"by_stage": {k: round(v, 4) for k, v in sorted(orr.items())}, "total": round(sum(orr.values()), 4)},
+           "openai": {"by_stage": {k: round(v, 4) for k, v in sorted(oai.items())}, "total": round(sum(oai.values()), 4),
+                      "repo_total_including_before_study3": round(spent()["total_usd"], 4), "repo_cap": CAP_USD},
+           "caps": STUDY3_CAPS, "source": ["results/itemtriage/openrouter_calls.jsonl", "results/itemtriage/calls.jsonl",
+                                           "results/calls.jsonl"]}
+    (paths.ROOT / "results" / "api_spend.json").write_text(json.dumps(out, indent=1, sort_keys=True) + "\n")
+    return out
