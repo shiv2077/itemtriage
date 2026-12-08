@@ -33,7 +33,8 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="itemtriage.cli")
     sub = p.add_subparsers(dest="cmd", required=True)
     for name in ("ingest", "split", "audit-prompts", "findings", "collect", "pilot", "score", "evaluate", "calibrate",
-                 "hidden-capture", "h2", "explore", "example", "report"):
+                 "hidden-capture", "h2", "explore", "example", "report", "subjects", "stage2",
+                 "stronger", "code-docs", "spend"):
         sub.add_parser(name)
     mx = sub.add_parser("matrix")
     mx.add_argument("--download", action="store_true", help="fetch lb.pickle, detail files, platinum and parameter counts")
@@ -49,8 +50,24 @@ def main(argv=None) -> int:
     rn.add_argument("--per-stratum", action="store_true", help="flag the top budget share of each stratum")
     rn.add_argument("--seed", type=int, default=42, help="orders items still tied at the cutoff")
     rn.add_argument("--yes", action="store_true", help="accept an API cost over the panel's ceiling")
+    vf = sub.add_parser("verify", help="stage-2 check of a run's review queue by one API model (not confidential)")
+    vf.add_argument("--out", required=True, help="a `run` output folder")
+    vf.add_argument("--model", default="openai/gpt-oss-120b", help="OpenRouter model id")
+    vf.add_argument("--no-reasoning", action="store_true", help="plain model, 300 output tokens")
+    vf.add_argument("--yes", action="store_true", help="accept a cost over the panel's ceiling")
+    cg = sub.add_parser("codegen", help="Study 3 code samples for one model (GPU for local models, API otherwise)")
+    cg.add_argument("--model", required=True, help="a slug from codegen.LOCAL or codegen.API")
+    ce = sub.add_parser("code-exec", help="Study 3 sandbox runs: grader checks, mutation, samples")
+    ce.add_argument("what", choices=["checks", "mutation", "samples"])
+    cv = sub.add_parser("code-eval", help="Study 3 evaluation; the test split needs the frozen PREREG_3")
+    cv.add_argument("--split", choices=["dev", "test"], default="dev")
+    al = sub.add_parser("allocate", help="exploratory cross-subject allocation (ADR-043)")
+    al.add_argument("--test", action="store_true", help="evaluate the recorded validation choice on the test fold")
     lb = sub.add_parser("label")
     lb.add_argument("--annotator", required=True)
+    lb.add_argument("--session", action="store_true", help="label the blinded timing session, seconds per item")
+    ls = sub.add_parser("label-session", help="build a blinded timing session of 50 flagged and 50 random items")
+    ls.add_argument("--annotator", required=True)
     pa = sub.add_parser("panel-api")
     g = pa.add_mutually_exclusive_group(required=True)
     g.add_argument("--pilot", action="store_true")
@@ -116,7 +133,12 @@ def main(argv=None) -> int:
         print(json.dumps({"h2_holds": o["h2"]["holds"]}))
     elif a.cmd == "label":
         from . import human
-        human.run(a.annotator)
+        human.run(a.annotator, session=a.session)
+    elif a.cmd == "label-session":
+        from . import human
+        s = human.build_session(a.annotator)
+        print(f"wrote {len(s['item_ids'])} items to data/itemtriage/timing_session/sample.json. Label them with "
+              f"`python3 -m itemtriage.cli label --annotator {a.annotator} --session`")
     elif a.cmd == "matrix":
         from . import matrix
         if a.download:
@@ -147,6 +169,54 @@ def main(argv=None) -> int:
         o = explore.run()
         print(f"wrote {explore.OUT.relative_to(explore.paths.ROOT)} ({o['all']['n']} test items, {o['all']['positives']} primary positives)")
         explore.reviewer_example()
+    elif a.cmd == "subjects":
+        from . import subjects
+        o = subjects.run()
+        print(f"wrote {subjects.OUT.relative_to(subjects.paths.ROOT)} ({o['items']} test items, exploratory)")
+    elif a.cmd == "spend":
+        from . import costs
+        o = costs.api_spend()
+        print(f"OpenRouter ${o['openrouter']['total']:.4f}, OpenAI Study 3 ${o['openai']['total']:.4f}; wrote results/api_spend.json")
+    elif a.cmd == "stage2":
+        from . import stage2
+        o = stage2.run("gpt-oss-120b", "openai/gpt-oss-120b", True)
+        print(f"wrote {stage2.OUT.relative_to(stage2.paths.ROOT)} ({o['queue_items']} queued items, exploratory)")
+    elif a.cmd == "stronger":
+        from . import stronger
+        if stronger.panel_local.raw_path(stronger.SEVEN_B).exists() or stronger.panel_openrouter.raw_path("qwen3-235b", "mc").exists():
+            stronger.responses()
+        o = stronger.run()
+        print(f"wrote {stronger.OUT.relative_to(stronger.paths.ROOT)} ({o['items']} test items, exploratory)")
+    elif a.cmd == "code-docs":
+        from . import code_labels
+        code_labels.doc()
+        print("wrote docs/LABELS_CODE.md")
+    elif a.cmd == "verify":
+        from . import verify
+        r = verify.run_queue(a.out, a.model, reasoning=not a.no_reasoning, yes=a.yes)
+        print(f"{r['items']} queued items checked, {r['calls']} calls, ${r['cost_usd']:.4f}, {r['no_verdict']} without a verdict")
+    elif a.cmd == "codegen":
+        from . import codegen
+        r = codegen.run_local(a.model) if a.model in codegen.LOCAL else codegen.run_api(a.model)
+        print(r)
+    elif a.cmd == "code-exec":
+        from . import code_data, code_exec, codegen
+        items = code_data.items3()
+        if a.what == "checks":
+            code_exec.run_checks(items)
+        elif a.what == "mutation":
+            code_exec.run_mutation(items)
+        else:
+            code_exec.run_samples(items, codegen.collect([*codegen.LOCAL, *codegen.API]))
+        print(f"{a.what}: done for {len(items)} items")
+    elif a.cmd == "code-eval":
+        from . import code_eval
+        code_eval.run(a.split)
+        print(f"wrote {(code_eval.OUT if a.split == 'test' else code_eval.DEV_OUT).relative_to(code_eval.paths.ROOT)}")
+    elif a.cmd == "allocate":
+        from . import allocate
+        o = allocate.run(test=a.test)
+        print(f"wrote {allocate.OUT.relative_to(allocate.paths.ROOT)} (chosen on validation: {o['chosen']})")
     elif a.cmd == "example":
         from . import explore
         o = explore.reviewer_example()
