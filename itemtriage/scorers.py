@@ -35,10 +35,11 @@ def dup_options(options: list) -> float:
     return max(difflib.SequenceMatcher(None, a, b).ratio() for a, b in combinations(o, 2))
 
 
-def build(models: list[str] | None = None) -> tuple[pd.DataFrame, dict]:
+def build(models: list[str] | None = None, responses: pd.DataFrame | None = None) -> tuple[pd.DataFrame, dict]:
+    """responses: panel rows in collect's format; default is Study 1's data/itemtriage/panel_responses.parquet."""
     models = models or panel_models()
     items = pd.read_parquet(paths.ITEMS).sort_values("item_id").reset_index(drop=True)
-    pr = pd.read_parquet(collect.PANEL_OUT)
+    pr = pd.read_parquet(collect.PANEL_OUT) if responses is None else responses
     pr = pr[pr["model"].isin(models)]
     pk = pr.pivot(index="item_id", columns="model", values="p_key").reindex(items["item_id"])[models]
     am = pr.pivot(index="item_id", columns="model", values="argmax_index").reindex(items["item_id"])[models]
