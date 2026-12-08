@@ -1,0 +1,74 @@
+{
+ "humaneval": {
+  "examples": {
+   "flat": [
+    "humaneval/0: assert candidate([1.0, 2.0, 3.9, 4.0, 5.0, 2.2], 0.3) == True",
+    "humaneval/0: assert candidate([1.0, 2.0, 3.9, 4.0, 5.0, 2.2], 0.05) == False",
+    "humaneval/0: assert candidate([1.0, 2.0, 5.9, 4.0, 5.0], 0.95) == True"
+   ],
+   "loop": [
+    "humaneval/32: for _ in range(100):\n    ncoeff = 2 * rng.randint(1, 4)\n    coeffs = []\n    for _ in range(ncoeff):\n        coeff = rng.randint(-10, 10)\n        if coeff == 0:\n            coeff = 1\n        coeffs.append(coeff)\n    solution = candidate(copy.deepcopy(coeffs))\n    assert math.fabs(poly(coeffs, solution)) < 0.0001",
+    "humaneval/38: for _ in range(100):\n    str = ''.join((choice(letters) for i in range(randint(10, 20))))\n    encoded_str = encode_cyclic(str)\n    assert candidate(encoded_str) == str",
+    "humaneval/44: for x in range(2, 8):\n    assert candidate(x, x + 1) == str(x)"
+   ],
+   "other_assert": [
+    "humaneval/33: assert tuple(candidate([1, 2, 3])) == tuple(sort_third([1, 2, 3]))",
+    "humaneval/33: assert tuple(candidate([5, 3, -5, 2, -3, 3, 9, 0, 123, 1, -10])) == tuple(sort_third([5, 3, -5, 2, -3, 3, 9, 0, 123, 1, -10]))",
+    "humaneval/33: assert tuple(candidate([5, 8, -12, 4, 23, 2, 3, 11, 12, -10])) == tuple(sort_third([5, 8, -12, 4, 23, 2, 3, 11, 12, -10]))"
+   ],
+   "setup": [
+    "humaneval/0: METADATA = {'author': 'jt', 'dataset': 'test'}",
+    "humaneval/1: METADATA = {'author': 'jt', 'dataset': 'test'}",
+    "humaneval/2: METADATA = {'author': 'jt', 'dataset': 'test'}"
+   ],
+   "tolerance": [
+    "humaneval/2: assert abs(candidate(1.33) - 0.33) < 1e-06",
+    "humaneval/2: assert abs(candidate(123.456) - 0.456) < 1e-06",
+    "humaneval/4: assert abs(candidate([1.0, 2.0, 3.0]) - 2.0 / 3.0) < 1e-06"
+   ]
+  },
+  "forms": {
+   "flat": 1077,
+   "loop": 5,
+   "other_assert": 94,
+   "setup": 79,
+   "tolerance": 5
+  },
+  "share_more_than_one_unit": 0.975609756097561,
+  "tasks": 164,
+  "tasks_with_more_than_one_unit": 160
+ },
+ "mbpp": {
+  "examples": {
+   "flat": [
+    "mbpp/3: assert is_not_prime(2) == False",
+    "mbpp/3: assert is_not_prime(10) == True",
+    "mbpp/3: assert is_not_prime(35) == True"
+   ],
+   "other_assert": [
+    "mbpp/2: assert set(similar_elements((3, 4, 5, 6), (5, 7, 4, 10))) == set((4, 5))",
+    "mbpp/2: assert set(similar_elements((1, 2, 3, 4), (5, 4, 3, 7))) == set((3, 4))",
+    "mbpp/2: assert set(similar_elements((11, 12, 14, 13), (17, 15, 14, 13))) == set((13, 14))"
+   ],
+   "setup": [
+    "mbpp/82: import math",
+    "mbpp/85: import math",
+    "mbpp/98: import math"
+   ],
+   "tolerance": [
+    "mbpp/82: assert math.isclose(volume_sphere(10), 4188.790204786391, rel_tol=0.001)",
+    "mbpp/82: assert math.isclose(volume_sphere(25), 65449.84694978735, rel_tol=0.001)",
+    "mbpp/82: assert math.isclose(volume_sphere(20), 33510.32163829113, rel_tol=0.001)"
+   ]
+  },
+  "forms": {
+   "flat": 1248,
+   "other_assert": 37,
+   "setup": 13,
+   "tolerance": 39
+  },
+  "share_more_than_one_unit": 1.0,
+  "tasks": 427,
+  "tasks_with_more_than_one_unit": 427
+ }
+}
