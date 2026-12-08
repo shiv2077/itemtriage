@@ -47,6 +47,14 @@ jobs:
           python -m itemtriage.cli explore
           python -m itemtriage.cli api-point
           python -m itemtriage.cli study2
+          python -m itemtriage.cli subjects
+          python -m itemtriage.cli allocate --test
+          python -m itemtriage.cli stage2
+          python -m itemtriage.cli stronger
+          python -m itemtriage.cli spend
+          python -m itemtriage.cli code-docs
+          python -m itemtriage.cli code-eval --split dev
+          python -m itemtriage.cli code-eval --split test
           python scripts/system_design_numbers.py
           python scripts/make_headline_chart.py
           python -m itemtriage.cli example
@@ -58,4 +66,4 @@ jobs:
           python scripts/make_routing_diagram.py
       # Figures under figures/ are excluded because PNG bytes vary across font setups.
       - name: Determinism check
-        run: git diff --exit-code -- reports/ results/*.json results/*.md results/itemtriage/*.json HANDOFF.md README.md docs/SYSTEM_DESIGN.md docs/RESULTS.md examples/README.md docs/*.svg docs/*.excalidraw
+        run: git diff --exit-code -- reports/ results/*.json results/*.md results/itemtriage/*.json HANDOFF.md README.md docs/SYSTEM_DESIGN.md docs/RESULTS.md docs/LABELS_CODE.md examples/README.md docs/*.svg docs/*.excalidraw
