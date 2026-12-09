@@ -1,3 +1,5 @@
+This branch holds the earlier HalluScope code. It is not maintained. The current project, itemtriage, is on main and grew out of this work.
+
 # HalluScope
 
 **A reliability layer for LLMs that scores how likely each answer is to be a hallucination — and steps in before a risky answer reaches the user.**
