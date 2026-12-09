@@ -1,9 +1,12 @@
 import json
 
+import pytest
+
 from itemtriage import gpu, panel_local
 
 
 def test_local_snapshot_reads_verified_download(tmp_path, monkeypatch):
+    pytest.importorskip("huggingface_hub")   # the fast CI job installs neither the hub nor torch
     monkeypatch.setattr(gpu, "MODEL_DIR", tmp_path)
     assert gpu.local_snapshot("Org/M") is None
     d = tmp_path / "Org--M" / "abc123"
@@ -19,7 +22,7 @@ def test_gguf_model_returns_last_position_logits(monkeypatch):
     import sys
     import types
 
-    import torch
+    torch = pytest.importorskip("torch")
 
     class FakeLlama:
         """Like llama-cpp-python 0.3.19 without logits_all: scores stay empty, the context holds the last logits."""
