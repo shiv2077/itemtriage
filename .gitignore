@@ -1,0 +1,71 @@
+# Python caches and build output
+__pycache__/
+*.py[cod]
+*.so
+*.egg-info/
+build/
+dist/
+
+# Test and lint caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+
+# Secrets: only the template is tracked
+.env
+.env.*
+!.env.example
+
+# Local databases
+*.db
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Runtime artifacts, never commit (regenerable via scripts/)
+gpu.lock
+logs/
+data/cache/
+data/*.parquet
+data/*.h5
+data/*.jsonl
+data/*.json
+!data/*_questions.csv
+!data/human_sample_*.json
+results/*
+!results/calibration.json
+!results/routing_judges_gpt-4o_gpt-4.1/
+!results/judge_change.json
+!results/calibration_change.json
+!results/routing_judges_gpt-4.1-mini_gpt-4.1_cal160/
+!results/calls.jsonl
+!results/gates_test.md
+!results/gates_test.json
+!results/phase1_notes.md
+!results/evaluation.json
+!results/human_agreement.md
+!results/ptrue_variants.json
+!results/system_design_numbers.json
+!results/api_spend.json
+*.h5
+# itemtriage: track derived tables, splits, results and call log; keep raw downloads and caches local
+data/itemtriage/raw/
+data/itemtriage/cache/
+!results/itemtriage/
+results/itemtriage/*
+!results/itemtriage/*.json
+!results/itemtriage/calls.jsonl
+!results/itemtriage/openrouter_calls.jsonl
+!results/itemtriage/prereg3_freeze.json.ots
+!results/itemtriage/scores.parquet
+!results/itemtriage/api_point_scores.parquet
+!results/itemtriage/study2_irt.parquet
