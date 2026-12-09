@@ -1,40 +1,35 @@
-# Python
+# Python caches and build output
 __pycache__/
 *.py[cod]
-*.pyo
-*.pyd
 *.so
-
-# Python packaging build artifacts
 *.egg-info/
 build/
 dist/
 
+# Test and lint caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
 # Virtual environments
 .venv/
 venv/
-backend/.venv/
 
-# Environment files
+# Secrets: only the template is tracked
 .env
 .env.*
 !.env.example
 
-# Frontend dependencies and build outputs
-frontend/node_modules/
-frontend/dist/
-
-# Vite cache
-frontend/node_modules/.vite/
-
-# SQLite databases
+# Local databases
 *.db
-halluscope.db
 
-# OS/Editor
+# OS and editor files
 .DS_Store
 Thumbs.db
 .vscode/
+.idea/
 
 # Runtime artifacts, never commit (regenerable via scripts/)
 gpu.lock
