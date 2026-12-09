@@ -224,7 +224,7 @@ Letter calls for both API models together: $0.32 per 1,000 items.
 
 ## Study 2: panel size and strength
 
-Preregistered in `docs/PREREG_2.md` (commit `069ffd71`) before any Study 2 metric. Panels are drawn from 335 Open LLM Leaderboard models (one per 95% agreement cluster, 5-shot log-likelihood regime). MMLU-Redux results are exploratory and post-unblinding (PREREG_2). Platinum GSM8K is the blind confirmatory test of H4. MMLU-Redux test: 3375 matched items, 117 primary positives. Random and lineage-diverse cells average 50 panel draws, IRT cells 20. Intervals are a nested bootstrap, items outer and draws inner. `conf` and `conf_w` use 321 models with per-choice log-likelihoods.
+Preregistered in `docs/PREREG_2.md` (commit `1b9b3172`) before any Study 2 metric. Panels are drawn from 335 Open LLM Leaderboard models (one per 95% agreement cluster, 5-shot log-likelihood regime). MMLU-Redux results are exploratory and post-unblinding (PREREG_2). Platinum GSM8K is the blind confirmatory test of H4. MMLU-Redux test: 3375 matched items, 117 primary positives. Random and lineage-diverse cells average 50 panel draws, IRT cells 20. Intervals are a nested bootstrap, items outer and draws inner. `conf` and `conf_w` use 321 models with per-choice log-likelihoods.
 
 Lineages are clusters of models at 90% agreement or more. The three most able models (`kyujinpy/PlatYi-34B-Llama`, `brucethemoose/Yi-34B-200K-DARE-merge-v5`, `kyujinpy/PlatYi-34B-200k-Q-FastChat`) come from 1 lineage, so the top-3 panel is closer to one model than to three. A random cell's point estimate is the mean over its 50 draws, so it carries Monte-Carlo error that the inner bootstrap includes.
 
