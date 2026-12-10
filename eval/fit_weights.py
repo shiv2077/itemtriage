@@ -10,12 +10,12 @@ eval/match.py), then writes the coefficients into config/weights.json so the
 live engine (hri_engine.hri_from_features / compute_hri) uses them. A fitted
 mode block carries its own sigmoid {scale: 1.0, bias: intercept}.
 
-Hard rules honoured:
+Constraints:
   * Fit on TRAIN only — never the test set you report on.
   * Writes weights (capability), prints the coefficients; it does NOT compute
     or record any AUROC/F1. The human evaluates on the held-out test split.
 
-Usage (human runs these; the assistant never fabricates the outputs):
+Usage:
     # Fit the local 5-feature HRI on the local TRAIN results, apply to config:
     python3 eval/fit_weights.py --csv eval/results_local_train.csv \
         --mode local --apply

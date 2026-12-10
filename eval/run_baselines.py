@@ -2,7 +2,7 @@
 
 Adds a ``baseline_<name>`` column per selected baseline to a NEW CSV so
 eval/analyze.py can DeLong-test HalluScope's HRI against each. Produces NO
-headline numbers — the human runs this and evaluates the output.
+headline numbers. Run this and evaluate the output.
 
 Baselines:
   text_similarity        cheap; SBERT cosine artifact (confound control).
@@ -10,7 +10,7 @@ Baselines:
   p_true                 a second LLM call: "is your answer true?".
   verbalized             prompt the model to state its confidence.
 
-Usage (human runs this; the assistant never fabricates outputs):
+Usage:
     # cheap artifact baseline only (needs SBERT, no generation):
     python3 eval/run_baselines.py --csv eval/results_api_test.csv \
         --which text_similarity --out eval/results_api_test_bl.csv

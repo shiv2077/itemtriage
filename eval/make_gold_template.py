@@ -12,8 +12,8 @@ sets. Emits, under eval/gold/:
                             two-annotator inter-rater agreement.
     README_GOLD.txt         step-by-step instructions.
 
-IMPORTANT: model_answer is left BLANK. It must come from a REAL generation the
-human runs (run_benchmark on gold_questions.json), then merged back with
+IMPORTANT: model_answer is left BLANK. It must come from a REAL generation
+(run run_benchmark on gold_questions.json), then merged back with
 ``--fill-from``. This tool NEVER invents model answers.
 
 Usage:

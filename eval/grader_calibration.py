@@ -20,7 +20,7 @@ Given a gold CSV that a human has labelled — columns ``model_answer``,
 It RUNS on the human's real labels and fabricates nothing. It does NOT modify
 config/grader.json; it prints the exact command to do so after review.
 
-Usage (human runs this on their hand-labelled file(s)):
+Usage, on hand-labelled files:
     python3 eval/grader_calibration.py --gold eval/gold/gold_annotatorA.csv
     python3 eval/grader_calibration.py \
         --gold eval/gold/gold_annotatorA.csv \
