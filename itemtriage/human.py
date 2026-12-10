@@ -1,4 +1,4 @@
-"""Phase 6 non-expert spot check: blind human labels on 150 test items from subjects the owner can judge.
+"""Non-expert spot check: blind human labels on 150 test items from subjects the author can judge.
 
 Sample: the top 75 by conf_w (ties by its declared key) within the judgeable test subjects, plus 75 random
 items from the rest of those subjects, shuffled together with seed 42. The terminal shows question, options

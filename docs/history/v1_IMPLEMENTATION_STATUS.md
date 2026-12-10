@@ -1,9 +1,6 @@
 # HalluScope — Implementation Status (branch `feature/full-pipeline`)
 
-Self-check after building the system the paper describes. **No experimental
-numbers appear here or were produced.** Code builds *capability*; a human runs
-the experiments (commands in §3) and records the real outputs. This file is not
-the manuscript and contains no results tables.
+Status of the v1 code. This file contains no experimental numbers.
 
 73 unit tests pass (`python3 -m pytest tests/`). Every new signal has a
 direction test proving higher value ⇒ higher risk (or documenting why not).
@@ -155,9 +152,9 @@ Optional graded backends (recommended before reporting Stage 1/3 numbers):
 pip install spacy wordfreq && python3 -m spacy download en_core_web_sm
 ```
 
-## 4. What I could NOT build, and why
-- **No experiments were run** and no result/summary files were written — that is
-  the human's job per the project rules; this branch is capability only.
+## 4. Not built, and why
+- **No experiments were run** and no result/summary files were written. This
+  branch is capability only.
 - **API-mode prompt perplexity (s3)**: impossible without prompt-token logprobs
   from the OpenAI chat API. Left as a documented neutral fallback.
 - **True SVO claim density & graded entity rarity**: require `spaCy` /
