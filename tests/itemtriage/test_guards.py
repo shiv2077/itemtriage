@@ -43,6 +43,26 @@ def test_prereg_guard_and_unblinding(tmp_path, monkeypatch):
     assert json.loads((tmp_path / "unblinding.json").read_text())["prereg_commit"] == c1
 
 
+def test_resolve_commit_uses_git_then_the_map(tmp_path, monkeypatch):
+    repo = tmp_path / "repo"
+    (repo / "docs" / "commit-ids").mkdir(parents=True)
+    _git(repo, "init", "-q")
+    monkeypatch.setattr(evaluate, "REPO", repo)
+    (repo / "a.txt").write_text("a\n")
+    _git(repo, "add", "a.txt")
+    _git(repo, "commit", "-q", "-m", "a")
+    c1 = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True).stdout.strip()
+    old, gone = "1" * 40, "2" * 40
+    (repo / "docs" / "commit-ids" / "map.txt").write_text(f"old new\n{old} {c1}\n{gone} {'0' * 40}\n")
+    assert evaluate.resolve_commit(c1) == c1
+    assert evaluate.resolve_commit(old) == c1
+    assert evaluate.resolve_commit(old[:8]) == c1
+    with pytest.raises(SystemExit, match="'3333'"):
+        evaluate.resolve_commit("3333")
+    with pytest.raises(SystemExit, match="no current commit"):
+        evaluate.resolve_commit(gone)
+
+
 def test_cost_gate_refuses_over_cap():
     over = [{"model": "gpt-4o", "purpose": "mc:test-only", "n_calls": 10_000_000, "est_input_tokens": 1000, "est_output_tokens": 1}]
     with pytest.raises(SystemExit, match="exceeds"):

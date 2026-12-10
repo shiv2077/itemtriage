@@ -38,7 +38,10 @@ def fill(text: str, name: str, body: str) -> str:
 
 
 def _git_time(rev: str) -> datetime:
-    out = subprocess.run(["git", "show", "-s", "--format=%cI", rev], capture_output=True, text=True, cwd=paths.ROOT)
+    from .evaluate import resolve_commit
+
+    out = subprocess.run(["git", "show", "-s", "--format=%cI", resolve_commit(rev)], capture_output=True, text=True,
+                         cwd=paths.ROOT)
     return datetime.fromisoformat(out.stdout.strip())
 
 
@@ -195,7 +198,9 @@ def method(s: dict) -> str:
     h1, h2 = _hours(_git_time(first), unblind), _hours(_git_time(U["prereg_commit"]), unblind)
     results = subprocess.run(["git", "log", "--diff-filter=A", "--format=%H", "--", "results/itemtriage/study2.json"],
                              capture_output=True, text=True, cwd=paths.ROOT).stdout.split()[-1]
-    p2 = S2["prereg_commit"]
+    from .evaluate import resolve_commit
+
+    p2 = resolve_commit(S2["prereg_commit"])  # resolved first, so p2^ and p2^:path name the current parent
     h3 = _hours(_git_time(p2), _git_time(results))
     same = _git_time(p2) == _git_time(p2 + "^") and subprocess.run(
         ["git", "cat-file", "-e", f"{p2}^:data/itemtriage/matrix/gsm8k_labels.parquet"], cwd=paths.ROOT).returncode == 0

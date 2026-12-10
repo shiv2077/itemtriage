@@ -40,6 +40,27 @@ def _git(*args) -> subprocess.CompletedProcess:
     return subprocess.run(["git", *args], cwd=REPO, capture_output=True, text=True)
 
 
+def resolve_commit(rev: str) -> str:
+    """The current ID for a commit ID quoted in a results file or a doc.
+
+    An ID that git knows is returned as it is. An ID from the earlier copy of the repository is looked up in
+    docs/commit-ids/map.txt, as a full old ID or a prefix of one. Commit dates were kept, so times still match.
+    """
+    if rev and _git("rev-parse", "--verify", "--quiet", f"{rev}^{{commit}}").returncode == 0:
+        return rev
+    table = REPO / "docs" / "commit-ids" / "map.txt"
+    rows = [line.split() for line in table.read_text().splitlines()[1:]] if table.exists() else []
+    hits = {new for old, new in rows if rev and old.startswith(rev.lower())}
+    if not hits:
+        raise SystemExit(f"commit {rev!r} is not in git and not in docs/commit-ids/map.txt")
+    if len(hits) > 1:
+        raise SystemExit(f"commit {rev!r} matches more than one row in docs/commit-ids/map.txt")
+    new = hits.pop()
+    if not new.strip("0"):
+        raise SystemExit(f"commit {rev!r} has no current commit in docs/commit-ids/map.txt")
+    return new
+
+
 def prereg_commit() -> str:
     if _git("ls-files", "--error-unmatch", PREREG).returncode:
         raise SystemExit(f"{PREREG} is not tracked by git; commit it before any test evaluation")
@@ -56,7 +77,7 @@ def unblind(commit: str) -> dict:
                                       indent=1))
     first = json.loads(UNBLIND.read_text())
     return {"prereg_commit": commit, "unblinded_under": first["prereg_commit"],
-            "deviation": first["prereg_commit"] != commit}
+            "deviation": first["prereg_commit"] != commit and resolve_commit(first["prereg_commit"]) != commit}
 
 
 # ------------------------------------------------------------------ statistics
