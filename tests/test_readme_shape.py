@@ -1,4 +1,5 @@
-"""The README keeps RETINA's shape and its limits, and every relative link in the top-level docs resolves."""
+"""The README keeps a fixed section order (results first, then requirements, design and use) and its length limits,
+and every relative link in the top-level docs resolves."""
 
 import re
 import subprocess
@@ -10,10 +11,10 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 MIN_WORDS, MAX_WORDS, MAX_INTERVALS, MAX_CODE_LINE = 1800, 2600, 12, 100
 INTERVAL = re.compile(r"\[[+-]?\d[\d.,]*%?, [+-]?\d[\d.,]*%?\]")
-SECTIONS = ["Requirements", "Measured performance", "How the numbers were made", "What the preregistered tests found",
+SECTIONS = ["Measured performance", "How the numbers were made", "What the preregistered tests found", "Requirements",
             "Design decisions", "Label quality", "Using itemtriage", "Operations", "Second application: routing",
             "Known limitations", "Roadmap", "Repository layout", "Data and licences",
-            "Acknowledgments and related work", "License", "Authors"]
+            "Acknowledgements and related work", "License", "Authors"]
 LINK = re.compile(r"\]\(([^)\s]+)\)")
 DOCS = ["README.md", "CONTRIBUTING.md", "routing/README.md", "examples/README.md", "docs/RESULTS.md",
         "docs/SYSTEM_DESIGN.md", "docs/ARCHITECTURE.md", "docs/ROADMAP.md", "docs/history/README.md"]
@@ -31,7 +32,7 @@ def test_readme_length_and_interval_cap():
     assert "resamples at or below zero" not in README
 
 
-def test_readme_sections_follow_the_retina_order():
+def test_readme_sections_follow_the_fixed_order():
     heads = re.findall(r"^## (.+)$", CODE.sub("", README), re.M)
     assert heads == SECTIONS
 

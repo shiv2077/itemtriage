@@ -1,6 +1,6 @@
 """The generated blocks of README.md. Each block sits between <!-- name:start --> and <!-- name:end --> markers and is
 rebuilt from committed results by `python3 -m itemtriage.cli report`. The routing block belongs to
-scripts/fill_handoff.py. Point values everywhere except the few intervals that carry the headline.
+scripts/make_routing_block.py. Point values everywhere except the few intervals that carry the headline.
 """
 
 from __future__ import annotations
@@ -65,10 +65,10 @@ def lede(s: dict) -> str:
     vir = next(r for r in X["per_subject"] if r["subject"] == "virology")
     P = E["classes"]["primary"]
     return (f"On MMLU-Redux 2.0, a confidential panel of {WORDS.get(len(E['panel']), len(E['panel']))} small local models finds an expert-labelled "
-            f"error every {num(loc['expert_minutes_per_error'][m], 1)} expert-minutes, against "
-            f"{num(rnd['expert_minutes_per_error'][m], 1)} for random review. Most of that gain comes from one subject, "
-            f"virology, which holds {vir['positives']} of the {P['positives']} errors. Within subjects, the confidence of "
-            f"the three strongest leaderboard models still beats the item-length control: average precision "
+            f"error every {num(loc['expert_minutes_per_error'][m], 1)} expert-minutes, at an assumed {float(m):g} minutes per "
+            f"item, against {num(rnd['expert_minutes_per_error'][m], 1)} for random review. Most of that gain comes from one subject, "
+            f"virology, which holds {vir['positives']} of the {P['positives']} errors. In an exploratory check on another "
+            f"panel, within subjects, the confidence of the three strongest leaderboard models still beats the item-length control: average precision "
             f"{_cell(S2['curves']['conf']['within_subject_ap'], 'top', 3)['est']:.3f} against "
             f"{S2['length_control']['within_subject_ap']['est']:.3f}.")
 
@@ -114,7 +114,7 @@ def efficiency(s: dict) -> str:
           f"- **Most of the gain is one subject.** Virology has {vir['items']} items. Without it, the local panel's "
           "precision falls to "
           f"{pt(V['conf_w']['precision_0.1'])}, level with the item-length control ({pt(V['length']['precision_0.1'])}).",
-          f"- **Within a subject the ranking still works.** Average precision within subjects is "
+          f"- **Within a subject the ranking still works (exploratory).** Average precision within subjects is "
           f"{num(_cell(S2['curves']['conf']['within_subject_ap'], 'top', 3))} for the three strongest leaderboard models' "
           f"confidence, against {S2['length_control']['within_subject_ap']['est']:.3f} for item length (leaderboard panel, "
           "Study 2).",
@@ -344,7 +344,7 @@ def limitations(s: dict) -> str:
         "could not be computed.",
         "4. **One annotator.** Every human label, for itemtriage and routing, comes from the author.",
         _code_limit(_load(paths.RESULTS / "study3.json")),
-        "6. **Two regimes.** Study 2's leaderboard models answer 5-shot by log-likelihood, unlike the own panel, so the "
+        "6. **Two regimes.** Study 2's leaderboard models answer 5-shot by log-likelihood, unlike our local panel, so the "
         "two are never pooled.",
         "7. **Correlated models.** Leaderboard models share backbones, so a panel of k carries fewer than k independent "
         "votes.",

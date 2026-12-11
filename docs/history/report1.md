@@ -140,9 +140,9 @@ The two bound rows show what the lost answers could mean. Leakage alone can move
 
 Data used:
 - The committed CSVs.
-- `eval/gold/gold_results_api.csv`: 80 gpt-4o-mini answers generated with the current code (`apply_intervention` False, seed 42). It is the only committed run that logs every HRI feature. It was never part of a reported result. I labelled it here with SBERT at 0.35 and with the audit judgements.
+- `eval/gold/gold_results_api.csv`: 80 gpt-4o-mini answers generated with the current code (`apply_intervention` False, seed 42). It is the only committed run that logs every HRI feature. It was never part of a reported result. The audit labelled it with SBERT at 0.35 and with its own judgements.
 
-The audit labels are in `eval/audit/judgements.py`. A single rater made them: the auditing model. They were not blind, because the SBERT score was visible while judging. Treat them as a second noisy label, not ground truth.
+The audit labels are in `eval/audit/judgements.py`. One rater made them, a language model used for the audit, and not blind: the SBERT score was visible while judging. Treat them as a second noisy label, not ground truth.
 
 ### E1. Ablation against the trivial baseline
 

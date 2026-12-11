@@ -121,7 +121,7 @@ def f(d: dict | None, k: int = 3) -> str:
     return f"{d['est']:.{k}f} [{d['lo']:.{k}f}, {d['hi']:.{k}f}]"
 
 
-# Hanley-McNeil AUROC power (same formulas as the v1 audit, git tag v1, eval/audit/p2_power.py).
+# Hanley-McNeil AUROC power (same formulas as the v1 audit, commit 6ebca9bf, eval/audit/p2_power.py).
 def _hm_var(a, n_pos, n_neg):
     q1, q2 = a / (2 - a), 2 * a * a / (1 + a)
     return (a * (1 - a) + (n_pos - 1) * (q1 - a * a) + (n_neg - 1) * (q2 - a * a)) / (n_pos * n_neg)

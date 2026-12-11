@@ -1,4 +1,4 @@
 {
-  "_doc": "SBERT model behind routing's consistency_k3 scorer (routing/scorers.py). The v1 grading threshold that lived here was removed with v1 (git tag v1).",
+  "_doc": "SBERT model behind routing's consistency_k3 scorer (routing/scorers.py). The v1 grading threshold that lived here was removed with v1 (commit 6ebca9bf).",
   "sbert_model": "sentence-transformers/all-MiniLM-L6-v2"
 }

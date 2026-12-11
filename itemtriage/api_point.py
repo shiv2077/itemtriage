@@ -1,7 +1,7 @@
 """Study 1 with its preregistered API models, run after unblinding (PREREG Amendment 1). Exploratory.
 
-The OpenAI key was invalid when Study 1 ran, so the panel was five local models. With a valid key, gpt-4o and
-gpt-4o-mini ran on every item on 24 November 2026, after the test fold was unblinded. This module scores the
+The API panel could not run before unblinding, so Study 1's panel was five local models. gpt-4o and gpt-4o-mini
+ran on every item on 24 November 2026, after the test fold was unblinded. This module scores the
 preregistered seven-model panel with Study 1's own scorers (including ptrue_key) and the two-model API panel,
 and evaluates both on the Study 1 test set. It writes results/itemtriage/api_point.json and never touches
 Study 1's files. Requires `itemtriage.cli collect` after the API pass.

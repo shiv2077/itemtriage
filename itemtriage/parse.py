@@ -18,7 +18,7 @@ def letter_logprobs(top: list, n_options: int) -> tuple[list, int, bool]:
     """Per-letter log probabilities from a first-token top list of {token, logprob}.
 
     Tokens whose stripped, upper-cased text is a letter are pooled by logsumexp. A letter absent from the
-    list takes the lowest returned logprob, an upper bound. Returns (logprobs renormalized over the
+    list takes the lowest returned logprob, an upper bound. Returns (logprobs renormalised over the
     letters, number of letters missing, whether the top-1 token is a letter).
     """
     letters = paths.LETTERS[:n_options]

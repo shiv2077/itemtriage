@@ -1,4 +1,4 @@
-"""Open-weight models through OpenRouter, for the Study 3 job. Exploratory. Label-free.
+"""Open-weight models through OpenRouter. Exploratory. Label-free.
 
 Each call asks OpenRouter to route only to providers that support every requested parameter
 (`provider.require_parameters`). Every response is appended as it arrives to

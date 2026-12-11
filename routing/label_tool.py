@@ -1,4 +1,4 @@
-"""Blind human labeling in the terminal.
+"""Blind human labelling in the terminal.
 
 Shows only question, reference answer, and the cheap model's primary answer. Never a score, a judge
 verdict, or a model name. Verdicts append immediately to data/<split>_human_labels.csv and the tool

@@ -1,6 +1,6 @@
 # itemtriage
 
-[![ci](https://github.com/shiv2077/HalluScope/actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
+[![ci](https://github.com/shiv2077/itemtriage/actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
@@ -9,31 +9,23 @@ panel of models over every multiple-choice item, turns their answers into a risk
 label, and sends the riskiest slice to experts first.
 
 <!-- lede:start -->
-On MMLU-Redux 2.0, a confidential panel of five small local models finds an expert-labelled error every 15.4 [11.9, 21.1] expert-minutes, against 57.8 [48.4, 69.1] for random review. Most of that gain comes from one subject, virology, which holds 41 of the 117 errors. Within subjects, the confidence of the three strongest leaderboard models still beats the item-length control: average precision 0.372 against 0.079.
+On MMLU-Redux 2.0, a confidential panel of five small local models finds an expert-labelled error every 15.4 [11.9, 21.1] expert-minutes, at an assumed 2 minutes per item, against 57.8 [48.4, 69.1] for random review. Most of that gain comes from one subject, virology, which holds 41 of the 117 errors. In an exploratory check on another panel, within subjects, the confidence of the three strongest leaderboard models still beats the item-length control: average precision 0.372 against 0.079.
 <!-- lede:end -->
 
-More: the production design in [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md), every study number with its
+Three studies: Study 1 ranks MMLU-Redux items with a local panel, Study 2 varies panel size and strength, Study 3
+ranks code tasks.
+
+```bash
+pip install ".[gpu]"
+itemtriage run --items examples/items.jsonl --panel examples/panel.local.yaml --out run1
+cat run1/qa_summary.md
+```
+
+More: the system design in [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md), every study number with its
 interval in [docs/RESULTS.md](docs/RESULTS.md), every decision in [docs/DECISIONS.md](docs/DECISIONS.md), and the
 study design in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ![itemtriage as a QA stage: batch scoring, human review, learning](docs/system_design.svg)
-
-## Requirements
-
-A client supplies these values. None has yet, so each is an assumption the design is built against
-([docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#2-requirements)).
-
-<!-- requirements:start -->
-| Requirement | Assumed value | What it drives |
-|---|---|---|
-| Batch size | 10,000 items | calls per batch and the overnight call rate |
-| Review budget | 10% of the batch | items reviewed, and the cutoff as a batch quantile |
-| Reviewer time | 2 minutes per item | expert-hours per batch, the cost that matters |
-| Confidentiality | no retention, no training on items | local or zero-retention providers only |
-| Cost known before a run | a projection and a cap | the cost gate, which refuses to run over the cap |
-| Reproducible | every ranking from stored responses | the cache key: item hash, model snapshot, prompt |
-| Turnaround | overnight, 8 hours | 0.69 calls per second for the API panel's 20,000 calls. The rate limit is a configuration input |
-<!-- requirements:end -->
 
 ## Measured performance
 
@@ -52,7 +44,7 @@ Study 1 numbers come from the MMLU-Redux 2.0 test fold, split by subject and fro
 
 - **Cost of confidentiality, for this panel.** The local panel needs 4.1 [1.7, 8.4] more expert-minutes per error found than the API panel. Open-weight models (Llama 3.3 70B, Qwen3 235B, via OpenRouter) reach 18.0%, +6.2 [+3.3, +9.8] points over local confidence (exploratory).
 - **Most of the gain is one subject.** Virology has 100 items. Without it, the local panel's precision falls to 5.8%, level with the item-length control (5.2%).
-- **Within a subject the ranking still works.** Average precision within subjects is 0.372 [0.271, 0.464] for the three strongest leaderboard models' confidence, against 0.079 for item length (leaderboard panel, Study 2).
+- **Within a subject the ranking still works (exploratory).** Average precision within subjects is 0.372 [0.271, 0.464] for the three strongest leaderboard models' confidence, against 0.079 for item length (leaderboard panel, Study 2).
 - **`run` uses plain confidence.** It reaches 11.8% on the same panel. The table uses the preregistered IRT-weighted version.
 - **Reviewer minutes are assumed.** At 5 or 10 minutes per item, the local panel needs 38.4 or 76.8 ([sensitivity table](docs/SYSTEM_DESIGN.md#6-back-of-envelope)).
 <!-- efficiency:end -->
@@ -94,10 +86,10 @@ From [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#8-failure-modes-ranked-by-wha
 <!-- method:end -->
 - **Frozen subject splits.** Calibration, validation and test are split by subject, hashed once and never
   changed (ADR-023).
-- **Paired intervals.** Every comparison is a paired bootstrap over the same items, 2,000 resamples with seed
-  42, and the budget cutoff is recomputed inside each resample.
-- **Generated documents.** This README's numbers, `docs/RESULTS.md`, the diagrams and the system design numbers
-  are written by scripts. CI regenerates them and fails on any byte of difference (ADR-041).
+- **Paired intervals.** Every comparison is a paired bootstrap, 2,000 resamples with seed 42, with the budget
+  cutoff recomputed in each resample.
+- **Generated documents.** Scripts write this README's numbers, `docs/RESULTS.md` and the diagrams. CI
+  regenerates them and fails on any byte of difference (ADR-041).
 
 ## What the preregistered tests found
 
@@ -115,6 +107,23 @@ From [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#8-failure-modes-ranked-by-wha
 
 The preregistered primary measurement is confirmatory: the ranking beats random review. The preregistered comparisons between scorers did not favour the more complex scorers (confidence over a vote, IRT, hidden states).
 <!-- prereg:end -->
+
+## Requirements
+
+A deployment supplies these values. Until one does, each is an assumption the design is built against
+([docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#2-requirements)).
+
+<!-- requirements:start -->
+| Requirement | Assumed value | What it drives |
+|---|---|---|
+| Batch size | 10,000 items | calls per batch and the overnight call rate |
+| Review budget | 10% of the batch | items reviewed, and the cutoff as a batch quantile |
+| Reviewer time | 2 minutes per item | expert-hours per batch, the cost that matters |
+| Confidentiality | no retention, no training on items | local or zero-retention providers only |
+| Cost known before a run | a projection and a cap | the cost gate, which refuses to run over the cap |
+| Reproducible | every ranking from stored responses | the cache key: item hash, model snapshot, prompt |
+| Turnaround | overnight, 8 hours | 0.69 calls per second for the API panel's 20,000 calls. The rate limit is a configuration input |
+<!-- requirements:end -->
 
 ## Design decisions
 
@@ -143,7 +152,6 @@ What exists:
 - **Label isolation.** Only an allowlisted loader reads the labels, and scorers are not on the list (ADR-025).
 
 What does not exist yet:
-- **A second annotator.** Every human label comes from one person, the author.
 - **Adjudication.** Nothing routes a disagreement to a third person.
 - **Expert review of the flagged items.** No expert has reviewed itemtriage's own queue.
 
@@ -235,13 +243,12 @@ The run writes `ranked.csv`, `review_queue.jsonl`, `qa_summary.md` and `manifest
 
 ## Operations
 
-- **Rerun for free.** A second run on the same items reads every response from the cache and makes no calls. A
-  run stopped partway resumes, and finished calls are not repeated.
+- **Rerun for free.** A second run reads every response from the cache. A stopped run resumes without repeating
+  finished calls.
 - **Cost gate.** `run` projects the API cost before any call and stops above the panel's ceiling. `--yes`
   accepts the projection.
 - **Confidential by default.** A panel with an API model must declare `confidential: false`, or `run` refuses
   it (ADR-037).
-- **Per-stratum budgets.** `--per-stratum` trades precision for coverage of every stratum.
 - **Recalibrate once verdicts exist.** Learn-Then-Test turns verdicts into a risk-controlled cutoff, with the
   sample sizes it needs in `results/itemtriage/calibration.json`. Until then, the budget policy runs alone.
 
@@ -259,7 +266,7 @@ sent to a human. The test split is held-out HaluEval questions, labelled by two 
 | Human check against the judge consensus, 150 rows | kappa 0.828 |
 <!-- routing:end -->
 
-Intervals, the cascade frontier and the risk-controlled lane are in [routing/README.md](routing/README.md).
+Intervals and the cascade frontier are in [routing/README.md](routing/README.md).
 
 ## Known limitations
 
@@ -269,7 +276,7 @@ Intervals, the cascade frontier and the risk-controlled lane are in [routing/REA
 3. **The scorer comparisons did not favour complexity.** The primary measurement beats random review, but confidence did not clearly beat a vote (H1a), hidden states did not help (H2), H4 was inconclusive and H1b could not be computed.
 4. **One annotator.** Every human label, for itemtriage and routing, comes from the author.
 5. **Code (Study 3).** MBPP: consensus reaches 55.0% (base 25.4%), +5.0 points over solve rate: H7 inconclusive ([PREREG_3](docs/PREREG_3.md), [RESULTS](docs/RESULTS.md)).
-6. **Two regimes.** Study 2's leaderboard models answer 5-shot by log-likelihood, unlike the own panel, so the two are never pooled.
+6. **Two regimes.** Study 2's leaderboard models answer 5-shot by log-likelihood, unlike our local panel, so the two are never pooled.
 7. **Correlated models.** Leaderboard models share backbones, so a panel of k carries fewer than k independent votes.
 8. **Subject splits.** 16 of 34 test subjects contain no error, and the split was stratified by each subject's error rate.
 9. **MMLU is in pretraining data.** A model that memorised a wrong key agrees with it confidently.
@@ -277,8 +284,8 @@ Intervals, the cascade frontier and the risk-controlled lane are in [routing/REA
 
 ## Roadmap
 
-1. Coding-task triage, once a sandbox produces per-model verdicts
-   ([docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#13-coding-tasks-design-only), section 13).
+1. Code triage beyond MBPP: larger task sets and planted bugs at scale
+   ([docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#13-coding-tasks), section 13).
 2. A second annotator and adjudication of disagreements.
 3. A stronger self-hosted panel, to measure the real cost of confidentiality.
 4. A larger blind benchmark, for the power H4 lacked.
@@ -289,7 +296,7 @@ Intervals, the cascade frontier and the risk-controlled lane are in [routing/REA
 ```text
 itemtriage/   panel runner, scorers, budget policy, studies, report generators, run command
 routing/      risk routing of model answers
-scripts/      diagram, chart, system design numbers and handoff generators
+scripts/      diagram, chart, system design numbers and routing block generators
 config/       model, grader and pricing configuration
 data/         items, expert labels, frozen splits, panel responses, human labels
 results/      committed outputs of every script
@@ -302,8 +309,7 @@ tests/        unit, claims, diagram and determinism tests
 
 ## Data and licences
 
-The code is under the [MIT licence](LICENSE). Each dataset keeps its own licence, read on 3 December 2026 from
-its dataset card or repository:
+The code is under the [MIT licence](LICENSE). Each dataset keeps its own licence, checked on 3 December 2026:
 
 - **MMLU:** [MIT](https://github.com/hendrycks/test/blob/master/LICENSE).
 - **MMLU-Redux 2.0:** [CC BY 4.0](https://huggingface.co/datasets/edinburgh-dawg/mmlu-redux-2.0). Files derived
@@ -315,7 +321,9 @@ its dataset card or repository:
 - **HaluEval:** the original repository is [MIT](https://github.com/RUCAIBox/HaluEval/blob/main/LICENSE). The
   [pminervini/HaluEval](https://huggingface.co/datasets/pminervini/HaluEval) copy used here lists Apache 2.0.
 
-## Acknowledgments and related work
+The large call logs under `results/` are kept on purpose, so every number regenerates without API calls.
+
+## Acknowledgements and related work
 
 - **MMLU-Redux.** Gema et al., *Are We Done with MMLU?*, NAACL 2025.
 - **platinum-bench.** Vendrow et al., *Do Large Language Model Benchmarks Test Reliability?*, 2025.

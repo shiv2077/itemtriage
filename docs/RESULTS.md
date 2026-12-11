@@ -38,7 +38,7 @@ Preregistered in [`docs/PREREG_2.md`](PREREG_2.md). Panels of k models drawn fro
 
 ![Precision at a 10% budget against panel size](../figures/itemtriage/panel_size.png)
 
-Amendment 1 (2 October 2026, before unblinding): the OpenAI key was invalid, so the panel is the five local models and ptrue_key is undefined and dropped (docs/PREREG.md).
+Amendment 1 (2 October 2026, before unblinding): the API panel could not run before unblinding, so the panel is the five local models and ptrue_key is undefined and dropped (docs/PREREG.md).
 
 ## Exploratory: subject structure
 
@@ -86,7 +86,7 @@ Test fold, 3380 items, 117 positives:
 
 Paired differences in precision at 10%: allocation minus global `conf_w` -4.1 [-6.5, -1.8] points (100.0% of resamples at or below zero), allocation minus global `length` +3.3 [+0.0, +6.8] points (4.2% of resamples at or below zero), allocation minus per-subject budget, `conf_w` +1.2 [+0.0, +2.7] points (2.0% of resamples at or below zero).
 
-### Stronger panels
+## Stronger panels
 
 Exploratory, post-unblinding: these panels ran in December 2026, after the test fold was unblinded on 2 October 2026. Same test set (3380 items, 117 primary positives), Study 1 tie keys. Expert-minutes assume 2 reviewer minutes per item, an assumption.
 
@@ -110,7 +110,7 @@ The 7B model is `Qwen/Qwen2.5-7B-Instruct-GGUF@bb5d59e06d9551d752d08b292a50eb208
 
 Paired differences in precision at 10%: five local models, `conf_w` (Study 1) minus open-weight API panel, `conf` -5.0 [-8.3, -2.4] points (100.0% of resamples at or below zero), five local plus 7B, `conf_w` minus five local models, `conf_w` (Study 1) +0.3 [-1.2, +2.4] points (37.0% of resamples at or below zero), open-weight API panel, `conf` minus gpt-4o panel, `conf` +0.3 [-1.5, +2.4] points (41.6% of resamples at or below zero), open-weight API panel, `conf` minus gpt-4o panel, `conf`, top list truncated +0.3 [-1.5, +2.4] points (41.6% of resamples at or below zero), open-weight API panel, `conf` minus five local models, `conf` +6.2 [+3.3, +9.8] points (0.0% of resamples at or below zero), Qwen2.5-7B (GGUF q4_k_m) alone, `conf` minus five local models, `conf` +2.4 [+0.0, +5.0] points (3.1% of resamples at or below zero).
 
-### Stage-2 checking of the flagged queue
+## Stage 2: checking the flagged queue
 
 Exploratory, post-unblinding: run in December 2026 on the test fold unblinded on 2 October 2026. The queue is the local panel's top 10% of the test fold by `conf_w`, 338 items holding 44 of the 117 primary errors. `openai/gpt-oss-120b` (reasoning capped at 1024 tokens, 1536 output tokens) read each item and its key, never a label, and answered in strict JSON. Cost $0.0144, OpenRouter's reported cost.
 
@@ -122,11 +122,11 @@ Exploratory, post-unblinding: run in December 2026 on the test fold unblinded on
 
 MMLU-Redux has been public since 2024, so the checking model may have seen its labels.
 
-### Study 3: code benchmarks, test split (MBPP)
+## Study 3: code benchmarks
 
-Study 3, preregistered in docs/PREREG_3.md.
+### Test split (MBPP)
 
-Preregistration `docs/PREREG_3.md` sha256 `30f97ae8f4d5fcd3...`, frozen 2026-12-05T23:53:10Z.
+Preregistered in `docs/PREREG_3.md`, frozen 2026-12-05T23:53:10Z, sha256 `30f97ae8f4d5fcd37fe410352e2f8e9880e9bbe32ad3c455f1bfa2be952aeeda`.
 
 Panel `local`: `coder-1.5b`, `coder-3b`, `coder-7b`.
 
@@ -194,7 +194,7 @@ Confidentiality cost (H10), planted labels: `consensus` on local_api minus on lo
 
 Confidentiality cost (H10), real labels: `consensus` on local_api minus on local +0.0 [-7.5, +10.0] points (57.9% of resamples at or below zero).
 
-### Study 3: dev split (HumanEval), scorer checks only
+### Dev split (HumanEval), scorer checks only
 
 Dev split: scorer checks only, not a result.
 
@@ -268,8 +268,8 @@ Confidentiality cost (H10), real labels: `consensus` on local_api minus on local
 
 - Two benchmarks, both with few errors: MMLU-Redux (short multiple-choice items, a 3.5% [2.9, 4.1] error base rate) and 300 platinum GSM8K items with 33 errors, where intervals are wide.
 - MMLU is in pretraining data. A model that memorised a wrong key agrees with it confidently.
-- Study 1's confirmatory panel is five small local models answering zero-shot by letter. The preregistered API models could not run before unblinding, because the OpenAI key was invalid (PREREG Amendment 1). They ran on 24 November 2026, and every result that uses them is exploratory.
-- Study 2's leaderboard panels answer 5-shot by log-likelihood, a different regime from the own panel, so the two are never pooled. Leaderboard models share backbones, and one ability factor dominates their responses, so a panel of k models carries fewer than k independent votes.
+- Study 1's confirmatory panel is five small local models answering zero-shot by letter. The preregistered API models ran on 24 November 2026, after unblinding (PREREG Amendment 1), and every result that uses them is exploratory.
+- Study 2's leaderboard panels answer 5-shot by log-likelihood, a different regime from our local panel, so the two are never pooled. Leaderboard models share backbones, and one ability factor dominates their responses, so a panel of k models carries fewer than k independent votes.
 - Splits are by subject, and 16 of 34 test subjects contain no errors. The split was stratified by each subject's error rate, so the labels of every fold, test included, shaped which subjects went where. The rule was preregistered and no scorer was tuned on it.
 - Expert labels have their own noise. Items labelled `expert` are excluded, not resolved. A blind non-expert check of 150 test items agrees with them at kappa 0.564 [0.229, 0.826]. The flagged half held more human-judged flaws than the random half, 9.3% [4.6, 18.0] against 4.1% [1.4, 11.4], and the intervals overlap.
 - Every human label, for itemtriage and routing, comes from one annotator, the author of this repository. The tools hide every score and verdict, but there is no second annotator to measure agreement between people.

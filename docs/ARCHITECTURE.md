@@ -1,7 +1,7 @@
 # Architecture
 
 itemtriage decides which benchmark items an expert should read first. It never changes a key itself. This
-document explains the study design and the reasoning behind each choice. How itemtriage runs as a production QA
+document explains the study design and the reasoning behind each choice. How itemtriage runs as a QA
 stage is in [`SYSTEM_DESIGN.md`](SYSTEM_DESIGN.md). Numbers live in the generated reports.
 
 ![The study pipeline, label-free until evaluation](itemtriage_architecture.svg)
@@ -23,10 +23,10 @@ precision and recall of the flagged slice at 5, 10 and 20% budgets, not AUROC.
 2. **Split.** Subjects are split into calibration-fit, validation and test, stratified by base rate and frozen
    with a sha256 (`itemtriage/splits.py`). Splitting by subject means a test result is about unseen subjects.
 3. **Responses.** Three sources give per-model answers on every item:
-   - the own panel: five local models answering zero-shot by letter, in two option orders, on a 6 GB GPU
+   - our local panel: five local models answering zero-shot by letter, in two option orders, on a 6 GB GPU
      (`itemtriage/panel_local.py` under the lock in `itemtriage/gpu.py`)
-   - the API panel (`itemtriage/panel_api.py`): `gpt-4o` and `gpt-4o-mini`. The key was invalid when Study 1 ran,
-     so the API panel ran on 24 November 2026, after unblinding, and its results are exploratory
+   - the API panel (`itemtriage/panel_api.py`): `gpt-4o` and `gpt-4o-mini`. The API panel could not run before
+     unblinding. It ran on 24 November 2026, and its results are exploratory
    - a public matrix: 395 Open LLM Leaderboard models, joined to MMLU-Redux by item text
      (`itemtriage/matrix.py`)
 4. **Panels.** Study 2 draws panels from the public matrix by size and strength (`itemtriage/panels.py`).
@@ -34,8 +34,19 @@ precision and recall of the flagged slice at 5, 10 and 20% budgets, not AUROC.
    (`itemtriage/scorers.py`, `itemtriage/panels.py`, `itemtriage/irt.py`).
 6. **Rank.** Items are ranked by score. Ties resolve in expectation, never by row order (`itemtriage/rank.py`).
 7. **Evaluate.** Labels join here, and only here (`itemtriage/evaluate.py`, `explore.py`, `study2.py`).
-8. **Report.** `itemtriage/report.py` writes `reports/itemtriage_report.md` and the README results block from
-   the results JSON. CI regenerates both and fails on any byte difference.
+8. **Report.** `itemtriage/report.py` writes `reports/itemtriage_report.md` and `docs/RESULTS.md` from the
+   results JSON, and `itemtriage/readme.py` writes the README blocks. CI regenerates them and fails on any byte
+   difference.
+
+## Study 3: code tasks
+
+Study 3 asks the same question of coding tasks: which tasks have a wrong test or reference. Each model writes
+several solutions per task. A Docker sandbox runs them against the task's tests, split into assertion units
+(`itemtriage/sandbox.py`, `itemtriage/code_exec.py`). The scorers read only the tasks and the sandbox results
+(`itemtriage/code_scores.py`). `consensus` flags a unit that solutions passing the task's other units still fail.
+Labels are real errors, from EvalPlus's corrected tests, and planted errors (`itemtriage/code_labels.py`). The
+test split is MBPP and the dev split HumanEval. The design was preregistered in `docs/PREREG_3.md` and frozen
+with a sha256 and an OpenTimestamps proof before the test split ran. Results are in `docs/RESULTS.md`.
 
 ## Keeping labels out of the scoring path
 
@@ -104,7 +115,7 @@ On these benchmarks, IRT is a large-panel tool.
 A team that builds a benchmark has no leaderboard matrix before release. The procedure is:
 
 1. Pick a panel by strength first. On MMLU-Redux (exploratory), the strongest panels had higher precision than
-   random ones at every size, and three strong models did as well as ten random ones. Weak panels did about as
+   random ones at every size, and three strong models could not be told apart from ten random ones (H4). Weak panels did about as
    well as the item-length control. Two strong API models scored by confidence were the best measured point, at
    well under a dollar per 1,000 items (exploratory). Add models for coverage only after the strong ones are in.
 2. Run each model once on every item and record its per-option probabilities. Cost is one forward pass per

@@ -33,7 +33,7 @@ def _numbers(name: str) -> set[str]:
 
 def _sources() -> str:
     files = [*ROOT.glob("reports/*.md"), *ROOT.glob("results/*.json"), *ROOT.glob("results/*.md"),
-             *ROOT.glob("results/itemtriage/*.json"), ROOT / "HANDOFF.md"]
+             *ROOT.glob("results/itemtriage/*.json")]
     blocks = BLOCK.findall(ROOT.joinpath("docs", "SYSTEM_DESIGN.md").read_text())
     return "\n".join([*(p.read_text() for p in files if p.exists()), *blocks])
 

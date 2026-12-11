@@ -73,7 +73,7 @@ def run(split: str = "test") -> str | None:
         pairs = [_pair("consensus", hv, cons.loc[qids, "label"].to_numpy()),
                  _pair("judge_a", hv, lab.loc[qids, "judge_a"].to_numpy()),
                  _pair("judge_b", hv, lab.loc[qids, "judge_b"].to_numpy())]
-        L += [f"## Annotator `{annot}`: {len(qids)} labelled rows", "", "| pair | n | agreement | kappa |", "|---|---:|---|---|"]
+        L += [f"## The author: {len(qids)} labelled rows", "", "| pair | n | agreement | kappa |", "|---|---:|---|---|"]
         for pr in pairs:
             L.append(f"| human vs {pr['pair']} | {pr['n']} | {_pct(pr['agreement'])} | {stats.f(pr['kappa'])} |")
         for pr in pairs:

@@ -78,7 +78,7 @@ direction test proving higher value ⇒ higher risk (or documenting why not).
 - **Intervention-evaluation metric**: data is logged; the summary statistic is
   not yet a function (see §4 backlog).
 
-## 3. Exact commands the HUMAN must run (no numbers produced by code review)
+## 3. Commands to reproduce
 
 Activate the env first (`conda activate ml`, or the project venv). API mode
 needs `OPENAI_API_KEY` in `.env`.

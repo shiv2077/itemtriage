@@ -25,7 +25,7 @@ MODELS = {
     "smollm2-1.7b": ("HuggingFaceTB/SmolLM2-1.7B-Instruct", "fp16", "Hugging Face"),
     "granite-3.1-2b": ("ibm-granite/granite-3.1-2b-instruct", "nf4", "IBM"),
     "olmo-2-1b": ("allenai/OLMo-2-0425-1B-Instruct", "fp16", "AI2"),  # reserve
-    "qwen2.5-7b": ("Qwen/Qwen2.5-7B-Instruct", "nf4", "Qwen"),  # Study 3 job, exploratory
+    "qwen2.5-7b": ("Qwen/Qwen2.5-7B-Instruct", "nf4", "Qwen"),  # Study 3, exploratory
     "qwen2.5-7b-gguf": ("Qwen/Qwen2.5-7B-Instruct-GGUF", "gguf", "Qwen"),  # NF4 failed the 5.5 GB gate; AWQ blocked
 }
 QUANT_DESC = {"nf4": "bnb-nf4,double-quant,compute-fp16", "fp16": "fp16", "gguf": "llama.cpp-q4_k_m,all-layers-gpu"}

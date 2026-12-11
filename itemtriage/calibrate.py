@@ -1,7 +1,7 @@
 """H3: fixed cutoffs from calibration against the batch-quantile budget policy, and the Learn-Then-Test risk lane.
 
 Calibration is calibration fit plus validation, known items only. Fixed cutoffs are the 5%, 10% and 20% score
-quantiles there (routing.calibrate.calibrate_budget). On test, the realized flag rate of each cutoff gets a
+quantiles there (routing.calibrate.calibrate_budget). On test, the realised flag rate of each cutoff gets a
 Wilson interval; the budget policy flags exactly ceil(budget x n) by construction. Learn-Then-Test
 (routing.calibrate.calibrate_risk, Hoeffding, delta 0.10) accepts items with score at or below the threshold,
 with risk the primary flaw rate among accepted items. Writes results/itemtriage/calibration.json.

@@ -34,12 +34,12 @@ jobs:
         run: pytest tests -q
       # The routing score step is excluded: it calls the API and downloads SBERT. The committed
       # data/*_scores.csv files are the input.
-      - name: Regenerate routing calibration, report and handoff from committed CSVs
+      - name: Regenerate routing calibration, report and README block from committed CSVs
         run: |
           python -m routing.cli calibrate
           python -m routing.cli agreement --split test
           python -m routing.cli evaluate
-          python scripts/fill_handoff.py
+          python scripts/make_routing_block.py
           python -m routing.cli judge-change
           python -m routing.cli calibration-change
       - name: Recompute itemtriage exploratory results, the API point, Study 2 (from cached IRT fits), the numbers and the report
@@ -66,4 +66,4 @@ jobs:
           python scripts/make_routing_diagram.py
       # Figures under figures/ are excluded because PNG bytes vary across font setups.
       - name: Determinism check
-        run: git diff --exit-code -- reports/ results/*.json results/*.md results/itemtriage/*.json HANDOFF.md README.md docs/SYSTEM_DESIGN.md docs/RESULTS.md docs/LABELS_CODE.md examples/README.md docs/*.svg docs/*.excalidraw
+        run: git diff --exit-code -- reports/ results/*.json results/*.md results/itemtriage/*.json README.md docs/SYSTEM_DESIGN.md docs/RESULTS.md docs/LABELS_CODE.md examples/README.md docs/*.svg docs/*.excalidraw

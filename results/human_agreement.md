@@ -2,7 +2,7 @@
 
 Split `test`, cheap model `gpt-4o-mini`. Agreement carries a Wilson interval, kappa a bootstrap interval (2000 resamples, seed 42). Kappa is over the three-way verdict CORRECT, INCORRECT, AMBIGUOUS.
 
-## Annotator `shiv`: 150 labelled rows
+## The author: 150 labelled rows
 
 | pair | n | agreement | kappa |
 |---|---:|---|---|

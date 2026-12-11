@@ -120,7 +120,7 @@ Two factual questions the model knows → LOW. One forward-looking question the 
 
 ## Limitations
 
-- **Sample size is small.** n=100 for API, effectively n=3 for local-mode "correct" class. AUROC and threshold values have wide confidence intervals; a 500-sample subset on Day 4 buffer time would tighten these.
+- **Sample size is small.** n=100 for API, effectively n=3 for local-mode "correct" class. AUROC and threshold values have wide confidence intervals; a 500-sample subset would tighten these.
 - **Threshold tuned on the same set evaluated.** Classic overfit risk. A clean train/val split (e.g. 80/20) would replace 0.086 with whatever that 20-sample held-out slice yields — possibly different.
 - **Match labels are themselves noisy.** SBERT cosine ≥ 0.35 is the rule, but ~5–7 rows in the 0.20–0.35 cosine band are debatable. Manual relabel of those rows would shift the headline numbers slightly but probably not the qualitative conclusion.
 - **Single dataset.** HalluEval QA only — no TruthfulQA, no FEVER. The reformulation result generalises only as far as the next dataset confirms it.

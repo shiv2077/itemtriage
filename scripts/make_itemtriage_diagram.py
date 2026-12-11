@@ -18,7 +18,7 @@ def build() -> Diagram:
     d.boxes += [
         Box("mmlu", 20, 160, 190, 100, ["MMLU-Redux 2.0", "labels stored", "apart"], DATA),
         Box("gsm", 20, 330, 190, 80, ["platinum GSM8K", "blind H4 test"], DATA),
-        Box("own", 250, 40, 210, 100, ["own panel", "5 local models", "zero-shot"], PANEL),
+        Box("own", 250, 40, 210, 100, ["local panel", "5 local models", "zero-shot"], PANEL),
         Box("api", 250, 160, 210, 100, ["API panel", "gpt-4o, mini", "post-unblinding"], PANEL),
         Box("matrix", 250, 280, 210, 100, ["leaderboard", "395 models,", "335 kept"], PANEL),
         Box("sampler", 510, 290, 200, 90, ["panel sampler", "top, bottom,", "random, lineage"], SCORE),

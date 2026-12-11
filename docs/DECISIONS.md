@@ -8,7 +8,7 @@ Evidence. Where no evidence exists, that is stated plainly rather than implied.
 
 ## ADR-001 to ADR-013: v1 detector (superseded)
 
-**Status:** superseded. The v1 detector was removed from the tree. The code is at commit `beab3101` and the full records are in `docs/history/v1_decisions.md`.
+**Status:** superseded. The v1 detector was removed from the tree. The code is at commit `6ebca9bf` and the full records are in `docs/history/v1_decisions.md`.
 
 - ADR-001: Use uncertainty proxies, not a supervised probe or an LLM-judge verifier
 - ADR-002: Score post-hoc from cached logits, not streaming during decode
@@ -42,7 +42,7 @@ cost along a cheap-to-strong cascade.
 **Alternatives rejected:**
 - *Continue improving the detector*: more features and better weights were the v1 plan, and the
   audit showed the five-feature ensemble never beat mean logprob alone. No amount of ensembling
-  turns an ordering signal into a verdict, and the interview is in three days.
+  turns an ordering signal into a verdict.
 
 **Consequences:** Lift at a 20 percent budget can be modest and still be useful. The cascade
 ceiling is the strong model's own error rate, so conditional fix and break rates are always
@@ -60,12 +60,12 @@ would accept without a budget.
 **Status:** accepted
 
 **Context:** Mean logprob is free but weak, needs a provider that returns logprobs, and hides
-localized errors in long answers. Other signals cost extra calls. The right scorer differs by
+localised errors in long answers. Other signals cost extra calls. The right scorer differs by
 provider and by budget.
 
 **Decision:** A scorer is any function that returns a higher-is-riskier float per output plus a
 cost record measured from logged token counts. Six ship in three cost tiers: mean logprob, min-k
-logprob, length (control), length-residualized logprob at zero extra calls. Self-consistency over
+logprob, length (control), length-residualised logprob at zero extra calls. Self-consistency over
 three resamples costs three extra calls, and P(True) costs one. Every figure shows all of them and the gates flag any
 scorer that does not beat length.
 
@@ -118,7 +118,7 @@ histogram, and the audit's human relabel disagreed with SBERT on 18 of 82 rows. 
 could also see the score. A lift curve on labels that are 20 percent wrong has a 20 percent noise
 floor.
 
-**Decision:** Two LLM judges (`gpt-4o` and `gpt-4.1`, both OpenAI because that is the only API available) each see only question, reference
+**Decision:** Two LLM judges (`gpt-4o` and `gpt-4.1`, both OpenAI, a shared-provider limitation) each see only question, reference
 answer, and candidate answer, and return CORRECT, INCORRECT, or AMBIGUOUS with one sentence. A
 row is labelled only when both agree. Any disagreement or AMBIGUOUS excludes the row from every
 headline number, and the excluded count is always reported with agreement and kappa.
@@ -128,8 +128,8 @@ headline number, and the excluded count is always reported with agreement and ka
   scorer, where it measures agreement between the model's own answers.
 - *Single-rater labels*: no way to measure label noise, and the rater saw the scores.
 
-**Consequences:** Fewer usable rows, the labels are still not human, and both judges come from one provider, so they share failure modes. Human labels on 150 rows
-are the first roadmap item.
+**Consequences:** Fewer usable rows, the labels are still not human, and both judges come from one provider, so they share failure modes. Human labels on 150
+test rows are done: kappa 0.828 against the two-judge consensus (`results/human_agreement.md`).
 
 **Revisit if:** human labels show kappa against the LLM consensus below 0.6.
 
@@ -387,13 +387,13 @@ the out-of-fold probe scores in H2.
 **Evidence:** `docs/PREREG.md`, `itemtriage/evaluate.py::prereg_commit`, `tests/itemtriage/test_guards.py`.
 
 **What the timestamps prove, added 3 December 2026.** The order rests on git commit dates, and the author
-sets those. `docs/PREREG.md` is dated 2 October 2026 03:45 IST (`94cf613d`), Amendment 1 is dated 14:42 the
-same day (`644203f6`), and the panel outputs are dated 3 October (`5fcc14f6`). The first timestamp that someone
+sets those. `docs/PREREG.md` is dated 2 October 2026 03:45 IST (`94cf613d`, now `517704ca`), Amendment 1 is dated 14:42 the
+same day (`644203f6`, now `cef728a3`), and the panel outputs are dated 3 October (`5fcc14f6`, now `4460b4a1`). The first timestamp that someone
 else recorded is a GitHub Actions run on 19 October, after unblinding. Study 2 is weaker on this point.
-`docs/PREREG_2.md` (`069ffd71`) carries the same second as the matrix commit before it (`f9000507`), which
+`docs/PREREG_2.md` (`069ffd71`, now `1b9b3172`) carries the same second as the matrix commit before it (`f9000507`, now `550fcc42`), which
 already held the platinum GSM8K labels, and nothing was pushed until 23 November 23:53 UTC, after the results.
 The Study 2 IRT fits are label-free and may have started before the preregistration was committed. Several
-commits on this branch share a second because they were committed in one batch. Nothing here shows that a
+commits share a second because commits were batched at the end. Nothing here shows that a
 result came first. It also cannot rule it out. Future studies push the preregistration on its own, and wait
 for a CI run to record it, before any model call.
 
@@ -492,7 +492,7 @@ is 5.8% [3.4, 8.5] against 5.2% [2.7, 7.6] for `length`.
 **Status:** accepted
 
 **Context:** Study 2 needs many models answering every MMLU-Redux item, with a spread of ability. On that date the OpenAI
-key was still invalid, and the local GPU runs one small model at a time. Candidate sources were checked on 23 November 2026.
+API panel still could not run, and the local GPU runs one small model at a time. Candidate sources were checked on 23 November 2026.
 `evaleval/EEE_datastore` has no MMLU per-sample files. `Writer/IRT-mislabeled-items` has no MMLU items. The Open
 LLM Leaderboard v1 detail files have per-choice log-likelihoods, but at about 20 MB per model and no licence
 statement. The tinyBenchmarks `lb.pickle` holds binary correctness for 395 of those models on all 14,042 MMLU rows
@@ -555,7 +555,7 @@ only with `study2 --refit-irt`.
 
 **Context:** Routing's correctness labels came from two blind judges, `gpt-4o` and `gpt-4.1`. `gpt-4o` is also the
 strong model in the cascade, so every "all strong" and escalation number partly came from a model grading its own
-answers. Only OpenAI models are available.
+answers. Both are OpenAI models, a shared-provider limitation.
 
 **Decision:** Judge A becomes `gpt-4.1-mini` (priced from OpenAI's model page on 24 November 2026). It re-judged all
 924 calibration and test rows, with the calibration split run first as the pilot. The `gpt-4o` verdicts are
@@ -823,6 +823,8 @@ needs an explicit shared tenant id rather than an exception to the rule.
 
 **Evidence:** `docs/SYSTEM_DESIGN.md` section 3.1, `itemtriage/run.py`.
 
+---
+
 ## ADR-043: Cross-subject budget allocation by a label-free estimate of each subject's error rate
 
 **Status:** accepted 2026-12-04, before any allocation result was computed. Exploratory: the test fold was
@@ -867,12 +869,14 @@ Chosen on validation: `mean_conf_w`.
 
 **Evidence:** `itemtriage/allocate.py`, `results/itemtriage/allocation.json`.
 
+---
+
 ## ADR-044: An open-weight API panel through OpenRouter, with a fixed floor for missing letters
 
 **Status:** accepted 2026-12-04, before any OpenRouter response was parsed. Exploratory: the MMLU test fold was
 unblinded on 2 October 2026.
 
-**Context:** The confidential local panel costs about four times the expert-minutes of the gpt-4o panel. A
+**Context:** The confidential local panel needs 4.1 more expert-minutes per error found (15.4 against 11.3) than the gpt-4o panel. A
 client could instead self-host a large open-weight model. This study serves such models through OpenRouter.
 Providers return different numbers of top log probabilities, and a letter can be absent from the list.
 
@@ -903,6 +907,8 @@ result predicts a self-hosted panel only if the weights and quantisation match.
 be checked.
 
 **Evidence:** `itemtriage/panel_openrouter.py`, `itemtriage/stronger.py`.
+
+---
 
 ## ADR-045: Planted wrong keys for Study 3 code items
 
@@ -936,6 +942,8 @@ to find than real errors: a one-operator mutation can change outputs on every in
 
 **Evidence:** `itemtriage/plant.py`, `data/itemtriage/code/planted.jsonl`.
 
+---
+
 ## ADR-046: Canonical values for comparing code outputs
 
 **Status:** accepted 2026-12-05, before any Study 3 sample was run.
@@ -953,6 +961,8 @@ count as equal; MBPP's tolerance asserts are not flat units, so this does not to
 
 **Evidence:** `itemtriage/code_exec.py`.
 
+---
+
 ## ADR-047: Study 3 labels, split and preregistration freeze
 
 **Status:** accepted 2026-12-05.
@@ -969,16 +979,18 @@ preregistration that is fixed before the test run although the commits are made 
    that file with OpenTimestamps before the test run. `code_eval.run("test")` refuses to run if the hash differs.
 
 **Alternatives rejected:** A random split across both datasets would mix two test styles in each split and
-leave fewer positives for the confirmatory test. Committing the preregistration first would have needed a
-commit before the test run, and commits were batched at the end.
+leave fewer positives for the confirmatory test. The freeze is a sha256 with an OpenTimestamps
+proof rather than a commit, for the reason in ADR-027.
 
 **Evidence:** `data/itemtriage/code/labels.parquet`, `results/itemtriage/prereg3_freeze.json`.
+
+---
 
 ## ADR-048: Local quantisation for Study 3: NF4 for the coders, GGUF for the 7B multiple-choice panel
 
 **Status:** accepted 2026-12-05, before the PREREG_3 freeze.
 
-**Context:** The plan ran Qwen2.5-Coder 3B and 7B as AWQ checkpoints, and the stage 2.1 fallbacks for
+**Context:** The plan ran Qwen2.5-Coder 3B and 7B as AWQ checkpoints, and the fallbacks for
 Qwen2.5-7B-Instruct were AWQ, then GGUF. NF4 on the 7B peaked at 5.74 GB in the smoke test, over the 5.5 GB
 gate. transformers 5.7 loads AWQ only through `gptqmodel` 5 or later, which ships as a source build, and a dry
 run of its install would change torch, transformers and numpy.

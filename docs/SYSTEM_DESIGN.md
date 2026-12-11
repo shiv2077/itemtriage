@@ -15,7 +15,7 @@ a second-order term (section 6).
 ## 2. Requirements
 
 **Functional.**
-- Accept a batch of items: multiple choice now, coding tasks with tests as a design (section 13).
+- Accept a batch of items: multiple choice, and coding tasks with tests (built for Study 3, section 13).
 - Run a model panel on every item.
 - Score and rank the items under a review budget.
 - Produce a review queue.
@@ -82,8 +82,8 @@ Today a failed call stops the run, and a rerun resumes from the cache.
 **Response cache.** Key: `(item_hash, model_snapshot, prompt_version)` (ADR-036). Append-only. A second run on
 the same items makes no calls. Built: `itemtriage/run.py` writes `cache/responses.jsonl` beside each run.
 
-**Execution sandbox.** Design only. It runs a model's solution to a coding task against the task's tests and
-returns a verdict (section 13).
+**Execution sandbox.** Built for Study 3 (`itemtriage/sandbox.py`). It runs a model's solution to a coding task
+against the task's tests and returns a verdict per test unit (section 13).
 
 **Scorer.** A pure function of the response matrix. `conf` when every model returns probabilities,
 `disagree` otherwise, each with its declared tie key (ADR-040). Built: `itemtriage/run.py`, with the study
@@ -223,7 +223,7 @@ What happens after a reviewer confirms a flaw, from verdict to delivery:
 | panel runner for OpenAI and local models, with a cost gate | review queue and its UI |
 | response cache keyed by hash, snapshot and prompt | streaming quantile for continuous intake |
 | scorers, tie keys and the budget policy, global or per stratum | stage-2 checks inside the privacy boundary (the built `verify` uses an API model) |
-| execution sandbox for code (`itemtriage/sandbox.py`) and the Study 3 code scorers | the Bandpass verdict mapping in section 13 |
+| execution sandbox for code (`itemtriage/sandbox.py`) and the Study 3 code scorers | |
 | stage-2 check of a run's review queue (`itemtriage verify`, not confidential) | |
 | run manifest, review queue file and `qa_summary.md` | full QA report with verdicts, fixes and coverage |
 | append-only human labels, agreement reports | monitoring dashboards and alerts |
@@ -246,7 +246,7 @@ What happens after a reviewer confirms a flaw, from verdict to delivery:
 ## 12. Running it
 
 `python3 -m itemtriage.cli run --items items.jsonl --panel panel.yaml --out DIR` runs this pipeline on any
-multiple-choice item set. The README's "Run on your own items" section has a worked example.
+multiple-choice item set. The README's "Quick start" section has a worked example.
 
 ## 13. Coding tasks
 
@@ -254,29 +254,7 @@ Built for Study 3 (`itemtriage/sandbox.py`, `code_exec.py`, `code_scores.py`, AD
 model solution, reference, mutant and test runs in a Docker container with no network, a read-only root, a
 64 MB tmpfs, 512 MB of memory, one CPU, 64 processes, no capabilities, an unprivileged user and a timeout.
 Tests split into assertion units, and the scorers work per unit: `consensus` flags a unit that samples which
-pass the task's other units still fail. The rest of this section is the earlier design for Bandpass verdicts,
-which is not built.
+pass the task's other units still fail.
 
-For coding tasks the panel's answer is a solution, and the sandbox returns a verdict per model and task. The
-scorer is `disagree` on pass or fail. The flaw signal is the pattern where strong models fail and weak models
-pass, because a correct task with correct tests should go the other way.
-
-The sandbox must guarantee isolation (no network, a read-only base image, resource limits), wall-clock and CPU
-time limits, and deterministic tests (fixed seeds, no clock or network reads).
-
-Bandpass verdicts map to flaw evidence as follows. Only PASS and the two FAIL verdicts count as answers.
-PARSE_FAIL, TAMPER, OVERSIZE and TIMEOUT stay separate signals, so a harness problem never looks like
-disagreement about correctness.
-
-| verdict | meaning for one solution | flaw evidence for the task when |
-|---|---|---|
-| PASS | visible and hidden tests pass | weak models PASS while strong models fail: a loose or wrong test |
-| TEST_FAIL | a visible test fails | strong models TEST_FAIL while weak models PASS: a visible test encodes a wrong expectation |
-| HIDDEN_FAIL | visible tests pass, a hidden test fails | a strong model HIDDEN_FAILs while weaker models PASS: the hidden test is wrong or the statement under-specifies it |
-| PARSE_FAIL | the output cannot be parsed | most of the panel PARSE_FAILs: the required output format is ambiguous. One model alone is model noise |
-| ANCHOR_FAIL | the anchoring check fails | several models ANCHOR_FAIL: the task's anchor or reference is inconsistent |
-| TAMPER | the solution modified tests or harness | any TAMPER: the task leaves its tests writable, a sandbox defect rather than an item flaw |
-| OVERSIZE | the output exceeds the size limit | strong models OVERSIZE: the task asks for more than the limit allows |
-| TIMEOUT | the time limit is exceeded | strong models TIMEOUT where the reference finishes: the limit or the task scale is wrong |
-
-This mapping is a design. The Study 3 sandbox returns pass, fail, error or timeout per unit, not these verdicts.
+The sandbox returns pass, fail, error or timeout per unit. The scorers count a unit as passed only on pass,
+so an error or a timeout counts as a failure (`itemtriage/code_scores.py`).

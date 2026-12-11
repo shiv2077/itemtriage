@@ -1,6 +1,6 @@
 # v1 architecture decision records (withdrawn)
 
-These ADRs describe the v1 HRI detector. Its AUROC figures were withdrawn after the audit in `report1.md`. The code is at git tag `v1`.
+These ADRs describe the v1 HRI detector. Its AUROC figures were withdrawn after the audit in `report1.md`. The code is at commit `6ebca9bf`.
 
 ## ADR-001: Use uncertainty proxies, not a supervised probe or an LLM-judge verifier
 
@@ -284,7 +284,7 @@ or the product's flag-rate tolerance changes.
 
 **Status:** accepted — scoped to single-user demo
 
-**Context:** Single-machine interview demo. `backend/app/api/chat.py` holds two `RiskService`
+**Context:** Single-machine demo. `backend/app/api/chat.py` holds two `RiskService`
 instances (`api`, `local`) as module-level globals, each with its own in-process conversation
 history. SQLite (`storage.py`) persists only per-message analysis results, not conversation
 state.

@@ -229,7 +229,7 @@ def main(argv=None):
     s.set_defaults(fn=cmd_route)
     s = sub.add_parser("notes")
     s.set_defaults(fn=lambda _: __import__("routing.notes", fromlist=["x"]).write_phase1_notes())
-    s = sub.add_parser("label", help="blind human labeling in the terminal")
+    s = sub.add_parser("label", help="blind human labelling in the terminal")
     s.add_argument("--split", default="test", choices=data.SPLITS)
     s.add_argument("--n", type=int, required=True)
     s.add_argument("--seed", type=int, required=True)

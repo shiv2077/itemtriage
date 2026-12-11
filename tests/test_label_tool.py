@@ -1,4 +1,4 @@
-"""The labeling prompt shows only question, reference and candidate; never a score or a verdict."""
+"""The labelling prompt shows only question, reference and candidate; never a score or a verdict."""
 
 from __future__ import annotations
 

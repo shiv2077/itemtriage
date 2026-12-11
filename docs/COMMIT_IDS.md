@@ -1,1 +1,1 @@
-Some commit IDs quoted in older files refer to an earlier copy of this repository. docs/commit-ids/map.txt gives the current commit for each of them. The earlier copy is available on request.
+On 9 December 2026 this repository's history was rewritten to remove a committed secrets file and build artefacts. Commit dates were kept. Older files quote the earlier commit IDs. docs/commit-ids/map.txt maps each one to its current commit, and the tools resolve them automatically. The OpenTimestamps proof covers the Study 3 preregistration.

@@ -267,5 +267,5 @@ risk constants in `config/*.json` (never hard-code them in the engine), and run
 
 ## Authors
 
-- **Shivnarayan S** — RA2211003011216
+- **Shivnarayan S**
 - **Guide:** Dr. R.I. Minu, Department of Computing Technologies, SRM Institute of Science and Technology

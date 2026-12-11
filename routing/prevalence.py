@@ -1,7 +1,7 @@
 """Prevalence sensitivity: what review lift and flagged-slice precision look like at production error rates.
 
 Keep every CORRECT test row, subsample INCORRECT rows without replacement to a target prevalence, repeat
-300 times (seeds 0..299), and summarize each metric by its median and 2.5 / 97.5 percentiles across
+300 times (seeds 0..299), and summarise each metric by its median and 2.5 / 97.5 percentiles across
 subsamples. These are subsample intervals, not row bootstraps.
 """
 

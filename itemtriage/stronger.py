@@ -1,4 +1,4 @@
-"""Exploratory, post-unblinding: stronger panels on the Study 1 MMLU-Redux test fold (Study 3 job, Stage 2).
+"""Exploratory, post-unblinding: stronger panels on the Study 1 MMLU-Redux test fold (Study 3).
 
 Two additions to the five-model local panel: a local Qwen2.5-7B-Instruct as a llama.cpp GGUF (ADR-048), and an open-weight API
 panel served by OpenRouter (ADR-044). `responses` builds their per-item letter distributions from the raw

@@ -90,7 +90,7 @@ def render(pr: dict) -> str:
     return "\n".join(L)
 
 
-# Study 3 caps from the job description, per provider and stage.
+# Study 3 spend caps, per provider and stage.
 STUDY3_CAPS = {"openrouter": {"total": 12.0, "stage2": 7.0, "stage4": 5.0},
                "openai": {"total": 8.0, "stage2": 1.0}}
 

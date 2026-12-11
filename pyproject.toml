@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "halluscope-routing"
+name = "itemtriage"
 version = "0.1.0"
 description = "itemtriage ranks benchmark items for expert review under a fixed budget. routing applies the same ranking to model answers."
 readme = "README.md"
@@ -31,14 +31,15 @@ score = ["sentence-transformers==5.4.1"]
 ingest = ["datasets==4.8.3", "huggingface_hub==1.7.1"]
 # Local GPU passes (itemtriage panel_local and hidden). Run in .venv under itemtriage.gpu.GpuLock.
 gpu = ["torch==2.11.0", "transformers==5.7.0", "bitsandbytes==0.50.2", "accelerate==1.13.0", "h5py==3.16.0"]
-# Study 3 stage 2.1 GGUF fallback. llama-cpp-python is the cu124 wheel from
+# Study 3 GGUF fallback for the 7B panel model. llama-cpp-python is the cu124 wheel from
 # https://abetlen.github.io/llama-cpp-python/whl/cu124 (sha256 195ad33a...); torch ships CUDA 13, so CUDA 12 comes from pip.
 gguf = ["llama-cpp-python==0.3.19", "nvidia-cuda-runtime-cu12==12.4.127", "nvidia-cublas-cu12==12.4.5.8"]
 # Study 3: OpenRouter calls and the OpenTimestamps proof of the PREREG_3 freeze. Code runs need Docker.
 study3 = ["httpx==0.28.1", "opentimestamps-client==0.8.0"]
 
 [project.scripts]
-halluscope-route = "routing.cli:main"
+itemtriage = "itemtriage.cli:main"
+itemtriage-route = "routing.cli:main"
 
 [tool.setuptools]
 packages = ["routing", "itemtriage"]

@@ -1,4 +1,4 @@
-"""The supervised secondary scorer `lr`: L2 logistic regression on standardized label-free features.
+"""The supervised secondary scorer `lr`: L2 logistic regression on standardised label-free features.
 
 Fit on calibration fit only, with C chosen from {0.01, 0.1, 1, 10} by primary-class average precision on
 validation. Test labels are never read here. Scores every item.

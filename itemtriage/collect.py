@@ -1,7 +1,7 @@
 """Turn raw panel responses into one row per (item, model). Label-free and deterministic.
 
 API: letter distribution from the first-token top 20; P(True) log-odds from the second call.
-Local: per-order letter logprobs renormalized over letters, mapped back to original options, and averaged
+Local: per-order letter logprobs renormalised over letters, mapped back to original options, and averaged
 over the two orders in probability space. The first raw row per key wins if a pass was repeated.
 """
 

@@ -24,7 +24,7 @@ def _agreement(lab: pd.DataFrame, model: str) -> dict:
 
 def write_phase1_notes(extra: list | None = None) -> str:
     calls = cost.summary()
-    L = ["# Phase 1 notes: data, generations, labels", "",
+    L = ["# Routing notes: data, generations, labels", "",
          "Agreement carries a Wilson interval; kappa a bootstrap interval (2000 resamples, seed 42). Counts are exact.", ""]
     for split in data.SPLITS:
         d = data.load_split(split)
