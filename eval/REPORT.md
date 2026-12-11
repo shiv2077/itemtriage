@@ -1,3 +1,5 @@
+> **Withdrawn.** The numbers in this report were withdrawn after an audit. See `docs/history/report1.md` on the `main` branch.
+
 # HalluScope — HalluEval QA Benchmark Report
 
 *Generated 2026-04-29. Source: `eval/results_api.csv`, `eval/results_local.csv`, `eval/summary.json`.*

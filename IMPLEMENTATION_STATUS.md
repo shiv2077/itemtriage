@@ -30,7 +30,7 @@ direction test proving higher value ⇒ higher risk (or documenting why not).
 ### Stage 2 — token/internal signals
 | Signal | Status | Function |
 |---|---|---|
-| Entropy, mean logprob, logprob variance, confidence decay | **IMPLEMENTED** (pre-existing) | [logprob_metrics.py](backend/app/metrics/logprob_metrics.py), [d.py](backend/app/metrics/d.py), [hri_engine.py](backend/app/risk/hri_engine.py)`._token_entropy` |
+| Entropy, mean logprob, logprob variance, confidence decay | **IMPLEMENTED** (pre-existing) | `backend/app/metrics/logprob_metrics.py`, `backend/app/metrics/d.py`, `backend/app/risk/hri_engine.py` (`_token_entropy`) |
 | Semantic energy | **IMPLEMENTED + corrected** | `internal_metrics.semantic_energy` |
 | Representation Collapse (RCD) | **IMPLEMENTED** (pre-existing) | `internal_metrics.representation_collapse` |
 | **Logit Lens Divergence** | **IMPLEMENTED** | `internal_metrics.logit_lens_divergence_token` + `mean_logit_lens_divergence`; adapter now returns the full per-layer stack + unembed |
@@ -46,7 +46,7 @@ direction test proving higher value ⇒ higher risk (or documenting why not).
 ### HRI / learning / evaluation
 | Item | Status | Where |
 |---|---|---|
-| HRI local & API formulas, sigmoid | **IMPLEMENTED, config-driven** | [hri_engine.py](backend/app/risk/hri_engine.py) |
+| HRI local & API formulas, sigmoid | **IMPLEMENTED, config-driven** | `backend/app/risk/hri_engine.py` |
 | **Fitted (logistic-regression) weights** | **IMPLEMENTED** | [fit_weights.py](eval/fit_weights.py) writes `config/weights.json`; `hri_from_features` consumes it |
 | Train/test split ≥1000 each, disjoint | **IMPLEMENTED** | [build_subset.py](eval/build_subset.py)`--split` |
 | **TruthfulQA** loader + grading path | **IMPLEMENTED, NOT RUN** | `build_subset.py --dataset truthfulqa`; graded by `match.py` |
@@ -78,7 +78,7 @@ direction test proving higher value ⇒ higher risk (or documenting why not).
 - **Intervention-evaluation metric**: data is logged; the summary statistic is
   not yet a function (see §4 backlog).
 
-## 3. Exact commands the HUMAN must run (no numbers produced by code review)
+## 3. Commands to reproduce
 
 Activate the env first (`conda activate ml`, or the project venv). API mode
 needs `OPENAI_API_KEY` in `.env`.

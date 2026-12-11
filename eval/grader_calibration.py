@@ -1,24 +1,24 @@
 """Calibrate the SBERT grader threshold against HUMAN answer-equivalence labels.
 
 The grader decides whether a model's free-form answer is equivalent to the
-dataset reference. Its cosine threshold must be set to agree with HUMANS, not
-to fit a model's output histogram (which makes it model-specific and circular).
+dataset reference. Its cosine threshold must be set to agree with human
+labels, not to fit a model's output histogram (which makes it model-specific and circular).
 
-Given a gold CSV that a human has labelled — columns ``model_answer``,
+Given a hand-labelled gold CSV — columns ``model_answer``,
 ``reference_answer``, ``human_label`` ∈ {correct, incorrect} — this tool:
 
   1. computes SBERT cosine(model_answer, reference_answer) per row,
   2. sweeps thresholds 0.40..0.80 (step 0.01) and, per threshold, reports
      agreement (accuracy) with the human labels, F1 (positive class =
      'incorrect', the hallucination class), and Cohen's kappa,
-  3. prints the threshold that MAXIMISES human agreement (NOT the one that
-     looks bimodal),
+  3. prints the threshold that maximises human agreement, not the one that
+     looks bimodal,
   4. if two annotator files are given, prints inter-annotator kappa,
-  5. saves a small grader_calibration_report.csv (a calibration artifact —
-     NOT a results/summary/REPORT file).
+  5. saves grader_calibration_report.csv, a calibration file, not a results
+     file.
 
-It RUNS on the human's real labels and fabricates nothing. It does NOT modify
-config/grader.json; it prints the exact command to do so after review.
+It does not modify config/grader.json. It prints the command to do so after
+review.
 
 Usage, on hand-labelled files:
     python3 eval/grader_calibration.py --gold eval/gold/gold_annotatorA.csv

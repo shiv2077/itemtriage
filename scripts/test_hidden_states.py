@@ -1,4 +1,4 @@
-"""Verification script for Phase 2 Task 2.1+2.2.
+"""Check that local-mode generation returns hidden-state features.
 
 Runs a tiny local-mode generation and asserts that StandardizedResult
 now carries hidden_states_per_token and logits_per_token with the right

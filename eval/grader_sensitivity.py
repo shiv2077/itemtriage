@@ -3,9 +3,9 @@
 The match/mismatch ground truth for the benchmark is derived from a single
 SBERT cosine threshold (config/grader.json -> sbert_threshold). Because that
 threshold directly determines the positive (hallucination) class, every
-reported AUROC/F1 depends on it. This tool shows the HUMAN how the split moves
-across a range of thresholds so the choice can be justified, instead of being
-silently tuned on the eval labels.
+reported AUROC/F1 depends on it. This tool shows how the split moves across a
+range of thresholds, so the choice can be justified instead of being tuned on
+the eval labels.
 
 It DOES NOT pick a value and DOES NOT modify the input CSV. It prints a table
 and (optionally) saves it.

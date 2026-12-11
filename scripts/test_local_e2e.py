@@ -1,4 +1,4 @@
-"""Verification for Task 2.5 — local mode end-to-end through FastAPI.
+"""Local mode end-to-end through FastAPI.
 
 Uses TestClient so we don't need to spin up a real uvicorn process.
 Runs one POST /chat with evaluation_mode='local' and asserts the

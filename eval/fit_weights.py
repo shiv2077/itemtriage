@@ -1,7 +1,6 @@
 """Fit HRI combination weights by logistic regression on a TRAIN split.
 
-This is what turns HalluScope's "learned combination" from a claim into a
-fact: instead of hand-set heuristic weights, it fits
+Instead of hand-set heuristic weights, it fits
 
     P(hallucination) = sigmoid( sum_i w_i * feature_i + b )
 
@@ -12,8 +11,8 @@ mode block carries its own sigmoid {scale: 1.0, bias: intercept}.
 
 Constraints:
   * Fit on TRAIN only — never the test set you report on.
-  * Writes weights (capability), prints the coefficients; it does NOT compute
-    or record any AUROC/F1. The human evaluates on the held-out test split.
+  * Writes weights and prints the coefficients. It computes no AUROC or F1.
+    Evaluate on the held-out test split separately.
 
 Usage:
     # Fit the local 5-feature HRI on the local TRAIN results, apply to config:

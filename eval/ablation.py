@@ -8,8 +8,8 @@ config/weights.json or a fitted weights file). Reports, for the chosen mode:
     to preserve their total mass) and the delta vs full,
   * single-signal-alone AUROC (each raw feature as the score by itself).
 
-Capability only: it runs on the human's real CSV and prints/saves a table; it
-fabricates nothing and writes no headline files unless --out is given.
+It reads a results CSV and prints a table. It writes a file only when --out is
+given.
 
 Usage:
     python3 eval/ablation.py --csv eval/results_local_test.csv --mode local

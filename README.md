@@ -1,4 +1,4 @@
-This branch holds the earlier HalluScope code. It is not maintained. The current project, itemtriage, is on main and grew out of this work.
+> **Archived.** This branch holds part of the earlier HalluScope code. It is incomplete and does not run as it stands. It is not maintained. Its evaluation numbers were withdrawn (see `docs/history/report1.md` on `main`). The current project, itemtriage, is on `main` and grew out of this work.
 
 # HalluScope
 
@@ -111,46 +111,6 @@ Three layers plus a benchmark harness:
   aggregates them into the HRI and classifies the band, and `services/intervention_service.py`
   decides when to suppress an answer and inject a clarification. A SQLite store
   (`backend/app/storage.py`) persists analysed messages so `/metrics/{id}` survives restarts.
-
----
-
-## Quickstart
-
-**Prerequisites:** Python 3.10+, Node 18+. An OpenAI API key is needed for API mode; local
-mode runs without one (it downloads a small HuggingFace model on first run).
-
-### 1. Backend
-
-```bash
-git clone https://github.com/shiv2077/HalluScope.git
-cd HalluScope
-
-python3 -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -r backend/requirements.txt
-
-cp .env.example .env               # then edit .env and add your OPENAI_API_KEY
-uvicorn backend.app.main:app --reload
-# → http://127.0.0.1:8000   (interactive docs at /docs)
-```
-
-### 2. Frontend
-
-```bash
-cd frontend
-npm install
-npm run dev
-# → http://localhost:5173
-```
-
-The frontend talks to the backend on `127.0.0.1:8000`; CORS is pre-configured for the Vite dev
-server on `5173`.
-
-### 3. Try it
-
-Open `http://localhost:5173`, pick **API** or **Local** mode, and ask a question. Confident,
-answerable questions score LOW; questions the model can't actually know (e.g. future events)
-score HIGH and trigger an intervention.
 
 ---
 
@@ -269,5 +229,5 @@ risk constants in `config/*.json` (never hard-code them in the engine), and run
 
 ## Authors
 
-- **Shivnarayan S** — RA2211003011216
+- **Shivnarayan S**
 - **Guide:** Dr. R.I. Minu, Department of Computing Technologies, SRM Institute of Science and Technology
