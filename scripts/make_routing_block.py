@@ -51,7 +51,8 @@ def rows(report: str, human: str | None) -> list[str]:
     lift = {(r[0].rstrip(" *"), r[1]): r for r in table(section(report, "## Review lift"))}
     casc = [r for r in table(section(report, "## Cascade frontier")) if r[0].rstrip(" *") == best and r[1] == "budget"]
     bp = min(casc, key=lambda r: est(r[5]))        # the best scorer's lowest-error budget point
-    out = ["| Result | Value |", "|---|---|",
+    out = ["Exploratory. Routing has no preregistration, and some of its methods changed after its test results were known "
+           "(ADR-033 to ADR-035).", "", "| Result | Value |", "|---|---|",
            f"| Cheap model's error rate | {point(base_err)} |",
            f"| Lift at a 20% review budget, best scorer (`{best}`) | {point(lift[(best, '0.20')][5])} |",
            f"| Cascade escalating the riskiest {point(bp[4])} of answers | {point(bp[5])} error at {point(bp[6])} per 1,000 "

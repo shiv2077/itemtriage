@@ -1,7 +1,7 @@
 """Study 3 evaluation under docs/PREREG_3.md. Labels join here only.
 
-Refuses to run the test split unless docs/PREREG_3.md matches the sha256 frozen in
-results/itemtriage/prereg3_freeze.json, written (and timestamped with OpenTimestamps) before any test number.
+Refuses to run the test split unless docs/PREREG_3.md, the generations and the sandbox results match the sha256
+values frozen in results/itemtriage/prereg3_freeze.json, written (and timestamped with OpenTimestamps) before any test number.
 Bootstrap: 2,000 resamples, seed 42, shared across scorers so differences are paired. Budget metrics resolve any
 remaining ties in expectation (itemtriage.rank), and each scorer's tie key already folds in a seeded hash.
 Writes results/itemtriage/study3_dev.json (dev split, scorer checks only) and results/itemtriage/study3.json.
@@ -14,7 +14,7 @@ import json
 
 import pandas as pd
 
-from . import code_scores, evaluate, paths
+from . import code_exec, code_scores, codegen, evaluate, paths
 from . import labels as labels_mod
 
 PREREG = paths.ROOT / "docs" / "PREREG_3.md"
@@ -28,8 +28,10 @@ API = ("qwen3-coder", "gpt-4o-mini")
 
 def frozen() -> dict:
     f = json.loads(FREEZE.read_text())
-    if hashlib.sha256(PREREG.read_bytes()).hexdigest() != f["prereg_sha256"]:
-        raise SystemExit("docs/PREREG_3.md differs from the frozen preregistration; refusing the test evaluation")
+    for path, k in ((PREREG, "prereg_sha256"), (codegen.GENERATIONS, "generations_sha256"),
+                    (code_exec.SAMPLES, "exec_samples_sha256")):
+        if hashlib.sha256(path.read_bytes()).hexdigest() != f[k]:
+            raise SystemExit(f"{path.name} differs from the frozen preregistration; refusing the test evaluation")
     return f
 
 
@@ -54,7 +56,13 @@ def block(df, label: str, pairs: list[tuple[str, str]]) -> dict:
 
 def run(split: str = "test", panels: dict | None = None) -> dict:
     f = frozen() if split == "test" else None
-    panels = panels or (f["panels"] if f else {"local": list(LOCAL), "local_api": [*LOCAL, *API]})
+    out = score_split(split, panels or (f["panels"] if f else {"local": list(LOCAL), "local_api": [*LOCAL, *API]}), f)
+    path = OUT if split == "test" else DEV_OUT
+    path.write_text(json.dumps(out, indent=1, sort_keys=True, default=float) + "\n")
+    return out
+
+
+def score_split(split: str, panels: dict, f: dict | None) -> dict:
     out = {"split": split, "panels": panels, "label": "Study 3, preregistered in docs/PREREG_3.md" if f else
            "Dev split: scorer checks only, not a result", "prereg": f, "results": {}}
     for pname, models in panels.items():
@@ -72,7 +80,5 @@ def run(split: str = "test", panels: dict | None = None) -> dict:
             S = {"consensus_local": code_scores.keys(ka, "consensus"), "consensus_local_api": code_scores.keys(kb, "consensus")}
             out.setdefault("confidentiality_cost", {})[ls] = evaluate.evaluate_scorers(
                 y, S, evaluate.boot_indices(len(y)), [("consensus_local_api", "consensus_local")])
-    path = OUT if split == "test" else DEV_OUT
-    path.write_text(json.dumps(out, indent=1, sort_keys=True, default=float) + "\n")
     return out
 

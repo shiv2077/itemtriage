@@ -6,7 +6,8 @@
 - output_agree: per flat unit, the samples' most common canonical output, when it differs from the expected value,
   scores the share of samples giving it. Task score is the maximum.
 - grader_flags: 1 if the reference fails its tests, a null submission passes, or the reference is flaky.
-- mutation: 1 minus the share of reference mutants the tests kill (0 when the reference has no mutation site).
+- mutation: 1 minus the share of reference mutants the tests kill. NaN when the reference has no mutation site.
+  `keys` ranks those tasks last, at 0, as PREREG_3 fixed.
 - length (prompt characters) and random: controls.
 Each scorer has a declared tie key (TIE), and a seeded hash orders anything still tied, never row order.
 """
@@ -87,7 +88,7 @@ def build(models: list[str], items: list[dict] | None = None) -> pd.DataFrame:
         rows.append({"task_id": t["task_id"], "split": t["split"], "dataset": t["dataset"], "samples": len(s),
                      "solve_rate": 1.0 - sr, "consensus": cons, "single_unit": single,
                      "output_agree": output_agree(list(s["outputs"]), ch.get("expected_canon")),
-                     "grader_flags": flags, "mutation": 0.0 if ms is None else 1.0 - ms, "mutation_defined": ms is not None,
+                     "grader_flags": flags, "mutation": np.nan if ms is None else 1.0 - ms, "mutation_defined": ms is not None,
                      "length": float(len(codegen.prompt(t))), "random": seeded_hash(t["task_id"], "random"),
                      "hash": seeded_hash(t["task_id"])})
     return pd.DataFrame(rows)
@@ -96,13 +97,18 @@ def build(models: list[str], items: list[dict] | None = None) -> pd.DataFrame:
 def keys(df: pd.DataFrame, name: str) -> tuple[np.ndarray, np.ndarray]:
     """(score, tie key) with the seeded hash folded into the tie key, so no exact ties remain."""
     tie = TIE[name]
+    s1 = df[name].to_numpy(float)
+    if name == "mutation":
+        s1 = np.where(df["mutation_defined"], s1, 0.0)  # no mutant to kill is no evidence of a weak test: rank last
+    if np.isnan(s1).any():
+        raise ValueError(f"{name} is undefined for {int(np.isnan(s1).sum())} tasks")
     h = df["hash"].to_numpy(float)
     if tie == "hash":
-        return df[name].to_numpy(float), h
+        return s1, h
     order = np.lexsort((h, df[tie].to_numpy(float)))     # by the tie scorer, then the hash
     s2 = np.empty(len(df))
     s2[order] = np.arange(len(df), dtype=float)
-    return df[name].to_numpy(float), s2
+    return s1, s2
 
 
 def describe(df: pd.DataFrame) -> dict:

@@ -120,7 +120,8 @@ def evaluate_fold(t: pd.DataFrame, est: list[str], budget: float, pairs: list[tu
 
 def run(test: bool = False, budget: float = evaluate.PRIMARY_BUDGET) -> dict:
     """test=False chooses the estimator on validation. test=True evaluates the choice once on the test fold and
-    refuses unless ADR-043 already records that choice."""
+    refuses unless allocation.json already records that choice from an earlier validation run (ADR-043)."""
+    recorded = json.loads(OUT.read_text()).get("chosen") if OUT.exists() else None
     f = evaluate.frame(caller="itemtriage.allocate")
     f = f[f["flaw_primary"].notna()].sort_values("item_id").reset_index(drop=True)
     f["other"] = confident_other(f["item_id"].to_numpy())
@@ -131,8 +132,9 @@ def run(test: bool = False, budget: float = evaluate.PRIMARY_BUDGET) -> dict:
     out = {"label": LABEL, "budget": budget, "estimators": list(ESTIMATORS), "adr": "ADR-043",
            "validation": v, "validation_precision": vp, "chosen": chosen}
     if test:
-        if f"Chosen on validation: `{chosen}`" not in (paths.ROOT / "docs" / "DECISIONS.md").read_text():
-            raise SystemExit(f"record `{chosen}` in ADR-043 before the test evaluation")
+        if chosen != recorded:
+            raise SystemExit(f"{OUT.name} records {recorded!r} as the validation choice, not {chosen!r}. Run `allocate` "
+                             "without --test first")
         a = f"alloc:{chosen}"
         out["test"] = evaluate_fold(tst, [chosen], budget,
                                     [(a, "global_conf_w"), (a, "per_subject_conf_w"), (a, "global_length")])

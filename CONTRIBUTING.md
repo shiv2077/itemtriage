@@ -51,7 +51,8 @@ because PNG bytes vary with the installed fonts. The Study 2 step takes about ha
 under the single-GPU lock in `itemtriage/gpu.py`. Rebuilding the Study 2 matrix needs the network
 (`python3 -m itemtriage.cli matrix --download`), and refitting its IRT panels takes hours
 (`python3 -m itemtriage.cli study2 --refit-irt`). The seven-model API-panel fit is cached the same way
-(`python3 -m itemtriage.cli api-point --refit-irt`), because L-BFGS-B lands on slightly different optima
+(`python3 -m itemtriage.cli api-point --refit-irt`), and so are the two Study 3 panels
+(`python3 -m itemtriage.cli stronger --refit-irt`), because L-BFGS-B lands on slightly different optima
 under different BLAS builds.
 
 ## Repository layout

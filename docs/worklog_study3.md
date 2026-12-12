@@ -76,3 +76,17 @@ Stage-2 check of the local panel's top 10% (`results/itemtriage/stage2.json`): 3
 the stage-1 order at the same n.
 
 Study 3 is in `results/itemtriage/study3.json`, and the dev split checks are in `results/itemtriage/study3_dev.json`.
+
+## 2026-12-12 Sandbox recheck
+
+The sandbox was rebuilt so that a solution cannot forge a verdict (ADR-049). `scripts/sandbox_recheck.py` reran all
+17,730 samples, the grader checks and the mutants in it, and compared them with the committed files.
+
+- No unit verdict changed (75,150 units), and no grader check or mutation score changed. The published Study 3 files
+  stay as they are. H7 to H10 scored from the new runs equal the published numbers.
+- None of the six attack submissions passed on any of the 591 tasks.
+- The captured outputs differ on 7 tasks: humaneval/100, /123, /129, /139, /157, mbpp/128 and /417. Verdicts and
+  scores do not move.
+- With 6 workers, 6 units of humaneval/129 went from "fail" to "timeout". Its failing solutions need about 9 of the
+  10 seconds allowed. The task's samples were rerun with one worker and gave "fail" again, as published. The saved
+  comparison uses that rerun.

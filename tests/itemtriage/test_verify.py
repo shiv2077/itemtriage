@@ -71,3 +71,59 @@ def test_verify_cost_gate_needs_yes(tmp_path, mocked):
     (None, "stop", False)])
 def test_parse_verdict(text, fr, ok):
     assert (verify.parse_verdict(text, fr, 4) is not None) == ok
+
+
+def test_failed_calls_are_not_cached_and_are_asked_again(tmp_path, mocked, monkeypatch):
+    items, _ = _items(tmp_path, n=40, planted=4)
+    out = tmp_path / "out"
+    run.run(items, _panel(tmp_path, OPEN), out)
+    ok = panel_openrouter.call
+    n = {"calls": 0}
+
+    def flaky(body):
+        n["calls"] += 1
+        if n["calls"] == 1:
+            return {"error": {"message": "busy"}}, 0.01
+        if n["calls"] == 2:
+            return {"choices": []}, 0.01
+        if n["calls"] == 3:
+            raise ValueError("not json")
+        return ok(body)
+
+    monkeypatch.setattr(panel_openrouter, "call", flaky)
+    r = verify.run_queue(out, "mock/model")
+    assert r["errors"] == 3 and r["items"] == 4
+    assert len((out / "cache" / "verify.jsonl").read_text().splitlines()) == 1
+    q = [json.loads(x) for x in (out / "review_queue.jsonl").read_text().splitlines()]
+    assert sum("error" in x["verify"] for x in q) == 3
+    again = verify.run_queue(out, "mock/model")
+    assert again["calls"] == 3 and again["errors"] == 0
+
+
+def test_the_queue_is_replaced_in_one_step(tmp_path, mocked, monkeypatch):
+    items, _ = _items(tmp_path, n=40, planted=4)
+    out = tmp_path / "out"
+    run.run(items, _panel(tmp_path, OPEN), out)
+    before = (out / "review_queue.jsonl").read_text()
+
+    def stopped(src, dst):
+        raise KeyboardInterrupt
+
+    with monkeypatch.context() as mp:
+        mp.setattr(verify.os, "replace", stopped)
+        with pytest.raises(KeyboardInterrupt):
+            verify.run_queue(out, "mock/model")
+    assert (out / "review_queue.jsonl").read_text() == before
+    verify.run_queue(out, "mock/model")
+    assert '"verify"' in (out / "review_queue.jsonl").read_text()
+
+
+def test_a_cache_line_cut_short_is_asked_again(tmp_path, mocked):
+    items, _ = _items(tmp_path, n=40, planted=4)
+    out = tmp_path / "out"
+    run.run(items, _panel(tmp_path, OPEN), out)
+    verify.run_queue(out, "mock/model")
+    c = out / "cache" / "verify.jsonl"
+    c.write_text(c.read_text()[:-30])
+    assert verify.run_queue(out, "mock/model")["calls"] == 1
+    assert verify.run_queue(out, "mock/model")["calls"] == 0

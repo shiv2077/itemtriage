@@ -28,6 +28,12 @@ def pt(d: dict, k: int = 1) -> str:
     return f"{100 * d['est']:.{k}f}%"
 
 
+def to(d: dict, k: int = 1, f: float = 100, sign: bool = False) -> str:
+    """The interval of d as "1.2 to 3.4"."""
+    s = "+" if sign else ""
+    return f"{f * d['lo']:{s}.{k}f} to {f * d['hi']:{s}.{k}f}"
+
+
 def fill(text: str, name: str, body: str) -> str:
     """Replace the body between a block's markers. Raises if the markers are missing."""
     a, b = f"<!-- {name}:start -->", f"<!-- {name}:end -->"
@@ -55,22 +61,21 @@ def _sources() -> dict:
     return {"n": _load(SYSTEM_NUMBERS), "E": _load(evaluate.EVAL_OUT), "X": _load(explore.OUT), "S2": _load(study2.OUT),
             "C": _load(calibrate.CAL_OUT), "H2": _load(evaluate.H2_OUT), "U": _load(paths.RESULTS / "unblinding.json"),
             "R": _load(explore.EXAMPLE_OUT), "F": _load(paths.RESULTS / "api_snapshots.json"),
-            "ST": _load(paths.RESULTS / "stronger.json")}
+            "ST": _load(paths.RESULTS / "stronger.json"), "S3": _load(paths.RESULTS / "study3.json")}
 
 
 def lede(s: dict) -> str:
-    n, E, X, S2 = s["n"], s["E"], s["X"], s["S2"]
+    n, E, X = s["n"], s["E"], s["X"]
     m = str(n["assumptions"]["reviewer_minutes_per_item"]["value"])
     loc, rnd = n["panels"]["local panel, conf_w (confidential)"], n["panels"]["random review"]
     vir = next(r for r in X["per_subject"] if r["subject"] == "virology")
     P = E["classes"]["primary"]
     return (f"On MMLU-Redux 2.0, a confidential panel of {WORDS.get(len(E['panel']), len(E['panel']))} small local models finds an expert-labelled "
             f"error every {num(loc['expert_minutes_per_error'][m], 1)} expert-minutes, at an assumed {float(m):g} minutes per "
-            f"item, against {num(rnd['expert_minutes_per_error'][m], 1)} for random review. Most of that gain comes from one subject, "
-            f"virology, which holds {vir['positives']} of the {P['positives']} errors. In an exploratory check on another "
-            f"panel, within subjects, the confidence of the three strongest leaderboard models still beats the item-length control: average precision "
-            f"{_cell(S2['curves']['conf']['within_subject_ap'], 'top', 3)['est']:.3f} against "
-            f"{S2['length_control']['within_subject_ap']['est']:.3f}.")
+            f"item, against {num(rnd['expert_minutes_per_error'][m], 1)} for random review. Those intervals resample "
+            f"items. With whole subjects resampled (exploratory), the panel's is {to(loc['subject_cluster']['expert_minutes_per_error'][m], 1, 1)}. "
+            f"Most of that gain comes from one subject, virology, which holds {vir['positives']} of the "
+            f"{P['positives']} errors.")
 
 
 def requirements(s: dict) -> str:
@@ -95,7 +100,7 @@ def efficiency(s: dict) -> str:
     sens = [str(v) for v in n["assumptions"]["reviewer_minutes_per_item"]["sensitivity"]]
     rows = n["panels"]
     order = (("random review", "Random review", "baseline", "none"),
-             ("local panel, conf_w (confidential)", "Local panel, confidential", "confirmatory", "$0 API, local 6 GB GPU"),
+             ("local panel, conf_w (confidential)", "Local panel, confidential", "preregistered metric", "$0 API, local 6 GB GPU"),
              ("API panel, conf", "Two API models", "exploratory, post-unblinding",
               f"${n['model_cost_usd']['API panel, conf']:.2f}"))
     L = ["| Review order | Status | Precision at 10% | Expert-minutes per error found | Model cost per "
@@ -103,15 +108,20 @@ def efficiency(s: dict) -> str:
     for key, name, status, cost in order:
         r = rows[key]
         L.append(f"| {name} | {status} | {pct(r['precision_at_10'])} | {num(r['expert_minutes_per_error'][m], 1)} | {cost} |")
-    loc = rows["local panel, conf_w (confidential)"]["expert_minutes_per_error"]
+    local = rows["local panel, conf_w (confidential)"]
+    loc, cl = local["expert_minutes_per_error"], local["subject_cluster"]
     vir = next(r for r in X["per_subject"] if r["subject"] == "virology")
     V = X["virology_excluded"]["scorers"]
     P = E["classes"]["primary"]
     L += ["", "![Expert-minutes per error found, by review order](docs/headline_chart.svg)", "",
-          f"- **Cost of confidentiality, for this panel.** The local panel needs "
+          f"- **Whole subjects resampled (exploratory).** The table resamples items, as preregistered. By subject, the local "
+          f"panel's precision is {to(cl['precision_at_10'])}%, its expert-minutes {to(cl['expert_minutes_per_error'][m], 1, 1)}, "
+          f"and its lead over length {to(E['subject_cluster']['paired_precision_diff']['conf_w-length'], sign=True)} points "
+          f"(by item, {to(E['subject_cluster']['item_level_conf_w-length'], sign=True)}).",
+          f"- **Cost of confidentiality, for this panel (exploratory).** The local panel needs "
           f"{num(n['cost_of_confidentiality_minutes_per_error'][m], 1)} more expert-minutes per error found than the API "
           "panel. " + _stronger(s.get("ST")),
-          f"- **Most of the gain is one subject.** Virology has {vir['items']} items. Without it, the local panel's "
+          f"- **Most of the gain is one subject (exploratory).** Virology has {vir['items']} items. Without it, the local panel's "
           "precision falls to "
           f"{pt(V['conf_w']['precision_0.1'])}, level with the item-length control ({pt(V['length']['precision_0.1'])}).",
           f"- **Within a subject the ranking still works (exploratory).** Average precision within subjects is "
@@ -153,8 +163,8 @@ def panel(s: dict) -> str:
     S2 = s["S2"]
     c = {(r["stratum"], r["k"]): r for r in S2["curves"]["disagree"]["precision_0.1"]}
     ks = (1, 3, 10)
-    L = [f"Panels of k models drawn from {S2['models']} Open LLM Leaderboard models, scored by the share of the panel "
-         "that misses the key. Precision at a 10% budget:", "",
+    L = [f"Exploratory, post-unblinding. Panels of k models drawn from {S2['models']} Open LLM Leaderboard models, scored by the share of the panel "
+         "that misses the key. Precision at a 10% budget on the MMLU-Redux test fold:", "",
          "| Panel | " + " | ".join(f"k = {k}" for k in ks) + " |", "|---|" + "---|" * len(ks)]
     for st, name in (("top", "strongest k"), ("random", "random k"), ("bottom", "weakest k")):
         L.append(f"| {name} | " + " | ".join(pt(c[(st, k)]) for k in ks) + " |")
@@ -182,7 +192,7 @@ def scale(s: dict) -> str:
          f"{pt(C['fixed_cutoffs']['conf_w']['0.1']['test_flag_rate'])} of test items, not 10%. The budget policy flags "
          "exactly its budget.",
          f"- **Flaws clustered by topic.** A global budget spends much of its review on virology. Per-subject budgets fix "
-         f"coverage, at a cost: precision falls from {pt(b['global_precision'])} to {pt(b['stratum_precision'])}."]
+         f"coverage, at a cost (exploratory): precision falls from {pt(b['global_precision'])} to {pt(b['stratum_precision'])}."]
     if kappa is not None:
         L.append(f"- **Reviewer error.** A blind check agreed with the expert labels at kappa {kappa:.3f}. The fix is a "
                  "double-reviewed share, with kappa tracked per reviewer.")
@@ -209,11 +219,10 @@ def method(s: dict) -> str:
          f"test evaluation, and its amendment {h2:.0f} hours before (`results/itemtriage/unblinding.json`, ADR-027). "
          f"`docs/PREREG_2.md` was committed {h3:.1f} hours before the Study 2 results"
          + (", in the same second as the data commit that already held the platinum labels" if same else "") + "."
-         + (f" At that point only the platinum file's `cleaning_status` counts ({seen[1]} rejected, {seen[2]} revised, "
-            f"{seen[3]} items) and the text join rate had been seen, and no scorer had been evaluated against them "
+         + (f" Only the platinum `cleaning_status` counts ({seen[1]} rejected, {seen[2]} revised, "
+            f"{seen[3]} items) and the text join rate had been seen by then, and no scorer had been evaluated "
             "([docs/PREREG_2.md](docs/PREREG_2.md))." if seen else "")
-         + " These are the author's own commit times. The first timestamp recorded by anyone else is a CI run after "
-         "unblinding.",
+         + " These are the author's own commit times. The first outside timestamp is a CI run after unblinding.",
          f"- **An unblinding record.** The test fold was first evaluated on {unblind:%-d %B %Y}. Everything added after "
          "that is labelled exploratory.",
          f"- **A blind second benchmark.** Study 2's confirmatory test ran on {S2['gsm8k']['items']} platinum GSM8K items, "
@@ -229,14 +238,13 @@ def prereg(s: dict) -> str:
     held = {True: "held", False: "did not hold"}
     h1b = re.findall(r"\d+", E["h1b"]["reason"])
     h1b = (h1b[0], h1b[-1])
-    lift_ok = P["lift_0.1"]["lo"] > 1
+    lift_c = E["subject_cluster"]["scorers"]["conf_w"]["lift_0.1"]
     d2 = H2["result"]["paired_precision_diff"]["lr_probe-lr"]["est"]
     h6 = ". ".join(f"`{k}`: " + (f"from k = {v['crossing_k']}" if v["crossing_k"] else "no crossing in range")
                    for k, v in S2["h6"].items() if v["rows"])
     L = ["| Hypothesis, in plain words | Result | Note |", "|---|---|---|",
-         f"| The local panel's ranking finds more errors than random review (primary measurement) | confirmatory, "
-         f"{'beats random' if lift_ok else 'not shown to beat random'} | precision {pt(P['precision_0.1'])} at 10%, "
-         f"lift {num(P['lift_0.1'], 2)} over random |",
+         f"| Precision of the local panel's ranking at a 10% budget (primary metric) | preregistered metric, no decision rule "
+         f"| precision {pt(P['precision_0.1'])}, lift {num(P['lift_0.1'], 2)} (by subject, exploratory: {to(lift_c, 2, 1)}) |",
          f"| Panel confidence beats a vote count and an IRT score (H1a) | {held[E['h1a']['holds']]} | ahead of the vote by "
          f"{100 * c['conf_w-disagree']['est']:+.1f} points, interval reaching zero, and of IRT by "
          f"{100 * c['conf_w-irt_small']['est']:+.1f} |",
@@ -248,13 +256,40 @@ def prereg(s: dict) -> str:
          f"{pt(C['fixed_cutoffs']['conf_w']['0.1']['test_flag_rate'])} of test items, not 10% |",
          f"| Three strong models beat ten random ones (H4) | {h4g['verdict']} | platinum GSM8K, confirmatory. MMLU-Redux, "
          f"exploratory: {h4m['verdict']} |",
-         "| The smallest panel that keeps 80% of the full panel's precision (H5) | reported a quantity | "
+         "| The smallest panel that keeps 80% of the full panel's precision (H5) | exploratory, reported a quantity | "
          + (f"k = {h5['smallest_k']}" if h5["smallest_k"] else "none in range") + " |",
-         f"| A small-panel IRT score overtakes the vote as panels grow (H6) | reported a quantity | {h6} |",
-         "", ("The preregistered primary measurement is confirmatory: the ranking beats random review. " if lift_ok else "")
-         + "The preregistered comparisons between scorers did not favour the more complex scorers (confidence over a "
-         "vote, IRT, hidden states)."]
+         f"| A small-panel IRT score overtakes the vote as panels grow (H6) | exploratory, reported a quantity | {h6} |",
+         *_study3_rows(s["S3"]),
+         "", "`PREREG.md` set no test against random review, so the first row is a measurement, not a verdict. No added "
+         "complexity clearly won."]
     return "\n".join(L)
+
+
+def _study3_rows(r: dict | None) -> list[str]:
+    """H7 to H10, read by PREREG_3's rules, with paired 95% intervals."""
+    if r is None:
+        return []
+    from .report import hypothesis
+
+    def d(p, ls):
+        return r["results"][p][ls]["paired_precision_diff"]["consensus-solve_rate"]
+
+    def cost(ls):
+        return r["confidentiality_cost"][ls]["paired_precision_diff"]["consensus_local_api-consensus_local"]
+
+    def show(x):
+        return f"{100 * x['est']:+.1f} points ({to(x, sign=True)})"
+
+    a, b = d("local", "planted"), d("local_api", "planted")
+    same = hypothesis(a) if hypothesis(a) == hypothesis(b) else f"{hypothesis(a)} (local), {hypothesis(b)} (with API)"
+    return [f"| On code, consensus beats solve rate on real errors (H7) | {hypothesis(d('local', 'real'))} | "
+            f"confirmatory, {show(d('local', 'real'))} |",
+            f"| The same, with API models (H8) | {hypothesis(d('local_api', 'real'))} | {show(d('local_api', 'real'))} |",
+            f"| The same, on planted errors (H9) | {same} | local {show(a)}, with API {show(b)}: solve rate "
+            "beat consensus |" if "reversed" in same else
+            f"| The same, on planted errors (H9) | {same} | local {show(a)}, with API {show(b)} |",
+            f"| Cost of confidentiality on code (H10) | no decision rule | API models add {show(cost('real'))} on real errors, "
+            f"{show(cost('planted'))} on planted |"]
 
 
 def labels_block(s: dict) -> str:
@@ -306,10 +341,8 @@ def run_output(s: dict) -> str:
                f"Of the planted wrong keys {', '.join(f'`{p}`' for p in PLANTED)}, the run flagged "
                f"{', '.join(f'`{p}`' for p in hit) or 'none'}.")
     return "\n".join([
-        "Output of the same command with `--out examples/output`, from a real run (`examples/output/qa_summary.md`, "
-        "closing note left out):", "", "```text", *body, "```", "",
-        f"{verdict} The run took {man['wall_seconds']:,.0f} seconds of wall time. Scoring is the GPU-seconds above. The "
-        "rest is model loading and any download, which the run does not time separately."])
+        "From a real run (`examples/output/qa_summary.md`, closing note left out):", "", "```text", *body, "```", "",
+        f"{verdict} The run took {man['wall_seconds']:,.0f} seconds, mostly model loading and download."])
 
 
 def example_outcome() -> str:
@@ -337,19 +370,16 @@ def limitations(s: dict) -> str:
     X = s["X"]
     zero = [r for r in X["per_subject"] if r["positives"] == 0]
     return "\n".join([
-        "1. **Most of the global gain is virology.** Without it, the local panel is level with item length.",
-        "2. **API results are exploratory.** The API models ran on 24 November 2026, after the test fold was unblinded.",
-        "3. **The scorer comparisons did not favour complexity.** The primary measurement beats random review, but "
-        "confidence did not clearly beat a vote (H1a), hidden states did not help (H2), H4 was inconclusive and H1b "
-        "could not be computed.",
+        "1. **Most of the global gain is virology (exploratory).** Without it, the local panel is level with item length.",
+        "2. **API results are exploratory.** The API models ran after the test fold was unblinded.",
+        "3. **The scorer comparisons did not favour complexity** (H1a, H2 and H4 above).",
         "4. **One annotator.** Every human label, for itemtriage and routing, comes from the author.",
         _code_limit(_load(paths.RESULTS / "study3.json")),
         "6. **Two regimes.** Study 2's leaderboard models answer 5-shot by log-likelihood, unlike our local panel, so the "
         "two are never pooled.",
-        "7. **Correlated models.** Leaderboard models share backbones, so a panel of k carries fewer than k independent "
-        "votes.",
+        "7. **Correlated models.** Leaderboard models share backbones, so k models are fewer than k independent votes.",
         f"8. **Subject splits.** {len(zero)} of {len(X['per_subject'])} test subjects contain no error, and the split was "
-        "stratified by each subject's error rate.",
+        "stratified by error rate.",
         "9. **MMLU is in pretraining data.** A model that memorised a wrong key agrees with it confidently."])
 
 

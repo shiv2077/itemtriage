@@ -16,7 +16,7 @@
   python3 -m itemtriage.cli label --annotator NAME    blind 150-item spot check
   python3 -m itemtriage.cli matrix [--download]   Study 2 response matrix (network only with --download)
   python3 -m itemtriage.cli study2 [--refit-irt]  Study 2 panels, metrics, figure (IRT refit takes hours)
-  python3 -m itemtriage.cli run --items X.jsonl --panel P.yaml --out DIR   rank your own items for review
+  python3 -m itemtriage.cli run --items X.jsonl --panel P.yaml --out DIR [--blind] [--cache-only]   rank your own items
   python3 -m itemtriage.cli api-point [--refit-irt]  Study 1 with the API models, run after unblinding (exploratory)
   python3 -m itemtriage.cli explore         exploratory subject versus item analysis (post-unblinding)
   python3 -m itemtriage.cli report          reports/itemtriage_report.md from results JSON
@@ -34,8 +34,10 @@ def main(argv=None) -> int:
     sub = p.add_subparsers(dest="cmd", required=True)
     for name in ("ingest", "split", "audit-prompts", "findings", "collect", "pilot", "score", "evaluate", "calibrate",
                  "hidden-capture", "h2", "explore", "example", "report", "subjects", "stage2",
-                 "stronger", "code-docs", "spend"):
+                 "code-docs", "spend"):
         sub.add_parser(name)
+    st = sub.add_parser("stronger")
+    st.add_argument("--refit-irt", action="store_true", help="refit the IRT of the two new panels instead of reading its cache")
     mx = sub.add_parser("matrix")
     mx.add_argument("--download", action="store_true", help="fetch lb.pickle, detail files, platinum and parameter counts")
     s2 = sub.add_parser("study2")
@@ -50,6 +52,10 @@ def main(argv=None) -> int:
     rn.add_argument("--per-stratum", action="store_true", help="flag the top budget share of each stratum")
     rn.add_argument("--seed", type=int, default=42, help="orders items still tied at the cutoff")
     rn.add_argument("--yes", action="store_true", help="accept an API cost over the panel's ceiling")
+    rn.add_argument("--blind", action="store_true", help="also write review_queue_blind.jsonl, without model answers, "
+                    "probabilities, scores or ranks")
+    rn.add_argument("--cache-only", action="store_true", help="make no calls; stop if a response is not cached")
+    rn.add_argument("--workers", type=int, default=4, help="API calls in flight at once")
     vf = sub.add_parser("verify", help="stage-2 check of a run's review queue by one API model (not confidential)")
     vf.add_argument("--out", required=True, help="a `run` output folder")
     vf.add_argument("--model", default="openai/gpt-oss-120b", help="OpenRouter model id")
@@ -157,9 +163,14 @@ def main(argv=None) -> int:
                           "h6": {k: v["crossing_k"] for k, v in o["h6"].items()}}))
     elif a.cmd == "run":
         from . import run as run_mod
-        m = run_mod.run(a.items, a.panel, a.out, a.budget, a.per_stratum, a.yes, a.seed)
+        m = run_mod.run(a.items, a.panel, a.out, a.budget, a.per_stratum, a.yes, a.seed, a.blind, a.cache_only,
+                        a.workers)
         print(f"{m['flagged']} of {m['items']} items flagged ({m['scorer']}, {m['policy']}), {m['calls_made']} calls, "
               f"${m['cost_usd']:.4f}. Outputs in {a.out}")
+        if m["failed_items"]:
+            print(f"{len(m['failed_items'])} items have no score because a call failed. Run the same command again to retry them.",
+                  file=sys.stderr)
+            return 1
     elif a.cmd == "api-point":
         from . import api_point
         o = api_point.run(refit=a.refit_irt)
@@ -185,7 +196,7 @@ def main(argv=None) -> int:
         from . import stronger
         if stronger.panel_local.raw_path(stronger.SEVEN_B).exists() or stronger.panel_openrouter.raw_path("qwen3-235b", "mc").exists():
             stronger.responses()
-        o = stronger.run()
+        o = stronger.run(refit=a.refit_irt)
         print(f"wrote {stronger.OUT.relative_to(stronger.paths.ROOT)} ({o['items']} test items, exploratory)")
     elif a.cmd == "code-docs":
         from . import code_labels
@@ -195,6 +206,9 @@ def main(argv=None) -> int:
         from . import verify
         r = verify.run_queue(a.out, a.model, reasoning=not a.no_reasoning, yes=a.yes)
         print(f"{r['items']} queued items checked, {r['calls']} calls, ${r['cost_usd']:.4f}, {r['no_verdict']} without a verdict")
+        if r["errors"]:
+            print(f"{r['errors']} calls failed and are not cached. Run the same command again to retry them.", file=sys.stderr)
+            return 1
     elif a.cmd == "codegen":
         from . import codegen
         r = codegen.run_local(a.model) if a.model in codegen.LOCAL else codegen.run_api(a.model)

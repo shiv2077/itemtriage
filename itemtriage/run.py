@@ -1,13 +1,20 @@
 """itemtriage run: rank any multiple-choice item set for expert review under a budget.
 
     python3 -m itemtriage.cli run --items items.jsonl --panel panel.yaml --out DIR [--budget 0.1] [--per-stratum]
+        [--blind] [--cache-only] [--workers 4]
 
 Items are JSONL, one object per line: schema_version (1), id, question, options (list), key (index), and an
 optional stratum. The panel file names each model's provider (local, openai or fake), snapshot and prompt
 version. Responses are cached in DIR/cache/responses.jsonl by (item_hash, snapshot, prompt_version), so a rerun
 makes no calls (ADR-036). API providers run only when the panel sets `confidential: false` (ADR-037).
 
-Writes DIR/ranked.csv, DIR/review_queue.jsonl and DIR/manifest.json. Never reads labels: the key is the item's
+API calls run `workers` at a time. The OpenAI client retries 429, 5xx, timeouts and dropped connections with
+exponential backoff and jitter, and obeys Retry-After. An item whose call still fails is left out of the ranking,
+named in the manifest, and asked again by the next run. The run stops when its live spend passes the ceiling that the
+projection was accepted under.
+
+Writes DIR/ranked.csv, DIR/review_queue.jsonl and DIR/manifest.json. --blind adds DIR/review_queue_blind.jsonl, the
+queue without model answers, probabilities, scores or ranks. Never reads labels: the key is the item's
 claimed answer, which the panel is checked against.
 """
 
@@ -19,7 +26,9 @@ import json
 import math
 import subprocess
 import sys
+import threading
 import time
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -33,6 +42,8 @@ PROVIDERS = ("local", "openai", "fake")
 DEFAULT_STRATUM = "general knowledge"
 TOP_LOGPROBS, SEED = 20, 42
 DEFAULT_USD_WITHOUT_YES = 1.0
+BLIND_FIELDS = ("id", "stratum", "question", "options", "key")
+WORKERS, MAX_RETRIES, CALL_TIMEOUT = 4, 6, 60.0
 CALLS = {"n": 0}                # provider calls made in this process, for tests and the manifest
 TIMING = {"model_load_seconds": 0.0}  # download plus load, added by providers that load a model
 
@@ -99,8 +110,14 @@ def cache_key(item: dict, m: dict) -> str:
 def read_cache(path: Path) -> dict:
     if not path.exists():
         return {}
-    rows = (json.loads(x) for x in path.read_text().splitlines() if x.strip())
-    return {f"{r['item_hash']}|{r['snapshot']}|{r['prompt_version']}": r for r in rows}
+    out = {}
+    for x in path.read_text().splitlines():
+        try:
+            r = json.loads(x)
+        except ValueError:      # a blank line, or a line cut short when a run was killed: the call is made again
+            continue
+        out.setdefault(f"{r['item_hash']}|{r['snapshot']}|{r['prompt_version']}", r)
+    return out
 
 
 def _softmax(lp: list[float]) -> list[float]:
@@ -133,13 +150,38 @@ def fake_responses(m: dict, items: list[dict]):
         yield row
 
 
-def openai_responses(m: dict, items: list[dict]):
-    """One direct-letter call per item, the study's request shape (panel_api): temperature 0, one token, top 20."""
+def pooled(fn, m: dict, items: list[dict], workers: int, stop: threading.Event):
+    """fn(m, item) for every item, at most `workers` at a time, yielded as each finishes. An exception becomes an
+    {"error"} row for its item. Once `stop` is set no new call starts, and the calls in flight are still yielded."""
+    left = iter(items)
+    with ThreadPoolExecutor(workers) as ex:
+        live: dict = {}
+        while True:
+            while len(live) < workers and not stop.is_set() and (it := next(left, None)) is not None:
+                live[ex.submit(fn, m, it)] = it
+            if not live:
+                return
+            for f in wait(live, return_when=FIRST_COMPLETED).done:
+                it = live.pop(f)
+                try:
+                    yield f.result()
+                except Exception as e:
+                    yield {"item_hash": it["item_hash"], "model": m["name"], "error": f"{type(e).__name__}: {e}"[:300],
+                           "cost_usd": getattr(e, "cost_usd", 0.0), "fatal": getattr(e, "status_code", None) in (401, 403, 404)}
+
+
+def openai_client():
     import openai
 
     costs.rcost.require_keys("OPENAI_API_KEY")
-    client = openai.OpenAI()
-    for it in items:
+    return openai.OpenAI(max_retries=MAX_RETRIES, timeout=CALL_TIMEOUT)
+
+
+def openai_responses(m: dict, items: list[dict], workers: int = WORKERS, stop: threading.Event | None = None):
+    """One direct-letter call per item, the study's request shape (panel_api): temperature 0, one token, top 20."""
+    client = openai_client()
+
+    def one(m, it):
         text, order = prompts.mc_prompt(it, 0)
         prompts.check_prompt(text, it, order)
         t0 = time.time()
@@ -148,14 +190,20 @@ def openai_responses(m: dict, items: list[dict]):
                                                temperature=0, max_tokens=1, logprobs=True, top_logprobs=TOP_LOGPROBS,
                                                seed=SEED)
             rec["input_tokens"], rec["output_tokens"] = r.usage.prompt_tokens, r.usage.completion_tokens
+        usd = costs.cost_usd(m["snapshot"], r.usage.prompt_tokens, r.usage.completion_tokens)
+        try:
+            top = [{"token": a.token, "logprob": a.logprob} for a in r.choices[0].logprobs.content[0].top_logprobs]
+            lp, _missing, _ = parse.letter_logprobs(top, it["n_options"])
+        except Exception as e:
+            e.cost_usd = usd        # a reply without usable probabilities was still paid for
+            raise
+        return _row(it, m, _softmax(lp), input_tokens=r.usage.prompt_tokens, output_tokens=r.usage.completion_tokens,
+                    cost_usd=usd, latency_ms=round(1000 * (time.time() - t0)), system_fingerprint=r.system_fingerprint,
+                    response_model=r.model)
+
+    for r in pooled(one, m, items, workers, stop or threading.Event()):
         CALLS["n"] += 1
-        ch = r.choices[0]
-        top = [{"token": a.token, "logprob": a.logprob} for a in ch.logprobs.content[0].top_logprobs]
-        lp, _missing, _ = parse.letter_logprobs(top, it["n_options"])
-        yield _row(it, m, _softmax(lp), input_tokens=r.usage.prompt_tokens, output_tokens=r.usage.completion_tokens,
-                   cost_usd=costs.cost_usd(m["snapshot"], r.usage.prompt_tokens, r.usage.completion_tokens),
-                   latency_ms=round(1000 * (time.time() - t0)), system_fingerprint=r.system_fingerprint,
-                   response_model=r.model)
+        yield r
 
 
 def local_responses(m: dict, items: list[dict]):
@@ -240,8 +288,48 @@ def _git_commit() -> str | None:
     return r.stdout.strip() or None
 
 
+def _todo(items: list[dict], m: dict, cache: dict) -> list[dict]:
+    """Items that this model has not answered. Items with the same text share one call, so the first one asks it."""
+    return list({cache_key(it, m): it for it in reversed(items) if cache_key(it, m) not in cache}.values())[::-1]
+
+
+def ask(panel: dict, todo: dict, cache_path: Path, limit_usd: float, workers: int) -> tuple[list[dict], list[dict]]:
+    """Call every model on its open items. Each response is cached as it arrives, so a run stopped partway resumes
+    without repeating a call. Failed calls are returned, never cached. Stops when the spend passes limit_usd."""
+    new, failed, usd, stop = [], [], 0.0, threading.Event()
+    if cache_path.exists() and not cache_path.read_bytes().endswith(b"\n"):
+        with open(cache_path, "a") as fh:       # the last line was cut short: keep the next response on its own line
+            fh.write("\n")
+    with open(cache_path, "a") as fh:
+        for m in panel["models"]:
+            if not todo[m["name"]]:
+                continue
+            kw = {"workers": workers, "stop": stop} if m["provider"] == "openai" else {}
+            fatal = None
+            for r in PROVIDER_FN[m["provider"]](m, todo[m["name"]], **kw):
+                usd += r.get("cost_usd") or 0.0
+                if "error" in r:
+                    failed.append(r)
+                    print(f"error: {m['name']}: {r['error']}", file=sys.stderr)
+                    if r.get("fatal"):
+                        fatal = r["error"]
+                        stop.set()
+                else:
+                    fh.write(json.dumps(r, sort_keys=True) + "\n")
+                    fh.flush()
+                    new.append(r)
+                if usd > limit_usd:
+                    stop.set()
+            if fatal:
+                raise SystemExit(f"stopped: {m['name']} cannot be called: {fatal}")
+            if usd > limit_usd:
+                raise SystemExit(f"stopped: live spend ${usd:.4f} passed the ${limit_usd:.4f} limit. Every response so far is "
+                                 "cached. Rerun to continue, with --yes to raise the limit to the repository cap.")
+    return new, failed
+
+
 def run(items_path: Path, panel_path: Path, out: Path, budget: float = 0.1, per_stratum: bool = False,
-        yes: bool = False, seed: int = SEED) -> dict:
+        yes: bool = False, seed: int = SEED, blind: bool = False, cache_only: bool = False, workers: int = WORKERS) -> dict:
     started = datetime.now(timezone.utc).isoformat(timespec="seconds")
     t_start = time.monotonic()
     items = load_items(items_path)
@@ -250,28 +338,29 @@ def run(items_path: Path, panel_path: Path, out: Path, budget: float = 0.1, per_
     (out / "cache").mkdir(parents=True, exist_ok=True)
     cache_path = out / "cache" / "responses.jsonl"
     cache = read_cache(cache_path)
-    todo = {m["name"]: [it for it in items if cache_key(it, m) not in cache] for m in panel["models"]}
+    todo = {m["name"]: _todo(items, m, cache) for m in panel["models"]}
+    if cache_only and any(todo.values()):
+        raise SystemExit(f"--cache-only: {sum(map(len, todo.values()))} responses are not in {cache_path}")
     pr = project_cost(panel, todo)
     if pr["projected_usd"] > 0:
         print(costs.render(pr), file=sys.stderr)
         if pr["projected_usd"] > panel["max_usd_without_yes"] and not yes:
             raise SystemExit(f"projected ${pr['projected_usd']:.2f} is over the panel's ${panel['max_usd_without_yes']:.2f} "
                              "ceiling. Rerun with --yes to accept it.")
+    room = costs.CAP_USD - pr.get("total_usd", 0.0)
+    limit = room if yes else min(room, panel["max_usd_without_yes"])
     calls_before = CALLS["n"]
     load_before = TIMING["model_load_seconds"]
     t_calls = time.monotonic()
-    new = []
-    for m in panel["models"]:
-        if todo[m["name"]]:
-            # Each response is cached as it arrives, so a run stopped partway resumes without repeating a call.
-            with open(cache_path, "a") as fh:
-                for r in PROVIDER_FN[m["provider"]](m, todo[m["name"]]):
-                    fh.write(json.dumps(r, sort_keys=True) + "\n")
-                    fh.flush()
-                    new.append(r)
+    new, failed = ask(panel, todo, cache_path, limit, workers)
     load_s = TIMING["model_load_seconds"] - load_before
     infer_s = time.monotonic() - t_calls - load_s
     cache = read_cache(cache_path)
+    every = items
+    items = [it for it in every if all(cache_key(it, m) in cache for m in panel["models"])]
+    unscored = sorted({it["id"] for it in every} - {it["id"] for it in items})
+    if not items:
+        raise SystemExit("no item has a response from every model, so there is nothing to rank")
     scorer, s1, s2, rows = score(items, panel, cache)
     incl, flagged, ranks = flag(items, s1, s2, budget, per_stratum, seed)
 
@@ -291,18 +380,25 @@ def run(items_path: Path, panel_path: Path, out: Path, budget: float = 0.1, per_
             fh.write(json.dumps({"id": it["id"], "stratum": it["stratum"], "question": it["question"],
                                  "options": it["options"], "key": it["key"], "score": round(float(s1[i]), 6),
                                  "rank": int(ranks[i]), "models": models}) + "\n")
+    blind_path = out / "review_queue_blind.jsonl"
+    if blind:       # for the reviewer: no model answer, probability, score or rank, and an order that shows none of them
+        show = sorted(np.flatnonzero(flagged), key=lambda i: hashlib.sha256(f"blind|{seed}|{items[i]['id']}".encode()).hexdigest())
+        blind_path.write_text("".join(json.dumps({k: items[i][k] for k in BLIND_FIELDS}) + "\n" for i in show))
+    else:
+        blind_path.unlink(missing_ok=True)      # an old blind queue would not match this run
     fps = {m["name"]: sorted({str(r["system_fingerprint"]) for rs in rows for r in rs if r["model"] == m["name"]})
            for m in panel["models"]}
     manifest = {
         "input_sha256": hashlib.sha256(Path(items_path).read_bytes()).hexdigest(), "items": len(items),
+        "failed_items": unscored, "blind_queue": blind, "max_usd_without_yes": panel["max_usd_without_yes"],
         "schema_version": SCHEMA_VERSION,
         "panel": [{"name": m["name"], "provider": m["provider"], "snapshot": m["snapshot"],
                    "prompt_version": m["prompt_version"], "fingerprints": fps[m["name"]]} for m in panel["models"]],
         "confidential": panel["confidential"], "scorer": scorer, "tie_key": "disagree" if scorer == "conf" else None,
         "budget": budget, "policy": "per_stratum" if per_stratum else "global", "seed": seed,
         "flagged": int(flagged.sum()), "cutoff": float(s1[flagged].min()) if flagged.any() else None,
-        "calls_made": CALLS["n"] - calls_before, "cached_responses_used": len(items) * len(panel["models"]) - len(new),
-        "cost_usd": round(sum(r.get("cost_usd") or 0.0 for r in new), 6), "git_commit": _git_commit(),
+        "calls_made": CALLS["n"] - calls_before, "cached_responses_used": len(every) * len(panel["models"]) - len(new) - len(failed),
+        "cost_usd": round(math.fsum(r.get("cost_usd") or 0.0 for r in new + failed), 6), "git_commit": _git_commit(),
         "started_utc": started, "finished_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "wall_seconds": round(time.monotonic() - t_start, 1), "model_load_seconds": round(load_s, 1),
         "inference_seconds": round(infer_s, 1),
@@ -317,6 +413,7 @@ def qa_summary(manifest: dict, items: list[dict], flagged: np.ndarray, rows: lis
     so the same inputs give the same file. The full report with verdicts and fixes is design only."""
     L = ["# Batch QA summary", "",
          f"- Items: {manifest['items']} (input sha256 `{manifest['input_sha256'][:16]}`)",
+         *([f"- Items without a score, because a call failed: {len(manifest['failed_items'])}"] if manifest.get("failed_items") else []),
          f"- Flagged for review: {manifest['flagged']} at a {100 * manifest['budget']:g}% budget, {manifest['policy']} policy",
          f"- Scorer: `{manifest['scorer']}`" + (f", ties broken by `{manifest['tie_key']}`" if manifest["tie_key"] else ""),
          f"- Cutoff score: {manifest['cutoff']:.6f}" if manifest["cutoff"] is not None else "- Cutoff score: none",

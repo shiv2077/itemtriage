@@ -19,6 +19,9 @@ from . import collect, evaluate, ingest, panel_api, panel_local, panel_openroute
 
 RESPONSES = paths.DATA / "study3_responses.parquet"
 OUT = paths.RESULTS / "stronger.json"
+# The IRT fits behind conf_w are cached: L-BFGS-B lands on slightly different optima across BLAS builds, which moved
+# printed digits between machines. CI reads the cache. Refit with `stronger --refit-irt`.
+IRT_SCORES = paths.RESULTS / "stronger_irt.parquet"
 SEVEN_B = "qwen2.5-7b-gguf"   # GGUF q4_k_m: NF4 failed the 5.5 GB gate, AWQ needs gptqmodel
 OR_MODELS = {"llama-3.3-70b": "meta-llama/llama-3.3-70b-instruct", "qwen3-235b": "qwen/qwen3-235b-a22b-2507"}
 FLOOR = 1e-6          # ADR-044: probability of a letter missing from the top list
@@ -124,6 +127,21 @@ def panel_scores(models: list[str], pr: pd.DataFrame, irt: bool) -> pd.DataFrame
     return pd.DataFrame({"conf": (1 - pk).mean(axis=1), "disagree": (am.to_numpy() != key[:, None]).mean(axis=1)}, index=pk.index)
 
 
+def irt_scores(panel: str, models: list[str], pr: pd.DataFrame, refit: bool) -> pd.DataFrame:
+    """panel_scores with IRT, from the cache unless refit is asked for or the panel is missing. Refuses a stale cache."""
+    old = pd.read_parquet(IRT_SCORES) if IRT_SCORES.exists() else pd.DataFrame({"panel": []})
+    hit = old[old["panel"] == panel]
+    if refit or hit.empty:
+        new = panel_scores(models, pr, irt=True)[list(NAMES)].reset_index()
+        pd.concat([old[old["panel"] != panel], new.assign(panel=panel)], ignore_index=True).to_parquet(IRT_SCORES, index=False)
+        return new.set_index("item_id")
+    hit = hit.set_index("item_id")
+    now = panel_scores(models, pr, irt=False)
+    if not np.allclose(hit["conf"].reindex(now.index), now["conf"], rtol=0, atol=1e-9):
+        raise SystemExit(f"{IRT_SCORES.name} does not match the responses of {panel}. Run `stronger --refit-irt`.")
+    return hit
+
+
 def metric_block(t: pd.DataFrame, S: dict[str, np.ndarray], c: study2.Ctx) -> tuple[dict, dict]:
     """Metrics with intervals, and the raw arrays (row 0 point, rows 1+ resamples) for paired differences."""
     raw = {k: study2.metrics(v, c) for k, v in S.items()}
@@ -157,7 +175,7 @@ def keyed(sc: pd.DataFrame, name: str, ids) -> np.ndarray:
     return evaluate.composite(s[name].to_numpy(float), s[scorers.TIE_KEY[name]].to_numpy(float))
 
 
-def run() -> dict:
+def run(refit: bool = False) -> dict:
     pr = pd.read_parquet(RESPONSES)
     base = pd.read_parquet(collect.PANEL_OUT)
     f = evaluate.frame(caller="itemtriage.stronger")
@@ -178,7 +196,7 @@ def run() -> dict:
     pairs = []
     if _complete(pr, [SEVEN_B], n_items):
         both = pd.concat([base[base["model"].isin(five)], pr[pr["model"] == SEVEN_B]], ignore_index=True)
-        six = panel_scores(five + [SEVEN_B], both, irt=True)
+        six = irt_scores("local6", five + [SEVEN_B], both, refit)
         alone = panel_scores([SEVEN_B], pr, irt=False)
         S[f"{SEVEN_B}:conf"] = keyed(alone, "conf", ids)
         for k in NAMES:
@@ -191,7 +209,7 @@ def run() -> dict:
     have = [m for m in orm if (pr["model"] == m).any()]
     if have:
         full = _complete(pr, have, n_items)
-        o = panel_scores(have, pr, irt=full)
+        o = irt_scores("openrouter", have, pr, refit) if full else panel_scores(have, pr, irt=False)
         sub = o.reindex(ids)
         if sub["conf"].notna().all():
             for k in (NAMES if full else ("conf", "disagree")):

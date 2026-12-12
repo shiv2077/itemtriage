@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from contextlib import contextmanager
 from pathlib import Path
@@ -21,14 +22,21 @@ def priced_on() -> str:
     return _PRICING["priced_on"]
 
 
+def price_entry(model: str) -> dict:
+    """The model's own entry, or for a dated snapshot (gpt-4o-mini-2024-07-18) its base model's entry. If a snapshot
+    has a different price from its base model, give it its own entry in config/pricing.json."""
+    for name in (model, re.sub(r"-\d{4}-\d{2}-\d{2}$", "", model)):
+        if name in _PRICING["models"]:
+            return _PRICING["models"][name]
+    raise KeyError(f"{model} has no entry in config/pricing.json")
+
+
 def price_source(model: str) -> str:
-    return _PRICING["models"][model]["source"]
+    return price_entry(model)["source"]
 
 
 def cost_usd(model: str, input_tokens: int, output_tokens: int) -> float:
-    p = _PRICING["models"].get(model)
-    if p is None:
-        raise KeyError(f"{model} has no entry in config/pricing.json")
+    p = price_entry(model)
     return (input_tokens * p["input_per_m"] + output_tokens * p["output_per_m"]) / 1e6
 
 

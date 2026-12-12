@@ -69,3 +69,4 @@ results/itemtriage/*
 !results/itemtriage/scores.parquet
 !results/itemtriage/api_point_scores.parquet
 !results/itemtriage/study2_irt.parquet
+!results/itemtriage/stronger_irt.parquet

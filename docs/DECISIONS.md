@@ -1007,3 +1007,60 @@ Quantising the LM head under NF4 to pass the gate (not one of the listed fallbac
 
 **Evidence:** `results/itemtriage/prereg3_freeze.json` (snapshots), `results/itemtriage/stronger.json`,
 `docs/worklog_study3.md`.
+
+---
+
+## ADR-049: The sandbox grader and the candidate are separate processes, and a pass needs a token
+
+**Status:** accepted 2026-12-11, after the Study 3 test evaluation.
+
+**Context:** The sandbox joined a model's solution and its test in one program and read the exit code. A solution
+that called `sys.exit(0)` at import passed without running an assertion. It could also overwrite the harness in
+`/work`, patch a builtin, or return an object that equals everything.
+
+**Decision:**
+1. The test runs in a grader process and the solution in another, each under a new random user id in one container
+   per batch. They exchange JSON over a socket pair. The grader rebuilds plain values and compares those.
+2. The host makes a random token per job. The grader sends it only after the last assertion. The host rejects any
+   verdict without the job's own token.
+3. The harness is passed as text to the interpreter and is never a file in the container. Each job gets a new work
+   folder, and every process and file of its user id is removed after it.
+4. A helper that the test calls comes from the task's reference, not from the solution. Dataset code, including
+   mutants of a reference, is trusted and still runs as one program.
+5. Six attacks join the null submissions in the grader checks: an early `sys.exit`, an early `os._exit`, overwriting
+   the harness, printing a fake marker, an object that equals everything, and patched builtins.
+
+**Alternatives rejected:**
+- *Only check for a marker printed after the assertions*: the solution shares the process, so it can read the marker
+  or replace `print`.
+- *One container per job*: about 100,000 container starts for Study 3, for isolation that user ids already give.
+
+**Consequences:** `data/` is frozen, so the committed Study 3 runs stay as they are. `scripts/sandbox_recheck.py`
+reran every sample, check and mutant in the new sandbox and compared them. The result is in
+`results/itemtriage/sandbox_recheck.json`. A returned value that is not plain data, such as a generator, reaches the
+test as an opaque object that supports iteration only.
+
+**Evidence:** `itemtriage/sandbox.py`, `itemtriage/sandbox_harness.py`, `tests/itemtriage/test_sandbox_adversarial.py`.
+
+---
+
+## ADR-050: A subject-cluster bootstrap is reported beside the item-level one
+
+**Status:** accepted 2026-12-11, after unblinding. Exploratory.
+
+**Context:** PREREG.md fixed a bootstrap over items. The split is by subject and the errors cluster in a few subjects,
+with virology holding over a third of them. Resampling items treats each error as independent, which makes the
+interval too narrow as a statement about new subjects.
+
+**Decision:** `evaluate` also resamples whole subjects, each with all of its items, 2,000 times with seed 42, for every
+Study 1 scorer and every paired difference, and for `conf_w` minus `length`. Both intervals are shown and named. The
+item-level one stays the preregistered one, and H1a is still decided by it.
+
+**Alternatives rejected:**
+- *Replace the item-level interval*: that would change a preregistered analysis after seeing the results.
+- *Resample items again inside each drawn subject*: it adds item noise on top of the subject draw and does not change
+  what the interval is about.
+
+**Consequences:** The headline interval becomes much wider. The text says so next to the headline.
+
+**Evidence:** `itemtriage/evaluate.py`, `results/itemtriage/evaluation.json`.

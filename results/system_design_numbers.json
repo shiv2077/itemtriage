@@ -112,7 +112,33 @@
     "n_boot_valid": 2000
    },
    "source": "evaluation.json conf_w, explore.json confidentiality_cost",
-   "status": "Study 1 confirmatory"
+   "status": "Study 1, preregistered metric",
+   "subject_cluster": {
+    "expert_minutes_per_error": {
+     "10.0": {
+      "est": 76.81818181818181,
+      "hi": 260.01917545541704,
+      "lo": 36.45161290322581
+     },
+     "2.0": {
+      "est": 15.363636363636363,
+      "hi": 52.00383509108341,
+      "lo": 7.290322580645162
+     },
+     "5.0": {
+      "est": 38.40909090909091,
+      "hi": 130.00958772770852,
+      "lo": 18.225806451612904
+     }
+    },
+    "precision_at_10": {
+     "est": 0.1301775147928994,
+     "hi": 0.2743362831858407,
+     "lo": 0.03845870206489676,
+     "n_boot_valid": 2000
+    },
+    "status": "exploratory, post-unblinding"
+   }
   },
   "random review": {
    "errors_found": {

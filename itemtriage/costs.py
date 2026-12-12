@@ -3,12 +3,13 @@ results/itemtriage/calls.jsonl.
 
 The $25 cap covers the whole repository: routing's results/calls.jsonl plus itemtriage's log.
 Before a pass, project its cost from token counts (rendered characters / 4 before a pilot, measured mean
-tokens per call after one) and refuse if projection plus spend so far would exceed the cap.
+tokens per call after one, whichever is larger) and refuse if projection plus spend so far would exceed the cap.
 """
 
 from __future__ import annotations
 
 import json
+import threading
 import time
 from contextlib import contextmanager
 
@@ -20,6 +21,7 @@ CAP_USD = 25.0
 CHAT_OVERHEAD_TOKENS = 7  # per-message framing tokens added by the chat format
 CALLS = paths.RESULTS / "calls.jsonl"
 cost_usd = rcost.cost_usd
+_lock = threading.Lock()
 
 
 @contextmanager
@@ -33,7 +35,7 @@ def log_call(model: str, purpose: str):
         if rec["input_tokens"] is not None:
             rec["cost_usd"] = cost_usd(model, rec["input_tokens"], rec["output_tokens"])
         CALLS.parent.mkdir(parents=True, exist_ok=True)
-        with open(CALLS, "a") as fh:
+        with _lock, open(CALLS, "a") as fh:
             fh.write(json.dumps(rec) + "\n")
 
 
@@ -56,14 +58,15 @@ def measured_tokens(model: str, purpose_prefix: str) -> tuple[float, float] | No
 
 
 def project(plan: list[dict]) -> dict:
-    """plan rows: {model, purpose, n_calls, est_input_tokens, est_output_tokens}. Measured means win when present."""
+    """plan rows: {model, purpose, n_calls, est_input_tokens, est_output_tokens}. Each token count is the larger of the
+    estimate and the measured mean, so a batch with longer prompts than past batches is never projected too low."""
     lines, total = [], 0.0
     for p in plan:
         m = measured_tokens(p["model"], p["purpose"])
-        ti, to = m if m else (p["est_input_tokens"], p["est_output_tokens"])
+        ti, to = (max(a, b) for a, b in zip((p["est_input_tokens"], p["est_output_tokens"]), m or (0, 0)))
         usd = p["n_calls"] * cost_usd(p["model"], ti, to) if p["n_calls"] else 0.0
         lines.append({**p, "input_tokens_per_call": round(ti, 1), "output_tokens_per_call": round(to, 2),
-                      "basis": "measured" if m else "estimate", "usd": usd})
+                      "basis": "measured" if m and ti == m[0] else "estimate", "usd": usd})
         total += usd
     s = spent()
     return {"lines": lines, "projected_usd": total, **s, "after_usd": s["total_usd"] + total, "cap_usd": CAP_USD,

@@ -31,6 +31,8 @@ score = ["sentence-transformers==5.4.1"]
 ingest = ["datasets==4.8.3", "huggingface_hub==1.7.1"]
 # Local GPU passes (itemtriage panel_local and hidden). Run in .venv under itemtriage.gpu.GpuLock.
 gpu = ["torch==2.11.0", "transformers==5.7.0", "bitsandbytes==0.50.2", "accelerate==1.13.0", "h5py==3.16.0"]
+# itemtriage h2 reads the cached hidden states. CPU only.
+h2 = ["h5py==3.16.0"]
 # Study 3 GGUF fallback for the 7B panel model. llama-cpp-python is the cu124 wheel from
 # https://abetlen.github.io/llama-cpp-python/whl/cu124 (sha256 195ad33a...); torch ships CUDA 13, so CUDA 12 comes from pip.
 gguf = ["llama-cpp-python==0.3.19", "nvidia-cuda-runtime-cu12==12.4.127", "nvidia-cublas-cu12==12.4.5.8"]
@@ -42,7 +44,9 @@ itemtriage = "itemtriage.cli:main"
 itemtriage-route = "routing.cli:main"
 
 [tool.setuptools]
-packages = ["routing", "itemtriage"]
+packages = ["routing", "itemtriage", "routing.config"]
+package-dir = { "routing.config" = "config" }
+package-data = { "routing.config" = ["*.json"] }
 
 [tool.ruff]
 line-length = 160

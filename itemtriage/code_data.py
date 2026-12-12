@@ -105,8 +105,18 @@ def humaneval_record(r: dict) -> dict:
             "test_imports": []}
 
 
+def unit_job(task: dict, solution: str, unit: str) -> dict:
+    """A sandbox job: one unit, with the test setup, against an untrusted solution. The test never reaches the
+    solution's process, and the helpers that it uses come from the task's reference."""
+    from . import sandbox
+
+    return sandbox.job(solution, "\n".join([*task["setup"], unit, ""]), task["entry_point"], task["reference"],
+                       task["candidate_alias"])
+
+
 def unit_program(task: dict, solution: str, unit: str) -> str:
-    """A whole program: the solution, the test setup, then one unit. For sandbox execution only."""
+    """A whole program: the solution, the test setup, then one unit. For dataset code in the sandbox only: a solution
+    in the same program as its test could lie about the result. Untrusted solutions use unit_job."""
     alias = f"{task['candidate_alias']} = {task['entry_point']}\n" if task["candidate_alias"] else ""
     return "\n".join([solution, "", alias + "\n".join(task["setup"]), unit, ""])
 

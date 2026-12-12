@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+import threading
 import time
 
 import pandas as pd
@@ -29,6 +30,7 @@ LOCAL = {"coder-1.5b": ("Qwen/Qwen2.5-Coder-1.5B-Instruct", "fp16"),
          "coder-3b": ("Qwen/Qwen2.5-Coder-3B-Instruct", "nf4"),   # fp16 needs 6.2 GB of weights, over the card
          "coder-7b": ("Qwen/Qwen2.5-Coder-7B-Instruct", "nf4")}   # AWQ needs gptqmodel>=5, which would upgrade torch
 API = {"qwen3-coder": ("openrouter", "qwen/qwen3-coder"), "gpt-4o-mini": ("openai", "gpt-4o-mini")}
+_lock = threading.Lock()         # run_api calls from several threads
 BLOCK = re.compile(r"```(?:python|py)?\s*\n(.*?)(?:```|$)", re.S)
 
 
@@ -74,7 +76,7 @@ def done(slug: str) -> set:
 
 def _write(slug: str, row: dict) -> None:
     paths.RAW.mkdir(parents=True, exist_ok=True)
-    with open(raw_path(slug), "a") as fh:
+    with _lock, open(raw_path(slug), "a") as fh:
         fh.write(json.dumps(row) + "\n")
 
 
@@ -187,7 +189,7 @@ def api_call(slug: str, t: dict, sample: int) -> dict:
            "text": (ch.get("message") or {}).get("content"), "input_tokens": usage.get("prompt_tokens"),
            "output_tokens": usage.get("completion_tokens"), "cost_usd": usage.get("cost"), "seconds": round(sec, 2),
            "error": (resp.get("error") or {}).get("message")}
-    with open(panel_openrouter.CALLS, "a") as fh:
+    with _lock, open(panel_openrouter.CALLS, "a") as fh:
         fh.write(json.dumps({"model": model, "purpose": "study3:codegen", "provider": row["provider"],
                              "input_tokens": row["input_tokens"], "output_tokens": row["output_tokens"],
                              "cost_usd": row["cost_usd"]}) + "\n")
@@ -202,7 +204,12 @@ def run_api(slug: str, samples: int = SAMPLES, work: list | None = None, workers
     with ThreadPoolExecutor(workers) as ex:
         futs = [ex.submit(api_call, slug, t, k) for t, k in work]
         for f in as_completed(futs):
-            r = f.result()
+            try:
+                r = f.result()
+            except Exception as e:      # one failed call must not stop the others; it is not written, so a rerun retries it
+                err += 1
+                print(f"error: {type(e).__name__}: {e}", file=sys.stderr)
+                continue
             _write(slug, r)
             cost += r.get("cost_usd") or 0.0
             err += r["error"] is not None

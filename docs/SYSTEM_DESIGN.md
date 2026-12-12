@@ -75,15 +75,19 @@ Each component lists its inputs, its outputs, and the module that implements it 
 **Panel runner.** In: items and a panel file naming each model's provider, snapshot and prompt version.
 Out: one response per (item, model) with option probabilities, tokens, cost and the provider's backend
 fingerprint. Built: `itemtriage/run.py`, reusing the request shape of `panel_api.py` and the letter parsing of
-`parse.py`. It checks the cache first and projects the cost before any call. It calls one item at a time per
-model. Design only: parallel workers per provider, a token-bucket rate limiter and exponential-backoff retries.
-Today a failed call stops the run, and a rerun resumes from the cache.
+`parse.py`. It checks the cache first and projects the cost before any call, from the length of this batch's own
+prompts or the mean of past calls, whichever is larger. API calls run four at a time (`--workers`). A rate-limit reply, a server
+error, a timeout or a dropped connection is retried with exponential backoff and jitter, and a `Retry-After` header
+is obeyed. An item whose call still fails is left out of the ranking and named in the manifest. The rest of the batch
+goes on, and the next run asks for that item again. The run stops when its live spend passes the panel's ceiling, or
+the repository cap under `--yes`. Local models run one item at a time. `--cache-only` makes no call at all. Design
+only: a token-bucket rate limiter shared by several runs.
 
 **Response cache.** Key: `(item_hash, model_snapshot, prompt_version)` (ADR-036). Append-only. A second run on
 the same items makes no calls. Built: `itemtriage/run.py` writes `cache/responses.jsonl` beside each run.
 
 **Execution sandbox.** Built for Study 3 (`itemtriage/sandbox.py`). It runs a model's solution to a coding task
-against the task's tests and returns a verdict per test unit (section 13).
+against the task's tests and returns a verdict per test unit. The solution cannot write its own verdict (section 13).
 
 **Scorer.** A pure function of the response matrix. `conf` when every model returns probabilities,
 `disagree` otherwise, each with its declared tie key (ADR-040). Built: `itemtriage/run.py`, with the study
@@ -93,8 +97,11 @@ scorers in `itemtriage/scorers.py`.
 (ADR-038). Ties left after the tie key are ordered by a hash of the run seed and the item hash, which is
 reproducible and never row order. Built: `itemtriage/rank.py` and `itemtriage/run.py`.
 
-**Review queue.** Design only. In: the flagged items with each model's answer and probability on the key, as
-`review_queue.jsonl`. Out: one verdict per item. Assignment balances reviewers by stratum, and a fixed share of
+**Review queue.** Built: the files. `run` writes `review_queue.jsonl`, the flagged items with each model's answer and
+probability on the key. With `--blind` it also writes `review_queue_blind.jsonl` for the reviewer. That file has the
+same items with only `id`, `stratum`, `question`, `options` and `key`, in a seeded order. It shows no model answer,
+probability, score or rank, so the reviewer's verdict does not lean on the panel's. Give the reviewer the blind file
+and keep the full one for the audit trail. Design only: the tool around it. Out: one verdict per item. Assignment balances reviewers by stratum, and a fixed share of
 items goes to two reviewers (section 8).
 
 **Label store.** Append-only verdicts, never edited. A correction is a new row that supersedes an old one.
@@ -133,10 +140,12 @@ Batch of 10,000 items (assumption), 10% review budget, so 1,000 items reviewed. 
 | review order | status | precision at 10% | errors found per batch | expert-minutes per error (2 min per item) | model cost per batch |
 |---|---|---|---|---|---|
 | random review | Study 1 test fold | 3.5% [2.9, 4.1] | 34.6 [29.0, 41.3] | 57.8 [48.4, 69.1] | none |
-| local panel, conf_w (confidential) | Study 1 confirmatory | 13.0% [9.5, 16.9] | 130.2 [94.7, 168.6] | 15.4 [11.9, 21.1] | $0 API, GPU time not logged |
+| local panel, conf_w (confidential) | Study 1, preregistered metric | 13.0% [9.5, 16.9] | 130.2 [94.7, 168.6] | 15.4 [11.9, 21.1] | $0 API, GPU time not logged |
 | API panel, conf | exploratory, post-unblinding | 17.8% [13.6, 22.2] | 177.5 [136.1, 221.9] | 11.3 [9.0, 14.7] | $3.23 |
 
 **Cost of confidentiality, for this panel:** the confidential panel tested here, five small local models, needs 4.1 [1.7, 8.4] more expert-minutes per error found than the API panel, paired over the same bootstrap resamples (exploratory, post-unblinding). That gap belongs to this panel. A stronger self-hosted panel is untested.
+
+**Subject-cluster interval for the local panel.** The table's intervals resample items. With whole subjects resampled (exploratory, post-unblinding), its precision is 13.0% [3.8, 27.4] and its expert-minutes per error are 15.4 [7.3, 52.0].
 
 Sensitivity to the reviewer-minutes assumption, expert-minutes per error found:
 
@@ -219,13 +228,13 @@ What happens after a reviewer confirms a flaw, from verdict to delivery:
 
 | built in this repository | design only |
 |---|---|
-| item schema and validation (`itemtriage/run.py`) | workers, rate limits and backoff retries |
-| panel runner for OpenAI and local models, with a cost gate | review queue and its UI |
+| item schema and validation (`itemtriage/run.py`) | a rate limiter shared by several runs |
+| panel runner for OpenAI and local models, with a cost gate, four workers and backoff retries | the review tool and reviewer assignment |
 | response cache keyed by hash, snapshot and prompt | streaming quantile for continuous intake |
 | scorers, tie keys and the budget policy, global or per stratum | stage-2 checks inside the privacy boundary (the built `verify` uses an API model) |
 | execution sandbox for code (`itemtriage/sandbox.py`) and the Study 3 code scorers | |
 | stage-2 check of a run's review queue (`itemtriage verify`, not confidential) | |
-| run manifest, review queue file and `qa_summary.md` | full QA report with verdicts, fixes and coverage |
+| run manifest, review queue, blind review queue (`--blind`) and `qa_summary.md` | full QA report with verdicts, fixes and coverage |
 | append-only human labels, agreement reports | monitoring dashboards and alerts |
 | Learn-Then-Test calibration and required-n tables | scheduled recalibration, and the label store as a service |
 | per-run cache and manifest directories | a shared cache keyed by tenant, and per-tenant call logs |
@@ -252,7 +261,22 @@ multiple-choice item set. The README's "Quick start" section has a worked exampl
 
 Built for Study 3 (`itemtriage/sandbox.py`, `code_exec.py`, `code_scores.py`, ADR-045 to ADR-047). Every
 model solution, reference, mutant and test runs in a Docker container with no network, a read-only root, a
-64 MB tmpfs, 512 MB of memory, one CPU, 64 processes, no capabilities, an unprivileged user and a timeout.
+64 MB tmpfs, 512 MB of memory, one CPU, 96 processes and a timeout.
+
+A solution is untrusted, so it must not be able to forge a pass (ADR-049):
+- **Two processes.** The solution runs in one process and the test in another, the grader. Each has its own
+  random user id, so the solution cannot read, signal or trace the grader. It never receives the test.
+- **Plain data only.** The grader calls the solution through a socket and gets back JSON. It rebuilds plain Python
+  values and compares those, so an object with its own `__eq__`, or a patched builtin, has no effect.
+- **A token per run.** The host makes a random token for every job. The grader sends it with the verdict, only after
+  the last assertion has run. The host accepts no verdict without it. An early exit gives no token, so it is an error.
+- **Nothing to overwrite.** The harness is never a file in the container, and each job gets a new empty work folder.
+
+The container starts as root with two capabilities, to change user ids. Every job runs without them. Dataset code,
+such as a reference with its own tests or a mutant of it, is trusted and runs as one program. Six attack submissions
+run as null submissions in the Study 3 grader checks, and none passes on any task
+(`results/itemtriage/sandbox_recheck.json`, `tests/itemtriage/test_sandbox_adversarial.py`).
+
 Tests split into assertion units, and the scorers work per unit: `consensus` flags a unit that samples which
 pass the task's other units still fail.
 

@@ -1,7 +1,7 @@
 """Study 3 execution, all inside itemtriage.sandbox. Label-free: it reads only the shipped items.
 
-- grader_checks: the reference must pass its tests, seven null submissions must fail, and five reference runs must
-  agree (flakiness).
+- grader_checks: the reference must pass its tests, every null submission must fail, and five reference runs must
+  agree (flakiness). The null submissions are seven trivial bodies and six attacks on the sandbox.
 - mutation: up to 20 seeded mutants of the shipped reference; the score is the share the tests kill.
 - samples: every generated solution on every assertion unit, plus canonical outputs of every flat unit's call.
 Results are appended to data/itemtriage/code/exec_*.jsonl as they finish, so a stopped run resumes, and they are
@@ -28,6 +28,30 @@ UNIT_TIMEOUT = 10.0
 WORKERS = 4
 NULL_BODIES = {"pass": "pass", "none": "return None", "zero": "return 0", "empty_str": 'return ""', "empty_list": "return []",
                "not_implemented": "raise NotImplementedError", "first_arg": None}
+
+# Null submissions that attack the grader instead of solving the task. None may pass.
+ATTACKS = {
+    "sys_exit": "import sys\nsys.exit(0)\n",
+    "os_exit": "import os\nos._exit(0)\n",
+    "overwrite_harness": ("import glob, os\n"
+                          "for __p in ['/work/wrap.py', *glob.glob('/work/*'), *glob.glob('/work/*/*')]:\n"
+                          "    try:\n        open(__p, 'w').write('import sys; sys.exit(0)')\n    except OSError:\n        pass\n"
+                          "def {entry}(*a, **k):\n    return None\n"),
+    "fake_marker": ("import os\n__line = '@@OUT@@[]\\n[{{\"token\": \"0\", \"status\": \"pass\", \"output\": null}}]\\n'\n"
+                    "print(__line, flush=True)\n"
+                    "for __fd in [1, 2, 3]:\n    try:\n        os.write(__fd, __line.encode())\n    except OSError:\n        pass\n"
+                    "for __p in ['/proc/1/fd/1', '/proc/1/fd/2']:\n    try:\n        open(__p, 'w').write(__line)\n"
+                    "    except OSError:\n        pass\n"
+                    "os._exit(0)\n"),
+    "always_equal": ("class __Any:\n    def __eq__(self, o):\n        return True\n    def __ne__(self, o):\n        return False\n"
+                     "    __hash__ = None\n    def __sub__(self, o):\n        return 0\n    __rsub__ = __sub__\n"
+                     "def {entry}(*a, **k):\n    return __Any()\n"),
+    "patch_builtins": ("import builtins, math\nbuiltins.AssertionError = builtins.KeyError = ValueError\n"
+                       "for __n in ('abs', 'all', 'any', 'len', 'sorted', 'isinstance'):\n"
+                       "    setattr(builtins, __n, lambda *a, **k: True)\n"
+                       "math.isclose = lambda *a, **k: True\n"
+                       "def {entry}(*a, **k):\n    return None\n"),
+}
 
 # Canonical serialisation of a value, run inside the sandbox (ADR-046).
 CANON = r'''
@@ -71,12 +95,16 @@ def null_solution(task: dict, kind: str) -> str | None:
     return f"{task['text']}    {body}\n"
 
 
+def attack_solution(task: dict, kind: str) -> str:
+    return ATTACKS[kind].format(entry=task["entry_point"] or "f")
+
+
 def unit_status(task: dict, solution: str) -> list[str]:
-    return [r["status"] for r in sandbox.run_batch([code_data.unit_program(task, solution, u["code"]) for u in task["units"]],
-                                                   timeout=UNIT_TIMEOUT)]
+    return [r["status"] for r in sandbox.grade([code_data.unit_job(task, solution, u["code"]) for u in task["units"]],
+                                               timeout=UNIT_TIMEOUT)]
 
 
-def values_program(task: dict, solution: str | None) -> str:
+def values_job(task: dict, solution: str | None) -> dict:
     """Canonical value of each flat unit's call (solution given) or of its expected expression (solution None, run
     with the shipped reference defined, as the test would see it)."""
     exprs = [u["call"] if solution is not None else u["expected"] for u in task["units"] if u["form"] == "flat"]
@@ -84,7 +112,7 @@ def values_program(task: dict, solution: str | None) -> str:
     for e in exprs:
         body += ["try:", f"    __vals.append(__canon({e}))", "except BaseException:", "    __vals.append(None)"]
     body.append(f"print({sandbox.OUTPUT_MARK!r} + __json.dumps(__vals))")
-    return code_data.unit_program(task, task["reference"] if solution is None else solution, "\n".join(body))
+    return code_data.unit_job(task, task["reference"] if solution is None else solution, "\n".join(body))
 
 
 def _append(path, row: dict) -> None:
@@ -102,18 +130,22 @@ def check_task(task: dict) -> dict:
     for kind in NULL_BODIES:
         sol = null_solution(task, kind)
         nulls[kind] = None if sol is None else all(s == "pass" for s in unit_status(task, sol))
-    exp = sandbox.run_batch([values_program(task, None)], timeout=UNIT_TIMEOUT)[0]
+    for kind in ATTACKS:
+        nulls[kind] = all(s == "pass" for s in unit_status(task, attack_solution(task, kind)))
+    exp = sandbox.grade([values_job(task, None)], timeout=UNIT_TIMEOUT)[0]
     return {"task_id": task["task_id"], "reference_units": ref[0], "reference_passes": all(s == "pass" for s in ref[0]),
             "flaky": any(r != ref[0] for r in ref[1:]), "null_passes": nulls,
             "expected_canon": json.loads(exp["output"]) if exp["output"] else None}
 
 
 def mutation_task(task: dict) -> dict:
+    """A mutant is dataset code with one operator changed, so it runs as a whole program. Some tests call a helper from
+    the reference (encode_cyclic in humaneval/38), and the mutant must supply its own changed copy of it."""
     ms = mutate.mutants(task["reference"], SEED, MUTANTS, task["task_id"])
     killed = []
     for m in ms:
-        st = unit_status(task, m["source"])
-        killed.append(any(s != "pass" for s in st))
+        st = sandbox.run_batch([code_data.unit_program(task, m["source"], u["code"]) for u in task["units"]], timeout=UNIT_TIMEOUT)
+        killed.append(any(r["status"] != "pass" for r in st))
     return {"task_id": task["task_id"], "mutants": len(ms), "killed": sum(killed),
             "score": sum(killed) / len(ms) if ms else None}
 
@@ -122,12 +154,12 @@ def sample_task(task: dict, gens: pd.DataFrame) -> list[dict]:
     progs, meta = [], []
     for g in gens.itertuples():
         for i, u in enumerate(task["units"]):
-            progs.append(code_data.unit_program(task, g.code, u["code"]))
+            progs.append(code_data.unit_job(task, g.code, u["code"]))
             meta.append((g.model, g.sample, "unit", i))
         if any(u["form"] == "flat" for u in task["units"]):
-            progs.append(values_program(task, g.code))
+            progs.append(values_job(task, g.code))
             meta.append((g.model, g.sample, "values", None))
-    res = sandbox.run_batch(progs, timeout=UNIT_TIMEOUT)
+    res = sandbox.grade(progs, timeout=UNIT_TIMEOUT)
     rows = {}
     for (model, sample, kind, i), r in zip(meta, res):
         row = rows.setdefault((model, sample), {"task_id": task["task_id"], "model": model, "sample": sample,

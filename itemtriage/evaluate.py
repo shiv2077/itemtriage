@@ -3,7 +3,7 @@
 Refuses to run unless docs/PREREG.md is tracked and unmodified. The first run writes
 results/itemtriage/unblinding.json; a later run under a different PREREG commit is flagged as a deviation.
 Bootstrap: 2000 resamples, seed 42, the same index draws as routing.stats.boot, shared across all statistics
-so paired differences use identical resamples. Budget metrics resolve ties in expectation (itemtriage.rank).
+so paired differences use identical resamples. A subject-cluster bootstrap is reported next to it. Budget metrics resolve ties in expectation (itemtriage.rank).
 Writes results/itemtriage/evaluation.json and reports/itemtriage_h1.md.
 """
 
@@ -84,6 +84,24 @@ def unblind(commit: str) -> dict:
 def boot_indices(n: int) -> list[np.ndarray]:
     rng = np.random.RandomState(SEED)
     return [rng.randint(0, n, n) for _ in range(N_BOOT)]
+
+
+def cluster_indices(groups: np.ndarray) -> list[np.ndarray]:
+    """Resamples whole groups: as many subjects as there are, drawn with replacement, each with all of its items."""
+    rng = np.random.RandomState(SEED)
+    rows = [np.flatnonzero(groups == g) for g in sorted(set(groups))]
+    return [np.concatenate([rows[j] for j in rng.randint(0, len(rows), len(rows))]) for _ in range(N_BOOT)]
+
+
+def subject_cluster(y: np.ndarray, S: dict, subjects: np.ndarray, pairs: list) -> dict:
+    """The primary evaluation again with a subject-cluster bootstrap, plus conf_w minus length under both bootstraps.
+    Exploratory: the preregistration fixed the item-level bootstrap, and this one was added after unblinding."""
+    extra = [("conf_w", "length")]
+    res = evaluate_scorers(y, S, cluster_indices(subjects), pairs + extra)
+    item = evaluate_scorers(y, {k: S[k] for k in extra[0]}, boot_indices(len(y)), extra)
+    return {"label": "Exploratory, post-unblinding. Not the preregistered interval.", "subjects": len(set(subjects)),
+            "resamples": N_BOOT, "seed": SEED, "scorers": res["scorers"], "paired_precision_diff": res["paired_precision_diff"],
+            "item_level_conf_w-length": item["paired_precision_diff"]["conf_w-length"]}
 
 
 def _ci(est, vals) -> dict | None:
@@ -179,11 +197,12 @@ def select_irt(f: pd.DataFrame) -> dict:
     return {"validation_ap": aps, "chosen": chosen}
 
 
-def api_cost_per_item() -> dict:
+def api_cost_per_item(models: list[str]) -> dict:
+    """Mean logged API cost per item, by purpose, summed over the API models in this panel. A local panel costs 0."""
     rows = [json.loads(x) for x in costs.CALLS.read_text().splitlines() if x.strip()] if costs.CALLS.exists() else []
     per = {}
     for pu in ("mc", "ptrue"):
-        rs = [r for r in rows if r["purpose"].split(":")[0] == pu and r.get("cost_usd") is not None]
+        rs = [r for r in rows if r["model"] in models and r["purpose"].split(":")[0] == pu and r.get("cost_usd") is not None]
         by_model = {}
         for r in rs:
             by_model.setdefault(r["model"], []).append(r["cost_usd"])
@@ -231,6 +250,7 @@ def run() -> dict:
         pairs = [("conf_w", "disagree"), ("conf_w", irt_k)] if cname == "primary" else []
         out["classes"][cname] = evaluate_scorers(y, S, idx, pairs)
         if cname == "primary":
+            out["subject_cluster"] = subject_cluster(y, S, t["subject"].to_numpy(), pairs)
             nv = t[t["subject"] != "virology"]
             yv = nv[col].to_numpy(float)
             Sv = {k: (nv[k].to_numpy(float), nv[tie[k]].to_numpy(float)) for k in names}
@@ -240,7 +260,7 @@ def run() -> dict:
     out["h1a"] = {"holds": bool(h1a), "rule": "both paired intervals of precision at 10% lie entirely above 0",
                   "contrasts": pd_}
     out["h1b"] = {"computable": False, "reason": "21 multiple-choice weak positives outside GPQA in the Writer release, below 100"}
-    cpi = api_cost_per_item()
+    cpi = api_cost_per_item(info["models"])
     n_test = len(test)
     out["cost"] = {"api_usd_per_item": cpi, "review_minutes_per_item_assumed": REVIEW_MINUTES_ASSUMED, "per_scorer": {}}
     prim = out["classes"]["primary"]
@@ -262,7 +282,7 @@ def run() -> dict:
     paths.RESULTS.mkdir(parents=True, exist_ok=True)
     EVAL_OUT.write_text(json.dumps(out, indent=1, sort_keys=True, default=float))
     from . import report
-    report.write_h1(out)
+    report.write_h1(json.loads(EVAL_OUT.read_text()))     # as any later render reads it
     return out
 
 

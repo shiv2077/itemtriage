@@ -25,7 +25,7 @@
 <line x1="743.7" y1="69" x2="743.7" y2="87" stroke="#212529" stroke-width="2"/>
 <text x="751.7" y="84" font-size="17" fill="#212529">57.8</text>
 <text x="268" y="140" font-size="17" fill="#212529" text-anchor="end">Local panel, confidential</text>
-<text x="268" y="159" font-size="14" fill="#495057" text-anchor="end">confirmatory</text>
+<text x="268" y="159" font-size="14" fill="#495057" text-anchor="end">preregistered metric</text>
 <rect x="280" y="126" width="103.2" height="32" fill="#4c6ef5"/>
 <line x1="359.6" y1="142" x2="421.8" y2="142" stroke="#212529" stroke-width="2"/>
 <line x1="359.6" y1="133" x2="359.6" y2="151" stroke="#212529" stroke-width="2"/>

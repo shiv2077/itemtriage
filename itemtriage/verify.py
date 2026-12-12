@@ -7,12 +7,13 @@ non-confidential batch (ADR-037).
 
 `run_queue` is the `itemtriage verify` command: it reads a `run` output folder, refuses a confidential batch,
 projects the cost, and writes each item's verdict and reason into review_queue.jsonl. Responses are cached in
-DIR/cache/verify.jsonl, so a rerun makes no calls.
+DIR/cache/verify.jsonl, so a rerun makes no calls. A failed call is never cached, so a rerun asks it again.
 """
 
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -102,9 +103,15 @@ def run_queue(out: Path, model: str, reasoning: bool = True, yes: bool = False, 
     cache = {}
     if cpath.exists():
         for x in cpath.read_text().splitlines():
-            if x.strip():
+            try:
                 r = json.loads(x)
+            except ValueError:      # a blank line, or a line cut short when a run was killed: the call is made again
+                continue
+            if r["text"] is not None or r["finish_reason"] is not None:     # older versions cached failed calls
                 cache[r["key"]] = r
+        if not cpath.read_bytes().endswith(b"\n"):
+            with open(cpath, "a") as fh:
+                fh.write("\n")
     todo = [q for q in queue if key(q["item_hash"]) not in cache]
     usd = project_usd(model, todo, reasoning) if todo else 0.0
     ceiling = man.get("max_usd_without_yes", 1.0) if max_usd is None else max_usd
@@ -112,24 +119,34 @@ def run_queue(out: Path, model: str, reasoning: bool = True, yes: bool = False, 
         print(f"verify: {len(todo)} calls to {model}, projected ${usd:.3f}", file=sys.stderr)
         if usd > ceiling and not yes:
             raise SystemExit(f"projected ${usd:.2f} is over the ${ceiling:.2f} ceiling. Rerun with --yes to accept it.")
-    spent = 0.0
+    spent, errors = 0.0, {}
     with open(cpath, "a") as fh:
         for q in todo:
-            resp, sec, v, fields = ask(model, q, reasoning)
+            try:
+                resp, sec, v, fields = ask(model, q, reasoning)
+            except Exception as e:
+                resp, fields = {"error": {"message": type(e).__name__}}, {}
             cost = (resp.get("usage") or {}).get("cost")
             spent += cost or 0.0
+            bad = resp.get("error") or (None if resp.get("choices") else "no choices") or resp["choices"][0].get("error")
+            if bad:
+                errors[key(q["item_hash"])] = str(bad.get("message") if isinstance(bad, dict) else bad)
+                continue
             r = {"key": key(q["item_hash"]), "item_hash": q["item_hash"], "model": model, "prompt_version": VERSION,
                  "provider": resp.get("provider"), "system_fingerprint": resp.get("system_fingerprint"),
                  "cost_usd": cost, "seconds": round(sec, 3), **fields}
             fh.write(json.dumps(r) + "\n")
             fh.flush()
             cache[r["key"]] = r
-    with open(qpath, "w") as fh:
+    tmp, none = qpath.with_suffix(".jsonl.tmp"), 0
+    with open(tmp, "w") as fh:
         for q in queue:
-            v = cache[key(q["item_hash"])]["verdict"]
-            q.pop("item_hash")
+            k = key(q.pop("item_hash"))
+            v = cache[k]["verdict"] if k in cache else None
+            none += v is None
             q["verify"] = {"model": model, "prompt_version": VERSION, "verdict": v is not None,
-                           **(v or {"key_correct": None, "correct": None, "reason": None})}
+                           **(v or {"key_correct": None, "correct": None, "reason": None}),
+                           **({"error": errors[k]} if k in errors else {})}
             fh.write(json.dumps(q) + "\n")
-    return {"items": len(queue), "calls": len(todo), "cost_usd": round(spent, 6),
-            "no_verdict": sum(1 for q in queue if cache[key(ingest.text_hash(q["question"], q["options"]))]["verdict"] is None)}
+    os.replace(tmp, qpath)
+    return {"items": len(queue), "calls": len(todo), "cost_usd": round(spent, 6), "no_verdict": none, "errors": len(errors)}

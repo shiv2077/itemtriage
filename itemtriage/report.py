@@ -48,6 +48,29 @@ def _metric_table(block: dict, names: list[str], budgets: list) -> list[str]:
     return L
 
 
+def cluster_text(o: dict) -> list[str]:
+    """The primary class with both bootstraps side by side: items resampled, and whole subjects resampled."""
+    C, P = o.get("subject_cluster"), o["classes"]["primary"]
+    if C is None:
+        return []
+    L = [f"Item-level intervals resample items. They are the preregistered ones. Subject-cluster intervals resample the "
+         f"{C['subjects']} test subjects, each with all of its items, {C['resamples']:,} resamples with seed {C['seed']}. They are "
+         "exploratory and were added after unblinding. Errors cluster by subject, so the subject-cluster interval is "
+         "the fairer guide to a new set of subjects.", "",
+         "| scorer, primary class | precision at 10%, item-level | precision at 10%, subject-cluster | lift, item-level | "
+         "lift, subject-cluster | AP, item-level | AP, subject-cluster |", "|---|---|---|---|---|---|---|"]
+    for k in o["scorers_evaluated"]:
+        a, b = P["scorers"][k], C["scorers"][k]
+        L.append(f"| `{k}` | {pct(a['precision_0.1'])} | {pct(b['precision_0.1'])} | {num(a['lift_0.1'], 2)} | "
+                 f"{num(b['lift_0.1'], 2)} | {num(a['ap'])} | {num(b['ap'])} |")
+    L += ["", "| difference in precision at 10% | item-level | subject-cluster |", "|---|---|---|"]
+    item = {**P["paired_precision_diff"], "conf_w-length": C["item_level_conf_w-length"]}
+    for k, v in C["paired_precision_diff"].items():
+        a, b = k.split("-")
+        L.append(f"| `{a}` minus `{b}` | {pp(item[k])} | {pp(v)} |")
+    return L + [""]
+
+
 def amendment(a: str) -> str:
     """An amendment from the frozen results, stated by its effect."""
     return a.replace("the OpenAI key was invalid, so", "the API panel could not run before unblinding, so")
@@ -85,6 +108,9 @@ def h1_text(o: dict) -> str:
           f"## Primary class: ground-truth errors (test, {P['n']} known items, {P['positives']} positives, base rate {pct(P['base_rate'])})", "",
           f"{o['unknown_excluded_test']} test items marked `expert` are excluded.", ""]
     L += _metric_table(P, names, budgets)
+    cl = cluster_text(o)
+    if cl:
+        L += ["", "### Item-level and subject-cluster intervals", "", *cl[:-1]]
     L += ["", f"## Secondary class: any flaw (test, {S['n']} known items, {S['positives']} positives, base rate {pct(S['base_rate'])})", ""]
     L += _metric_table(S, names, budgets)
     V = o["virology_excluded"]
@@ -468,7 +494,7 @@ def write_final() -> None:
 def subjects_text(SJ: dict) -> list[str]:
     """Exploratory: subject structure of the Study 1 local panel (itemtriage.subjects)."""
     W, LO, BA = SJ["within_subject"], SJ["leave_one_subject_out"], SJ["batch_alarm"]
-    L = ["## Exploratory: subject structure", "",
+    L = ["## Exploratory, post-unblinding: subject structure", "",
          f"{SJ['label']} Study 1 local panel, test fold, {SJ['items']} items, {SJ['positives']} primary positives. "
          "Ties follow Study 1's declared keys.", "",
          f"**Within-subject average precision**, the Study 2 metric: AP inside each of the "
@@ -500,7 +526,7 @@ def allocation_text(A: dict) -> list[str]:
     V, T, ch = A["validation"], A["test"], A["chosen"]
     names = {f"alloc:{ch}": f"allocation by `{ch}`", "global_conf_w": "global `conf_w`",
              "per_subject_conf_w": "per-subject budget, `conf_w`", "global_length": "global `length`"}
-    L = ["### Cross-subject budget allocation", "",
+    L = ["### Cross-subject budget allocation (exploratory, post-unblinding)", "",
          f"{A['label']} Each subject's budget is proportional to its estimated error rate times its size, rounded by "
          "largest remainder to the batch budget, and items are ranked by `conf_w` inside each subject (ADR-043). On the "
          f"validation fold ({V['n']} items, {V['positives']} positives, {V['subjects']} subjects) precision at 10% was "
@@ -519,7 +545,7 @@ def allocation_text(A: dict) -> list[str]:
 def stage2_text(V: dict) -> list[str]:
     """Exploratory: stage-2 checking of the flagged queue (itemtriage.stage2)."""
     B, W = V["bootstrap"], V["wrong_groundtruth"]
-    L = ["## Stage 2: checking the flagged queue", "",
+    L = ["## Stage 2: checking the flagged queue (exploratory, post-unblinding)", "",
          f"{V['label']} The queue is the local panel's top 10% of the test fold by `conf_w`, {V['queue_items']} items "
          f"holding {V['queue_positives']} of the {V['test_positives']} primary errors. `{V['model']}` (reasoning capped "
          f"at {V['reasoning_tokens_cap']} tokens, {V['max_tokens']} output tokens) read each item and its key, never a "
@@ -547,7 +573,7 @@ def stronger_text(S: dict) -> list[str]:
              "gpt4o_panel:conf": "gpt-4o panel, `conf`", "gpt4o_panel:disagree": "gpt-4o panel, `disagree`",
              "gpt4o_panel_truncated:conf": "gpt-4o panel, `conf`, top list truncated"}
     sc = S["scorers"]
-    L = ["## Stronger panels", "",
+    L = ["## Stronger panels (exploratory, post-unblinding)", "",
          f"{S['label']} Same test set ({S['items']} items, {S['positives']} primary positives), Study 1 tie keys. "
          f"Expert-minutes assume {S['review_minutes_per_item_assumed']:g} reviewer minutes per item, an assumption.", ""]
     if "openrouter" in S:
@@ -679,7 +705,7 @@ def readme_block() -> str:
           f"{X['flagged_at_primary_budget']} items finds {cw['precision_0.1']['est'] * X['flagged_at_primary_budget']:.0f} "
           f"errors, against {P['base_rate']['est'] * X['flagged_at_primary_budget']:.0f} expected at random.", "",
           f"Most of that comes from one subject. Virology holds {vir['positives']} of the {P['positives']} errors in "
-          f"{vir['items']} items. With virology excluded, `conf_w` is no better than the item-length control.", "",
+          f"{vir['items']} items. With virology excluded (exploratory), `conf_w` is no better than the item-length control.", "",
           "| scorer | what it uses | precision at 10%, all test items | precision at 10%, virology excluded |",
           "|---|---|---|---|"]
     what = {"conf_w": "panel confidence, IRT-weighted", "disagree": "share of the panel that misses the key",
@@ -687,6 +713,9 @@ def readme_block() -> str:
             "length": "characters in question and options (control)"}
     for k in ("conf_w", "disagree", "subject_mean", "within_subject", "length"):
         L.append(f"| `{k}` | {what[k]} | {pct(A['scorers'][k]['precision_0.1'])} | {pct(V['scorers'][k]['precision_0.1'])} |")
+    cl = cluster_text(E)
+    if cl:
+        L += ["", "**Item-level and subject-cluster intervals.** " + cl[0], *cl[1:-1]]
     mem = X["memorization_test"]
     lo, hi = min(v["flawed"]["est"] for v in mem.values()), max(v["flawed"]["est"] for v in mem.values())
     lo2, hi2 = min(v["ok"]["est"] for v in mem.values()), max(v["ok"]["est"] for v in mem.values())
@@ -734,19 +763,21 @@ def readme_block() -> str:
         g, m, h5 = S2["gsm8k"]["h4"], S2["h4_mmlu"], S2["h5"]
         L += ["", "### Study 2: how small can the panel be?", "",
               f"Preregistered in [`docs/PREREG_2.md`](docs/PREREG_2.md). Panels of k models drawn from {S2['models']} Open LLM "
-              "Leaderboard models by strength (top, bottom) and at random, scored with `disagree`, precision at 10%.", "",
+              "Leaderboard models by strength (top, bottom) and at random, scored with `disagree`, precision at 10%. Only the "
+              "platinum GSM8K test is blind. Every MMLU-Redux number here is exploratory, post-unblinding.", "",
               f"- **Strength over size, blind test on platinum GSM8K (H4): {g['verdict']}.** Top-3 minus random-10: {pp(g['contrast'])}.",
               f"- **Same contrast on MMLU-Redux (exploratory, post-unblinding): {m['verdict']}.** {pp(m['contrast'])}.",
-              ("- **Minimum panel (H5).** " + (f"Random panels of k = {h5['smallest_k']} keep their lower bound at 80% of the "
+              ("- **Minimum panel (H5, exploratory, post-unblinding).** " + (f"Random panels of k = {h5['smallest_k']} keep their lower bound at 80% of the "
                f"all-model estimate: {pct(h5['curve_at_k'])}." if h5["smallest_k"] else
                "No random panel size in range keeps its lower bound at 80% of the all-model estimate."))]
         for sc, v in S2["h6"].items():
             if v["rows"]:
-                L.append(f"- **`{sc}` against `disagree` (H6).** " + (f"Overtakes it from k = {v['crossing_k']}." if v["crossing_k"]
-                         else "No crossing in range."))
+                L.append(f"- **`{sc}` against `disagree` (H6, exploratory, post-unblinding).** "
+                         + (f"Overtakes it from k = {v['crossing_k']}." if v["crossing_k"]
+                            else "No crossing in range."))
         dc = S2["curves"]["disagree"]["precision_0.1"]
         cell = {(r["stratum"], r["k"]): r for r in dc}
-        L.append(f"- **Exploratory: strength matters at every size.** At k = 10, top panels reach {pct(cell[('top', 10)])}, "
+        L.append(f"- **Exploratory, post-unblinding: strength matters at every size.** At k = 10, top panels reach {pct(cell[('top', 10)])}, "
                  f"random panels {pct(cell[('random', 10)])} and bottom panels {pct(cell[('bottom', 10)])}, near the `length` "
                  f"control ({pct(S2['length_control']['precision_0.1'])}). The three strongest models"
                  + (", all from one lineage (over 90% agreement)," if S2["top3"]["lineages"] == 1 else "")
@@ -756,7 +787,7 @@ def readme_block() -> str:
         ap = S2.get("api_point")
         if ap is not None:
             usd = sum((v["usd_per_1000_items"] or 0.0) for k, v in ap["usd_per_1000_items"].items() if k.endswith(":mc"))
-            L.append(f"- **Exploratory: two strong API models.** `gpt-4o` and `gpt-4o-mini` scored by `conf` "
+            L.append(f"- **Exploratory, post-unblinding: two strong API models.** `gpt-4o` and `gpt-4o-mini` scored by `conf` "
                      f"reach {pct(ap['conf'])} at ${usd:.2f} per 1,000 items, against {pct(cell[('all', S2['models'])])} for "
                      f"`disagree` over all {S2['models']} leaderboard models. Their letter distributions are close to "
                      f"one-hot, so `disagree` with `conf` as its tie key flags the same items. Without a tie key, "
@@ -798,7 +829,7 @@ def limitations(E: dict, X: dict, S2: dict | None) -> list[str]:
     L += [f"- Two benchmarks, both with few errors: MMLU-Redux (short multiple-choice items, a {pct(P['base_rate'])} error "
           f"base rate){gsm}.",
           "- MMLU is in pretraining data. A model that memorised a wrong key agrees with it confidently.",
-          "- Study 1's confirmatory panel is five small local models answering zero-shot by letter. The preregistered API "
+          "- Study 1's panel is five small local models answering zero-shot by letter. The preregistered API "
           "models ran on 24 November 2026, after unblinding (PREREG Amendment 1), and every result that uses them is "
           "exploratory.",
           "- Study 2's leaderboard panels answer 5-shot by log-likelihood, a different regime from our local panel, so the two "

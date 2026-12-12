@@ -8,6 +8,9 @@ consensus label.
 
 ![routing: score each answer, cut, then return, escalate or review](../docs/routing_architecture.svg)
 
+Every routing number is exploratory. Routing has no preregistration, and two of its choices changed after the test
+results were known: the judges (ADR-033) and the risk-controlled lane (ADR-034, ADR-035).
+
 | result at a 20% review budget | value |
 |---|---|
 | Lift, best scorer (`p_true`, one extra call) | 1.83 [1.60, 2.07] |

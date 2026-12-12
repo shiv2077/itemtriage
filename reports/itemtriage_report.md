@@ -40,6 +40,26 @@ IRT variant carried forward: `irt_small`, chosen on validation average precision
 | `dup_options` | 3.6% [1.2, 6.5] | 3.6% [1.5, 5.6] | 2.4% [1.3, 3.6] | 10.3% [4.7, 15.8] | 1.03 [0.47, 1.58] | 0.035 [0.027, 0.050] | 0.488 [0.439, 0.539] |
 | best possible | 69.2% | 34.6% | 17.3% | | | 1.000 | 1.000 |
 
+### Item-level and subject-cluster intervals
+
+Item-level intervals resample items. They are the preregistered ones. Subject-cluster intervals resample the 34 test subjects, each with all of its items, 2,000 resamples with seed 42. They are exploratory and were added after unblinding. Errors cluster by subject, so the subject-cluster interval is the fairer guide to a new set of subjects.
+
+| scorer, primary class | precision at 10%, item-level | precision at 10%, subject-cluster | lift, item-level | lift, subject-cluster | AP, item-level | AP, subject-cluster |
+|---|---|---|---|---|---|---|
+| `conf_w` | 13.0% [9.5, 16.9] | 13.0% [3.8, 27.4] | 3.76 [2.89, 4.53] | 3.76 [1.71, 5.10] | 0.190 [0.123, 0.268] | 0.190 [0.042, 0.375] |
+| `conf` | 11.8% [8.6, 15.4] | 11.8% [3.0, 26.3] | 3.42 [2.58, 4.20] | 3.42 [1.41, 4.87] | 0.179 [0.115, 0.253] | 0.179 [0.039, 0.361] |
+| `disagree` | 11.2% [8.0, 14.8] | 11.2% [2.7, 24.9] | 3.25 [2.42, 4.08] | 3.25 [1.29, 4.61] | 0.177 [0.115, 0.251] | 0.177 [0.039, 0.357] |
+| `irt_small` | 5.3% [3.3, 8.0] | 5.3% [2.7, 8.6] | 1.54 [0.93, 2.25] | 1.54 [1.04, 2.53] | 0.057 [0.045, 0.074] | 0.057 [0.026, 0.106] |
+| `lr` | 12.4% [8.9, 16.0] | 12.4% [2.9, 27.7] | 3.59 [2.74, 4.39] | 3.59 [1.23, 5.18] | 0.126 [0.083, 0.184] | 0.126 [0.028, 0.282] |
+| `length` | 5.6% [3.3, 8.3] | 5.6% [0.6, 12.1] | 1.62 [1.02, 2.28] | 1.62 [0.27, 3.79] | 0.051 [0.031, 0.083] | 0.051 [0.014, 0.107] |
+| `dup_options` | 3.6% [1.5, 5.6] | 3.6% [0.6, 6.2] | 1.03 [0.47, 1.58] | 1.03 [0.29, 1.97] | 0.035 [0.027, 0.050] | 0.035 [0.016, 0.063] |
+
+| difference in precision at 10% | item-level | subject-cluster |
+|---|---|---|
+| `conf_w` minus `disagree` | +1.8 [+0.0, +3.6] points (4.2% of resamples at or below zero) | +1.8 [+0.0, +3.2] points (5.0% of resamples at or below zero) |
+| `conf_w` minus `irt_small` | +7.7 [+3.6, +11.5] points (0.0% of resamples at or below zero) | +7.7 [-0.6, +20.3] points (7.4% of resamples at or below zero) |
+| `conf_w` minus `length` | +7.4 [+3.0, +11.5] points (0.0% of resamples at or below zero) | +7.4 [-4.1, +21.9] points (14.8% of resamples at or below zero) |
+
 ## Secondary class: any flaw (test, 3380 known items, 216 positives, base rate 6.4% [5.6, 7.3])
 
 | scorer | precision at 5% | precision at 10% | precision at 20% | recall at 10% | lift at 10% | AP | AUROC |
@@ -387,7 +407,7 @@ Estimated total parameters of a panel: k times the median parameter count of its
 
 ![Panel size](../figures/itemtriage/panel_size.png)
 
-## Exploratory: subject structure
+## Exploratory, post-unblinding: subject structure
 
 Exploratory, post-unblinding. The test fold was unblinded on 2 October 2026. No decision rule. Study 1 local panel, test fold, 3380 items, 117 primary positives. Ties follow Study 1's declared keys.
 
@@ -418,7 +438,7 @@ Exploratory, post-unblinding. The test fold was unblinded on 2 October 2026. No 
 | `conf_w` | 6 of 34 | 0.19 [-0.21, 0.55] |
 | `length` | 26 of 34 | 0.24 [-0.13, 0.58] |
 
-### Cross-subject budget allocation
+### Cross-subject budget allocation (exploratory, post-unblinding)
 
 Exploratory. Estimator chosen on validation; test fold evaluated once, after its 2 October 2026 unblinding. Each subject's budget is proportional to its estimated error rate times its size, rounded by largest remainder to the batch budget, and items are ranked by `conf_w` inside each subject (ADR-043). On the validation fold (597 items, 15 positives, 6 subjects) precision at 10% was 8.3% for `mean_conf_w`, 8.3% for `share_above_p90`, 6.7% for `share_confident_other`, so `mean_conf_w` was chosen by the declared tie rule.
 
@@ -433,7 +453,7 @@ Test fold, 3380 items, 117 positives:
 
 Paired differences in precision at 10%: allocation minus global `conf_w` -4.1 [-6.5, -1.8] points (100.0% of resamples at or below zero), allocation minus global `length` +3.3 [+0.0, +6.8] points (4.2% of resamples at or below zero), allocation minus per-subject budget, `conf_w` +1.2 [+0.0, +2.7] points (2.0% of resamples at or below zero).
 
-## Stronger panels
+## Stronger panels (exploratory, post-unblinding)
 
 Exploratory, post-unblinding: these panels ran in December 2026, after the test fold was unblinded on 2 October 2026. Same test set (3380 items, 117 primary positives), Study 1 tie keys. Expert-minutes assume 2 reviewer minutes per item, an assumption.
 
@@ -457,7 +477,7 @@ The 7B model is `Qwen/Qwen2.5-7B-Instruct-GGUF@bb5d59e06d9551d752d08b292a50eb208
 
 Paired differences in precision at 10%: five local models, `conf_w` (Study 1) minus open-weight API panel, `conf` -5.0 [-8.3, -2.4] points (100.0% of resamples at or below zero), five local plus 7B, `conf_w` minus five local models, `conf_w` (Study 1) +0.3 [-1.2, +2.4] points (37.0% of resamples at or below zero), open-weight API panel, `conf` minus gpt-4o panel, `conf` +0.3 [-1.5, +2.4] points (41.6% of resamples at or below zero), open-weight API panel, `conf` minus gpt-4o panel, `conf`, top list truncated +0.3 [-1.5, +2.4] points (41.6% of resamples at or below zero), open-weight API panel, `conf` minus five local models, `conf` +6.2 [+3.3, +9.8] points (0.0% of resamples at or below zero), Qwen2.5-7B (GGUF q4_k_m) alone, `conf` minus five local models, `conf` +2.4 [+0.0, +5.0] points (3.1% of resamples at or below zero).
 
-## Stage 2: checking the flagged queue
+## Stage 2: checking the flagged queue (exploratory, post-unblinding)
 
 Exploratory, post-unblinding: run in December 2026 on the test fold unblinded on 2 October 2026. The queue is the local panel's top 10% of the test fold by `conf_w`, 338 items holding 44 of the 117 primary errors. `openai/gpt-oss-120b` (reasoning capped at 1024 tokens, 1536 output tokens) read each item and its key, never a label, and answered in strict JSON. Cost $0.0144, OpenRouter's reported cost.
 

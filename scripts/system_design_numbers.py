@@ -39,7 +39,9 @@ def invert(d: dict) -> dict:
 
 
 def build() -> dict:
-    ev = json.loads((RES / "evaluation.json").read_text())["classes"]["primary"]
+    full = json.loads((RES / "evaluation.json").read_text())
+    ev = full["classes"]["primary"]
+    cluster = full["subject_cluster"]["scorers"]["conf_w"]["precision_0.1"]
     api = json.loads((RES / "api_point.json").read_text())
     cc = json.loads((RES / "explore.json").read_text())["confidentiality_cost"]
     reviewed = BATCH_ITEMS * BUDGET
@@ -50,7 +52,7 @@ def build() -> dict:
         "local panel, conf_w (confidential)": {"precision": ev["scorers"]["conf_w"]["precision_0.1"],
                                                "items_per_error": cc["local_conf_w"],
                                                "source": "evaluation.json conf_w, explore.json confidentiality_cost",
-                                               "status": "Study 1 confirmatory"},
+                                               "status": "Study 1, preregistered metric"},
         "API panel, conf": {"precision": api["panel2"]["result"]["scorers"]["conf"]["precision_0.1"],
                             "items_per_error": cc["api_conf"], "source": "api_point.json panel2, explore.json",
                             "status": "exploratory, post-unblinding"},
@@ -61,6 +63,10 @@ def build() -> dict:
                       "errors_found": scale(p["precision"], reviewed),
                       "expert_minutes_per_error": {str(m): scale(p["items_per_error"], m)
                                                    for m in (REVIEW_MINUTES_ASSUMED, *SENSITIVITY_MINUTES)}}
+    # The same headline row with whole subjects resampled. 1/x of the precision bounds, so the percentiles carry over.
+    rows["local panel, conf_w (confidential)"]["subject_cluster"] = {
+        "status": "exploratory, post-unblinding", "precision_at_10": cluster,
+        "expert_minutes_per_error": {str(m): scale(invert(cluster), m) for m in (REVIEW_MINUTES_ASSUMED, *SENSITIVITY_MINUTES)}}
     usd_1000 = api["cost"]["api_panel_mc_usd_per_1000_items"]
     return {
         "assumptions": {
@@ -107,10 +113,14 @@ def markdown(n: dict) -> str:
         L.append(f"| {name} | {r['status']} | {iv(r['precision_at_10'], pct=True)} | {iv(r['errors_found'])} | "
                  f"{iv(r['expert_minutes_per_error'][m])} | {cost[name]} |")
     c = n["cost_of_confidentiality_minutes_per_error"]
+    lc = n["panels"]["local panel, conf_w (confidential)"]["subject_cluster"]
     L += ["", f"**Cost of confidentiality, for this panel:** the confidential panel tested here, five small local models, "
           f"needs {iv(c[m])} more expert-minutes per error found than the API panel, paired over the same bootstrap "
           "resamples (exploratory, post-unblinding). That gap belongs to this panel. A stronger self-hosted panel is "
           "untested.", "",
+          f"**Subject-cluster interval for the local panel.** The table's intervals resample items. With whole subjects "
+          f"resampled (exploratory, post-unblinding), its precision is {iv(lc['precision_at_10'], pct=True)} and its "
+          f"expert-minutes per error are {iv(lc['expert_minutes_per_error'][m])}.", "",
           "Sensitivity to the reviewer-minutes assumption, expert-minutes per error found:", "",
           "| review order | " + " | ".join(f"{float(k):g} min per item" for k in n["expert_hours"]) + " |",
           "|---|" + "---|" * len(n["expert_hours"])]

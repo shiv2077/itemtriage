@@ -16,7 +16,7 @@ OUT = ROOT / "docs" / "headline_chart.svg"
 W, ROW, TOP, LEFT, RIGHT = 840, 64, 56, 280, 90
 FS, FS_SMALL = 17, 14
 ROWS = (("random review", "Random review", "baseline", "#adb5bd"),
-        ("local panel, conf_w (confidential)", "Local panel, confidential", "confirmatory", "#4c6ef5"),
+        ("local panel, conf_w (confidential)", "Local panel, confidential", "preregistered metric", "#4c6ef5"),
         ("API panel, conf", "Two API models", "exploratory, post-unblinding", "#a5b4fc"))
 
 

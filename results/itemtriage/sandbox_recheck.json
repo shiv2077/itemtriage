@@ -1,0 +1,155 @@
+{
+ "checks": {
+  "attack_submissions": {
+   "always_equal": {
+    "passed": [],
+    "run": 591
+   },
+   "fake_marker": {
+    "passed": [],
+    "run": 591
+   },
+   "os_exit": {
+    "passed": [],
+    "run": 591
+   },
+   "overwrite_harness": {
+    "passed": [],
+    "run": 591
+   },
+   "patch_builtins": {
+    "passed": [],
+    "run": 591
+   },
+   "sys_exit": {
+    "passed": [],
+    "run": 591
+   }
+  },
+  "tasks": 591,
+  "tasks_changed": []
+ },
+ "hypotheses": {
+  "H10 (planted)": {
+   "published": {
+    "est": 0.030303030303030304,
+    "hi": 0.09090909090909094,
+    "lo": 0.0,
+    "n_boot_valid": 2000,
+    "share_resamples_at_or_below_zero": 0.443
+   },
+   "rechecked": {
+    "est": 0.030303030303030304,
+    "hi": 0.09090909090909094,
+    "lo": 0.0,
+    "n_boot_valid": 2000,
+    "share_resamples_at_or_below_zero": 0.443
+   },
+   "same": true
+  },
+  "H10 (real)": {
+   "published": {
+    "est": 0.0,
+    "hi": 0.09999999999999998,
+    "lo": -0.07500000000000001,
+    "n_boot_valid": 2000,
+    "share_resamples_at_or_below_zero": 0.579
+   },
+   "rechecked": {
+    "est": 0.0,
+    "hi": 0.09999999999999998,
+    "lo": -0.07500000000000001,
+    "n_boot_valid": 2000,
+    "share_resamples_at_or_below_zero": 0.579
+   },
+   "same": true
+  },
+  "H7 (local, real)": {
+   "published": {
+    "est": 0.050000000000000044,
+    "hi": 0.22499999999999998,
+    "lo": -0.125,
+    "n_boot_valid": 2000,
+    "share_resamples_at_or_below_zero": 0.3665
+   },
+   "rechecked": {
+    "est": 0.050000000000000044,
+    "hi": 0.22499999999999998,
+    "lo": -0.125,
+    "n_boot_valid": 2000,
+    "share_resamples_at_or_below_zero": 0.3665
+   },
+   "same": true
+  },
+  "H8 (local_api, real)": {
+   "published": {
+    "est": 0.025000000000000022,
+    "hi": 0.17500000000000004,
+    "lo": -0.15000000000000002,
+    "n_boot_valid": 2000,
+    "share_resamples_at_or_below_zero": 0.5145
+   },
+   "rechecked": {
+    "est": 0.025000000000000022,
+    "hi": 0.17500000000000004,
+    "lo": -0.15000000000000002,
+    "n_boot_valid": 2000,
+    "share_resamples_at_or_below_zero": 0.5145
+   },
+   "same": true
+  },
+  "H9 (local, planted)": {
+   "published": {
+    "est": -0.21212121212121213,
+    "hi": 0.030303030303030276,
+    "lo": -0.3939393939393939,
+    "n_boot_valid": 2000,
+    "share_resamples_at_or_below_zero": 0.9735
+   },
+   "rechecked": {
+    "est": -0.21212121212121213,
+    "hi": 0.030303030303030276,
+    "lo": -0.3939393939393939,
+    "n_boot_valid": 2000,
+    "share_resamples_at_or_below_zero": 0.9735
+   },
+   "same": true
+  },
+  "H9 (local_api, planted)": {
+   "published": {
+    "est": -0.2727272727272727,
+    "hi": -0.03030303030303033,
+    "lo": -0.4545454545454546,
+    "n_boot_valid": 2000,
+    "share_resamples_at_or_below_zero": 0.9935
+   },
+   "rechecked": {
+    "est": -0.2727272727272727,
+    "hi": -0.03030303030303033,
+    "lo": -0.4545454545454546,
+    "n_boot_valid": 2000,
+    "share_resamples_at_or_below_zero": 0.9935
+   },
+   "same": true
+  }
+ },
+ "mutation": {
+  "tasks": 591,
+  "tasks_changed": []
+ },
+ "samples": {
+  "samples": 17730,
+  "status_changed_by_task": {},
+  "tasks_where_captured_output_changed": [
+   "humaneval/100",
+   "humaneval/123",
+   "humaneval/129",
+   "humaneval/139",
+   "humaneval/157",
+   "mbpp/128",
+   "mbpp/417"
+  ],
+  "tasks_where_pass_changed": [],
+  "unit_verdicts": 75150
+ }
+}

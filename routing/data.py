@@ -15,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+from importlib import resources
 from pathlib import Path
 from typing import Literal
 
@@ -26,7 +27,8 @@ DATA = Path(os.environ.get("ROUTING_DATA_DIR", ROOT / "data"))
 RESULTS = Path(os.environ.get("ROUTING_RESULTS_DIR", ROOT / "results"))
 FIGURES = Path(os.environ.get("ROUTING_FIGURES_DIR", ROOT / "figures"))
 REPORTS = Path(os.environ.get("ROUTING_REPORTS_DIR", ROOT / "reports"))
-CONFIG = ROOT / "config"
+# config/ ships inside the wheel as the package routing.config. A source checkout reads it from the repository root.
+CONFIG = next((p for p in (resources.files("routing") / "config", ROOT / "config") if p.is_dir()), ROOT / "config")
 
 SPLITS = ("calibration", "test")
 ROLES = ("primary", "resample_1", "resample_2", "resample_3", "strong", "ptrue")
