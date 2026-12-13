@@ -46,7 +46,7 @@ itemtriage-route = "routing.cli:main"
 [tool.setuptools]
 packages = ["routing", "itemtriage", "routing.config"]
 package-dir = { "routing.config" = "config" }
-package-data = { "routing.config" = ["*.json"] }
+package-data = { "routing.config" = ["*.json"], "itemtriage" = ["*.txt"] }
 
 [tool.ruff]
 line-length = 160

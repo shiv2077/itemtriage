@@ -79,12 +79,17 @@ def spent() -> float:
 
 
 def call(body: dict) -> tuple[dict, float]:
-    """POST one chat completion. Retries transient errors. Returns (json, seconds)."""
-    h = {"Authorization": f"Bearer {key()}", "Content-Type": "application/json"}
+    """POST one chat completion to OpenRouter. Retries transient errors. Returns (json, seconds)."""
+    return post(URL, key(), body)
+
+
+def post(url: str, api_key: str, body: dict, timeout: float = 180) -> tuple[dict, float]:
+    """The same for any OpenAI-compatible endpoint."""
+    h = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
     for attempt in range(RETRIES):
         t0 = time.time()
         try:
-            r = httpx.post(URL, headers=h, json=body, timeout=180)
+            r = httpx.post(url, headers=h, json=body, timeout=timeout)
         except httpx.HTTPError as e:
             err = {"error": {"message": f"request failed: {type(e).__name__}"}}
         else:

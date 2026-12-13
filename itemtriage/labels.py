@@ -18,7 +18,7 @@ ALLOWED_CALLERS = ("itemtriage.splits", "itemtriage.evaluate", "itemtriage.calib
                    "itemtriage.gates", "itemtriage.audit", "itemtriage.human", "itemtriage.findings",
                    "itemtriage.explore", "itemtriage.study2", "itemtriage.api_point",
                    "itemtriage.subjects", "itemtriage.allocate",
-                   "itemtriage.stronger", "itemtriage.stage2", "itemtriage.code_eval")
+                   "itemtriage.stronger", "itemtriage.stage2", "itemtriage.code_eval", "itemtriage.hle_eval")
 
 
 def load(caller: str | None = None) -> pd.DataFrame:
@@ -44,5 +44,15 @@ def load_code(caller: str | None = None) -> pd.DataFrame:
     if not (mod in ALLOWED_CALLERS or mod.startswith("tests.") or mod.startswith("test_")):
         raise PermissionError(f"{mod} may not read labels; allowed: {ALLOWED_CALLERS}")
     from .code_labels import LABELS
+
+    return pd.read_parquet(LABELS)
+
+
+def load_hle(caller: str | None = None) -> pd.DataFrame:
+    """Study 4 labels from HLE-Verified. Same allowlist as load()."""
+    mod = caller or inspect.getmodule(inspect.stack()[1].frame).__name__
+    if not (mod in ALLOWED_CALLERS or mod.startswith("tests.") or mod.startswith("test_")):
+        raise PermissionError(f"{mod} may not read labels; allowed: {ALLOWED_CALLERS}")
+    from .hle_labels import LABELS
 
     return pd.read_parquet(LABELS)

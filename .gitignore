@@ -65,7 +65,9 @@ results/itemtriage/*
 !results/itemtriage/*.json
 !results/itemtriage/calls.jsonl
 !results/itemtriage/openrouter_calls.jsonl
+!results/itemtriage/study4_calls.jsonl
 !results/itemtriage/prereg3_freeze.json.ots
+!results/itemtriage/prereg4_freeze.json.ots
 !results/itemtriage/scores.parquet
 !results/itemtriage/api_point_scores.parquet
 !results/itemtriage/study2_irt.parquet

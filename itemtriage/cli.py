@@ -56,6 +56,18 @@ def main(argv=None) -> int:
                     "probabilities, scores or ranks")
     rn.add_argument("--cache-only", action="store_true", help="make no calls; stop if a response is not cached")
     rn.add_argument("--workers", type=int, default=4, help="API calls in flight at once")
+    sub.add_parser("hle-data", help="Study 4 items, labels, split and docs/LABELS_HLE.md")
+    sub.add_parser("hle-pilot", help="Study 4 settings pilot on 20 dev items (API)")
+    hs = sub.add_parser("hle-sample", help="Study 4 API calls; the test split needs the committed PREREG_4")
+    hs.add_argument("--split", choices=("dev", "test"), required=True)
+    hs.add_argument("--model", help="one panel slug; default all")
+    hs.add_argument("--verify", action="store_true", help="single-verifier calls instead of panel samples")
+    hm = sub.add_parser("hle-match", help="Study 4 answer clusters; uses the GPU for uncached pairs (run in .venv)")
+    hm.add_argument("--split", choices=("dev", "test"), required=True)
+    hm.add_argument("--cache-only", action="store_true", help="never load the verifier; stop if a pair is not cached")
+    he = sub.add_parser("hle-eval", help="Study 4 evaluation; the test split needs the committed PREREG_4")
+    he.add_argument("--split", choices=("dev", "test"), required=True)
+    sub.add_parser("hle-freeze", help="write prereg4_freeze.json from PREREG_4.md and the dev choices")
     vf = sub.add_parser("verify", help="stage-2 check of a run's review queue by one API model (not confidential)")
     vf.add_argument("--out", required=True, help="a `run` output folder")
     vf.add_argument("--model", default="openai/gpt-oss-120b", help="OpenRouter model id")
@@ -227,6 +239,34 @@ def main(argv=None) -> int:
         from . import code_eval
         code_eval.run(a.split)
         print(f"wrote {(code_eval.OUT if a.split == 'test' else code_eval.DEV_OUT).relative_to(code_eval.paths.ROOT)}")
+    elif a.cmd == "hle-data":
+        from . import hle_labels
+        print(hle_labels.run())
+    elif a.cmd == "hle-pilot":
+        from . import hle_panel
+        print(json.dumps(hle_panel.pilot(), indent=1))
+    elif a.cmd == "hle-sample":
+        from . import hle_data, hle_panel
+        ids = hle_data.split_ids(a.split)
+        if a.verify:
+            print(hle_panel.run(hle_panel.JUDGE, ids, "verify", hle_panel.JUDGE_SETTING, 1, f"{a.split}:verify"))
+        else:
+            for slug in [a.model] if a.model else hle_panel.PANEL:
+                print(hle_panel.run(slug, ids, purpose=f"{a.split}:sample"))
+    elif a.cmd == "hle-match":
+        from . import gpu, hle_match
+        if a.cache_only:
+            print(hle_match.write(a.split))
+        else:
+            with gpu.GpuLock():
+                print(hle_match.write(a.split, hle_match.Verifier()))
+    elif a.cmd == "hle-eval":
+        from . import hle_eval
+        hle_eval.run(a.split)
+        print(f"wrote {(hle_eval.OUT if a.split == 'test' else hle_eval.DEV_OUT).relative_to(hle_eval.paths.ROOT)}")
+    elif a.cmd == "hle-freeze":
+        from . import hle_eval
+        print(json.dumps(hle_eval.freeze(), indent=1))
     elif a.cmd == "allocate":
         from . import allocate
         o = allocate.run(test=a.test)

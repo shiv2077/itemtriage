@@ -28,6 +28,55 @@
  "source": [
   "results/itemtriage/openrouter_calls.jsonl",
   "results/itemtriage/calls.jsonl",
-  "results/calls.jsonl"
- ]
+  "results/calls.jsonl",
+  "results/itemtriage/study4_calls.jsonl"
+ ],
+ "study4": {
+  "meta": {
+   "by_purpose": {
+    "dev:sample": 11.9388,
+    "dev:verify": 8.1913,
+    "pilot:a": 0.0147,
+    "pilot:b": 0.128,
+    "pilot:b_effort": 0.3749,
+    "pilot:b_visible": 0.1564
+   },
+   "calls": 1984,
+   "cap_usd": 90.0,
+   "failed_calls": 6,
+   "output_tokens": 4740203,
+   "reasoning_tokens": 4518591,
+   "usd": 20.8041
+  },
+  "mistral": {
+   "by_purpose": {
+    "dev:sample": 1.8413,
+    "pilot:a": 0.008,
+    "pilot:b": 0.0648,
+    "pilot:b_effort": 0.2471,
+    "pilot:b_visible": 0.173
+   },
+   "calls": 1710,
+   "cap_usd": 40.0,
+   "failed_calls": 187,
+   "output_tokens": 1331329,
+   "reasoning_tokens": 214472,
+   "usd": 2.3341
+  },
+  "openrouter": {
+   "by_purpose": {
+    "dev:sample": 1.2743,
+    "pilot:a": 0.0051,
+    "pilot:b": 0.0442,
+    "pilot:b_effort": 0.2043,
+    "pilot:b_visible": 0.0225
+   },
+   "calls": 1503,
+   "cap_usd": 12.0,
+   "failed_calls": 0,
+   "output_tokens": 851568,
+   "reasoning_tokens": 147807,
+   "usd": 1.5506
+  }
+ }
 }

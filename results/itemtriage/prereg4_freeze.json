@@ -1,0 +1,28 @@
+{
+ "choices": {
+  "best_panel_scorer": "disagree",
+  "matched_counts": {
+   "deepseek-pro": 0,
+   "mistral-large-3": 0,
+   "muse-spark": 2
+  },
+  "rule": "own"
+ },
+ "dataset_revision": "0bc83643672d4f68a5f89998617a639d85e7318b",
+ "frozen_utc": "2026-12-13T16:16:40Z",
+ "matcher": "opencompass/CompassVerifier-3B@27d6d660bdf6c2b8a9f45906d4b76c508af65ab0|bnb-int8",
+ "panel": {
+  "deepseek-pro": "deepseek/deepseek-v4-pro-0813",
+  "mistral-large-3": "mistral-large-2512",
+  "muse-spark": "muse-spark-1.3"
+ },
+ "prereg": "docs/PREREG_4.md",
+ "prereg_sha256": "e0b7eb6b6219bddd90522d06e1a63ea5904fae1354c137b4eddeec748ae61f58",
+ "samples_per_model": 3,
+ "setting": "b_visible",
+ "single_verifier": [
+  "muse-spark-1.3",
+  "b_effort"
+ ],
+ "split_sha256": "029fd4171c459eacf085cffd6e169d8a7d8255dbefa72db586e0ae49a809654d"
+}
