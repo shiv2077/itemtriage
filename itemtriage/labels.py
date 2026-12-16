@@ -18,7 +18,8 @@ ALLOWED_CALLERS = ("itemtriage.splits", "itemtriage.evaluate", "itemtriage.calib
                    "itemtriage.gates", "itemtriage.audit", "itemtriage.human", "itemtriage.findings",
                    "itemtriage.explore", "itemtriage.study2", "itemtriage.api_point",
                    "itemtriage.subjects", "itemtriage.allocate",
-                   "itemtriage.stronger", "itemtriage.stage2", "itemtriage.code_eval", "itemtriage.hle_eval")
+                   "itemtriage.stronger", "itemtriage.stage2", "itemtriage.code_eval", "itemtriage.hle_eval",
+                   "itemtriage.study4_extras")
 
 
 def load(caller: str | None = None) -> pd.DataFrame:

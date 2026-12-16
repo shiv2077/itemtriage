@@ -112,9 +112,14 @@ def frame(split: str, rule: str, counts: dict[str, int] | None = None) -> pd.Dat
     ids = hle_data.split_ids(split)
     c = pd.read_parquet(hle_match.CLUSTERS)
     c = c[c["item_id"].isin(ids)]
+    need = len(ids) * len(hle_panel.PANEL) * hle_panel.N_SAMPLES
+    if len(c) != need:
+        raise SystemExit(f"{split}: {len(c)} of {need} samples matched; finish hle-sample and hle-match first")
     t = hle_scores.table(take(c, counts) if counts else c, rule)
     m = pd.read_parquet(hle_match.META)
     t = t.merge(m, on="item_id", validate="1:1").rename(columns={"verifier_risk": "single_verifier"})
+    if t["verifier_cost_usd"].isna().any():
+        raise SystemExit(f"{split}: {int(t['verifier_cost_usd'].isna().sum())} items have no verifier call; finish hle-sample --verify")
     t["single_verifier"] = t["single_verifier"].fillna(NO_VERDICT)
     t = t.merge(labels_mod.load_hle(caller="itemtriage.hle_eval"), on="item_id", validate="1:1")
     if len(t) != len(ids):

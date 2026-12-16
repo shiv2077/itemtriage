@@ -100,7 +100,7 @@ def test_run_caches_and_counts_reasoning_tokens(panel):
     r = hle_panel.run("mistral-large", ["d1"], n=3)
     assert r["calls"] == 3 and r["errors"] == 0
     assert hle_panel.spent("mistral") == pytest.approx(3 * (1000 * 0.70 + 2000 * 2.10) / 1e6)
-    assert [b["random_seed"] for b in panel] == [42, 43, 44]
+    assert sorted(b["random_seed"] for b in panel) == [42, 43, 44]  # threads finish in any order
     assert "key" not in json.dumps(panel[0]).lower() or "Recorded key" not in json.dumps(panel[0])
     assert hle_panel.final_answer(hle_panel.rows("mistral-large")[0]["text"]) == "4"
     assert hle_panel.run("mistral-large", ["d1"], n=3)["calls"] == 0 and len(panel) == 3
@@ -215,3 +215,46 @@ def test_verifier_runs_once_per_undecided_pair(tmp_path, monkeypatch):
     assert hle_match.judge(ITEM, "a", "b", hle_match.verdicts(), None) is True and calls == [("a", "b")]
     with pytest.raises(SystemExit):
         hle_match.judge(ITEM, "a", "c", {}, None)
+
+
+def test_run_stops_at_once_when_the_account_is_restricted(panel, monkeypatch):
+    calls = []
+
+    def post(*a, **k):
+        calls.append(1)
+        return {"error": {"message": "Your access has been restricted due to repeated policy violations."}}, 0.0
+
+    monkeypatch.setattr(hle_panel.panel_openrouter, "post", post)
+    monkeypatch.setattr(hle_panel, "WORKERS", 1)
+    items = [{**ITEM, "item_id": str(i), "item_hash": str(i)} for i in range(300)]
+    with pytest.raises(SystemExit, match="restricted"):
+        hle_panel.run_items("mistral-large-3", items, "sample", hle_panel.SETTING, 1)
+    assert len(calls) < 50
+
+
+def test_evaluation_refuses_missing_samples(tmp_path, monkeypatch):
+    from itemtriage import hle_eval
+
+    c = pd.read_parquet(hle_match.CLUSTERS)
+    dev = hle_data.split_ids("dev")
+    c[c["item_id"].isin(dev)].iloc[1:].to_parquet(tmp_path / "c.parquet")
+    monkeypatch.setattr(hle_match, "CLUSTERS", tmp_path / "c.parquet")
+    with pytest.raises(SystemExit, match="finish hle-sample"):
+        hle_eval.frame("dev", "own")
+
+
+def test_a_refused_question_is_never_sent_again(panel, monkeypatch):
+    sent = []
+
+    def post(url, key, body, timeout):
+        sent.append(1)
+        return {"error": {"message": "The response was filtered due to the prompt triggering our content management policy."}}, 0.0
+
+    monkeypatch.setattr(hle_panel.panel_openrouter, "post", post)
+    item = [{**ITEM}]
+    hle_panel.run_items("mistral-large-3", item, "sample", hle_panel.SETTING, 1)
+    assert len(sent) == 1
+    hle_panel.run_items("mistral-large-3", item, "sample", hle_panel.SETTING, 3)
+    hle_panel.run_items("mistral-large-3", item, "verify", hle_panel.SETTING, 1)
+    r = hle_panel.rows("mistral-large-3")
+    assert len(sent) == 1 and len(r) == 4 and all(hle_panel.usable(x) and not x["text"] for x in r)

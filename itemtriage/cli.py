@@ -67,6 +67,9 @@ def main(argv=None) -> int:
     hm.add_argument("--cache-only", action="store_true", help="never load the verifier; stop if a pair is not cached")
     he = sub.add_parser("hle-eval", help="Study 4 evaluation; the test split needs the committed PREREG_4")
     he.add_argument("--split", choices=("dev", "test"), required=True)
+    hx = sub.add_parser("hle-extras", help="Study 4 extras, exploratory: routing re-judge and an MMLU-Redux verifier")
+    hx.add_argument("--sample", choices=["routing", "mmlu"], help="make one part's API calls")
+    hx.add_argument("--collect", action="store_true", help="rebuild the tracked verdicts from the raw cache")
     sub.add_parser("hle-freeze", help="write prereg4_freeze.json from PREREG_4.md and the dev choices")
     vf = sub.add_parser("verify", help="stage-2 check of a run's review queue by one API model (not confidential)")
     vf.add_argument("--out", required=True, help="a `run` output folder")
@@ -264,6 +267,15 @@ def main(argv=None) -> int:
         from . import hle_eval
         hle_eval.run(a.split)
         print(f"wrote {(hle_eval.OUT if a.split == 'test' else hle_eval.DEV_OUT).relative_to(hle_eval.paths.ROOT)}")
+    elif a.cmd == "hle-extras":
+        from . import study4_extras
+        if a.sample:
+            print(study4_extras.sample(a.sample))
+        else:
+            if a.collect:
+                study4_extras.collect()
+            study4_extras.run()
+            print(f"wrote {study4_extras.OUT.relative_to(study4_extras.paths.ROOT)}")
     elif a.cmd == "hle-freeze":
         from . import hle_eval
         print(json.dumps(hle_eval.freeze(), indent=1))

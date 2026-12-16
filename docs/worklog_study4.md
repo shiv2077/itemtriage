@@ -113,3 +113,56 @@ Decisions after the pilot, approved by the owner:
 - `docs/PREREG_4.md` was frozen with `python3 -m itemtriage.cli hle-freeze` and the freeze file stamped with OpenTimestamps. The
   hash and the UTC time are in `results/itemtriage/prereg4_freeze.json`.
 - No model has been called on a test item. Work stops here until the file is committed and the owner says go.
+
+## 2026-12-13 and 2026-12-14 Step 6: test sampling
+
+- The owner committed PREREG_4 (commit `4f5cce8`) and said go. Sampling started at about 23:50 IST on 13 December.
+- **DeepSeek.** 3,357 calls, no errors, $3.11.
+- **Muse Spark, incomplete.** 3,112 sample calls succeeded and Meta's content filter refused 11. After that Meta answered every call
+  with "Your access has been restricted due to repeated policy violations." 234 samples are missing.
+- **`single_verifier`, not run.** No test item has a verifier call. The account was already restricted when the pass started.
+- **Likely cause.** Dev and test together had 17 filter refusals on HLE questions. Meta gave no detail, so this is an inference.
+- **A fault in the client.** It treated the restriction as an ordinary error and sent 474 calls after it began, before its error
+  limits stopped the runs. It also exited with code 0. It now stops at the first such reply with a failing exit code. Tested.
+- The evaluation now refuses to run while any sample or verifier call is missing. Tested. Scorers, labels and metrics are unchanged.
+- No test label has been joined to any model output. No test result exists. Nothing more has been sent to Meta.
+- **Mistral.** 3,357 calls, no errors, $4.31.
+- **Matching, partial.** The matcher was started on the answers that exist, to fill its verdict cache only. `clusters.parquet` has no
+  test rows yet.
+- **Matching restarted, 2026-12-14.** The first matching run ended with its terminal session after 154 of 1,119 items. Its cached
+  verdicts were kept and it was restarted.
+- **Appeal route.** Meta's help centre says enforcement details are sent by email and appeals go through `https://dev.meta.ai/support`. Its
+  acceptable use policy forbids using another account to get around a restriction, so no other key or account is used.
+
+## 2026-12-14 Step 6: Meta access back, and two deviations
+
+- The owner received no email from Meta. At 20:48 IST the same account answered normally in Meta's Playground with the same model, so
+  the restriction was taken as over. The owner had made a new key on the same account and said to continue. Meta gave no reason.
+- **Deviation 1.** PREREG_4 sends every test item to `single_verifier`. A question that Meta's filter refused in the sampling pass is now
+  never sent to Meta again. Its missing sample counts as no answer and its missing verifier call as no verdict (0.5), which are
+  PREREG_4's rules for a refusal. This covers 4 test items. Reason: repeated refusals probably caused the restriction.
+- **Deviation 2.** Because of the gap, 234 Muse Spark samples and all verifier calls were made about 19 hours after the rest.
+- Both were written here before any test label was joined to a model output.
+- **Meta finished.** A probe, 233 samples and 1,115 verifier calls, no errors and no new refusals. 4 items were not sent.
+- **Matching.** 10,071 test samples, 742 with no parseable answer.
+- **The evaluation ran once**, with `python3 -m itemtriage.cli hle-eval --split test`, at its first attempt. H11 inconclusive, H12
+  inconclusive, H13 reversed. Numbers are in `results/itemtriage/study4.json`.
+- **Spend after step 6:** Meta $68.55, Mistral $6.64, OpenRouter $4.66.
+
+## 2026-12-14 Step 7: extras, exploratory
+
+- Prompts were checked on 5 Mistral calls each, then a 300-item batch, then the rest.
+- **Muse Spark re-judge.** The owner approved the 600 Meta calls. All done. 49 calls were first turned away for rising traffic and
+  were made again more slowly. No restriction.
+- **Mistral extras.** 600 routing answers and 3,380 MMLU-Redux items, no errors, $1.45. Results are in
+  `results/itemtriage/study4_extras.json`. Both extras are exploratory.
+- **Matched cost on MMLU-Redux.** The brief asked for a comparison with the local panel at matched cost. The local panel has no API
+  cost, so no verifier run can match it in dollars. They are compared at the same 10% review budget instead.
+- **README.** Its 2,600-word limit forced cuts, including two rows of the design decisions table (ADR-039 and ADR-041). Both
+  decisions stay in `docs/DECISIONS.md`.
+- **Final spend** (`results/api_spend.json`, list prices): Meta $69.15 of $90, Mistral $8.09 of $40, OpenRouter $4.66 of $12, OpenAI $0.
+
+## 2026-12-15 Step 8: full check
+
+- `ruff check .`, `pytest tests -q` and the ci-full steps run locally, logged to `/tmp/fullcheck4.log`.
+- All clean. Every generated file was byte-identical after the rerun.

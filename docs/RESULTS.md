@@ -282,6 +282,78 @@ Confidentiality cost (H10), planted labels: `consensus` on local_api minus on lo
 
 Confidentiality cost (H10), real labels: `consensus` on local_api minus on local +0.0 [-21.4, +14.3] points (81.5% of resamples at or below zero).
 
+## Study 4: hard or broken items on HLE-Verified
+
+Preregistered in `docs/PREREG_4.md`, frozen 2026-12-13T16:16:40Z, sha256 `e0b7eb6b6219bddd90522d06e1a63ea5904fae1354c137b4eddeec748ae61f58`. Three API models answer each text-only item 3 times. `single_verifier` is one call that sees the question and the key.
+
+Primary evaluation, confirmatory: answer errors against Gold items at a 10% base rate. Each subset holds 402 Gold items and 45 of the 366 answer errors. Means over 1,000 subsets.
+
+| scorer | precision at 10% | AP |
+|---|---|---|
+| `single_verifier` | 39.2% [31.7, 46.0] | 0.348 [0.291, 0.431] |
+| `disagree` | 19.1% [13.0, 25.3] | 0.197 [0.169, 0.246] |
+| `hard_vs_broken` | 25.6% [18.1, 33.4] | 0.229 [0.189, 0.283] |
+| `consensus_against_key` | 21.0% [15.7, 28.9] | 0.189 [0.155, 0.235] |
+| `scatter` | 12.4% [8.3, 16.9] | 0.120 [0.102, 0.146] |
+| `length` | 8.2% [5.2, 11.7] | 0.116 [0.101, 0.141] |
+| `random` | 10.6% [6.6, 14.4] | 0.107 [0.094, 0.126] |
+| `disagree`, matched-cost panel | 16.5% [11.9, 22.7] | 0.175 [0.150, 0.216] |
+
+| hypothesis | difference in precision at 10% | result |
+|---|---|---|
+| H11: `consensus_against_key` minus `disagree` | +1.9 [-5.1, +11.4] points | inconclusive. The interval includes 0, so this test cannot decide |
+| H12: `hard_vs_broken` minus `disagree` | +6.5 [-2.1, +15.4] points | inconclusive. The interval includes 0, so this test cannot decide |
+| H13: `disagree` on the matched-cost panel minus `single_verifier` | -22.7 [-29.9, -13.8] points | reversed |
+
+Secondary, no decision rule. `disagree` on the full panel minus `single_verifier`, each at its actual cost: -20.1 [-28.6, -11.4] points. List-price cost per item: full panel $0.0325, matched-cost panel $0.0173, `single_verifier` $0.0168.
+
+Against the controls: `disagree` minus `length` +10.9 [+3.5, +17.7] points; `disagree` minus `random` +8.5 [+3.0, +14.8] points; `single_verifier` minus `random` +28.7 [+20.9, +36.0] points.
+
+Secondary, natural base rates, precision at 10% and AUROC:
+
+| positives | items | positives | base rate | `single_verifier` | `disagree` | `hard_vs_broken` | `consensus_against_key` |
+|---|---:|---:|---|---|---|---|---|
+| answer errors | 768 | 366 | 47.7% [44.1, 51.2] | 80.5% [72.7, 89.6], 0.790 [0.757, 0.821] | 63.6% [53.2, 75.3], 0.735 [0.699, 0.771] | 73.0% [62.7, 82.5], 0.730 [0.692, 0.764] | 73.3% [63.0, 82.1], 0.632 [0.594, 0.670] |
+| statement errors | 474 | 72 | 15.2% [12.2, 18.7] | 45.8% [29.2, 58.3], 0.703 [0.634, 0.767] | 31.2% [16.7, 43.8], 0.699 [0.634, 0.758] | 27.1% [16.7, 40.3], 0.679 [0.612, 0.741] | 22.9% [12.5, 35.4], 0.600 [0.533, 0.663] |
+| all Revision items | 1119 | 717 | 64.1% [61.2, 66.8] | 86.6% [79.5, 92.9], 0.693 [0.662, 0.725] | 77.7% [69.6, 84.8], 0.686 [0.652, 0.721] | 77.3% [69.5, 85.0], 0.665 [0.632, 0.698] | 77.5% [68.5, 84.7], 0.577 [0.542, 0.613] |
+
+Secondary, only the 5 categories that contain Revision items (320 Gold, 366 answer errors): `single_verifier` 38.5% [30.5, 46.4], `disagree` 19.0% [12.3, 25.6].
+
+Of 3357 samples per model, matched to the key: `deepseek-pro` 287, `mistral-large-3` 202, `muse-spark` 948. No parseable answer: `deepseek-pro` 10, `mistral-large-3` 124, `muse-spark` 608. `single_verifier` gave no verdict on 165 of 1119 items, scored 0.5.
+
+Deviations from PREREG_4, written down in `docs/worklog_study4.md` before any test label was used. Meta restricted the account during sampling, after its content filter had refused questions more than once. A question it had refused was never sent to it again: 4 test items have no verifier call and score 0.5, as PREREG_4 scores a missing verdict. The last Muse Spark samples and all verifier calls were made about 19 hours after the rest.
+
+HLE is public, so the API models may have seen these items or their corrected keys. HLE-Verified also used model replication when it was built, so its labels are not independent of model behaviour.
+
+### Study 4 extras, exploratory
+
+Exploratory, post-unblinding: run in December 2026, outside PREREG_4.
+
+**Two more judges on the routing test answers.** `mistral-large-2512` and `muse-spark-1.3` graded the 600 answers under routing's rubric. Kappa is over CORRECT, INCORRECT and AMBIGUOUS.
+
+| pair | n | agreement | kappa |
+|---|---:|---|---|
+| `mistral-large-2512` and the two-judge consensus | 600 | 92.3% [89.9, 94.2] | 0.846 [0.805, 0.885] |
+| `muse-spark-1.3` and the two-judge consensus | 600 | 92.7% [90.3, 94.5] | 0.853 [0.814, 0.891] |
+| the two-judge consensus and the human labels | 150 | 90.7% [84.9, 94.4] | 0.828 [0.748, 0.909] |
+| `mistral-large-2512` and the human labels | 150 | 92.0% [86.5, 95.4] | 0.848 [0.766, 0.922] |
+| `muse-spark-1.3` and the human labels | 150 | 91.3% [85.7, 94.9] | 0.838 [0.761, 0.911] |
+| the two new judges | 600 | 96.2% [94.3, 97.4] | 0.921 [0.888, 0.952] |
+
+**One verifier call on MMLU-Redux.** `mistral-large-2512` checked the key of all 3380 test items with a primary label (117 errors), at $4.03 per 10,000 items. The local panel has no API cost, so no verifier run matches its cost in dollars. The scorers are compared at the same review budget instead.
+
+| scorer | precision at 10% | AP | precision at 10%, virology excluded |
+|---|---|---|---|
+| `mistral-large-2512`, one call | 17.8% [13.9, 22.2] | 0.230 [0.158, 0.313] | 8.2% [5.5, 11.6] |
+| local panel, `conf_w` | 13.0% [9.5, 16.9] | 0.190 [0.123, 0.268] | 5.8% [3.4, 8.5] |
+| two GPT-4o models, `conf` | 17.8% [13.6, 22.2] | 0.302 [0.221, 0.401] | 7.9% [5.2, 11.0] |
+
+Paired differences in precision at 10%: verifier minus local panel, `conf_w` +4.7 [+1.8, +8.3] points (0.2% of resamples at or below zero); verifier minus two GPT-4o models, `conf` +0.0 [-2.4, +2.1] points (58.4% of resamples at or below zero).
+
+The same with virology excluded: verifier minus local panel, `conf_w` +2.4 [+0.0, +5.2] points (3.8% of resamples at or below zero); verifier minus two GPT-4o models, `conf` +0.3 [-1.8, +2.4] points (43.9% of resamples at or below zero).
+
+The verifier gave no verdict on 2 items, scored 0.5.
+
 ## Limitations
 
 - Two benchmarks, both with few errors: MMLU-Redux (short multiple-choice items, a 3.5% [2.9, 4.1] error base rate) and 300 platinum GSM8K items with 33 errors, where intervals are wide.

@@ -61,7 +61,8 @@ def _sources() -> dict:
     return {"n": _load(SYSTEM_NUMBERS), "E": _load(evaluate.EVAL_OUT), "X": _load(explore.OUT), "S2": _load(study2.OUT),
             "C": _load(calibrate.CAL_OUT), "H2": _load(evaluate.H2_OUT), "U": _load(paths.RESULTS / "unblinding.json"),
             "R": _load(explore.EXAMPLE_OUT), "F": _load(paths.RESULTS / "api_snapshots.json"),
-            "ST": _load(paths.RESULTS / "stronger.json"), "S3": _load(paths.RESULTS / "study3.json")}
+            "ST": _load(paths.RESULTS / "stronger.json"), "S3": _load(paths.RESULTS / "study3.json"),
+            "S4": _load(paths.RESULTS / "study4.json")}
 
 
 def lede(s: dict) -> str:
@@ -260,6 +261,7 @@ def prereg(s: dict) -> str:
          + (f"k = {h5['smallest_k']}" if h5["smallest_k"] else "none in range") + " |",
          f"| A small-panel IRT score overtakes the vote as panels grow (H6) | exploratory, reported a quantity | {h6} |",
          *_study3_rows(s["S3"]),
+         *_study4_rows(s["S4"]),
          "", "`PREREG.md` set no test against random review, so the first row is a measurement, not a verdict. No added "
          "complexity clearly won."]
     return "\n".join(L)
@@ -292,6 +294,22 @@ def _study3_rows(r: dict | None) -> list[str]:
             f"{show(cost('planted'))} on planted |"]
 
 
+def _study4_rows(r: dict | None) -> list[str]:
+    """H11 to H13, read by PREREG_4's rules, with paired 95% intervals."""
+    if r is None:
+        return []
+    p, h = r["results"]["primary"]["paired"], r["hypotheses"]
+
+    def show(k):
+        x = p[k]["precision_0.1"]
+        return f"{100 * x['est']:+.1f} points ({to(x, sign=True)})"
+
+    return [f"| On HLE-Verified, agreeing on one other answer beats plain disagreement (H11) | {h['H11']} | "
+            f"confirmatory, {show('consensus_against_key-disagree')} |",
+            f"| The same, minus the key's share (H12) | {h['H12']} | {show('hard_vs_broken-disagree')} |",
+            f"| A panel beats one equal-cost verifier call (H13) | {h['H13']} | {show('matched_panel-single_verifier')} |"]
+
+
 def labels_block(s: dict) -> str:
     from . import human
 
@@ -322,7 +340,7 @@ def reviewer(s: dict) -> str:
         L.append(f"| {m['model']} | {LETTERS[m['answer_index']]} | {p} |")
     f = R["redux_correct_answer_field"]
     ans = f" Its suggested answer field reads `{f}`, which is {LETTERS[int(f)]} as a 0-based index." if f.isdigit() else ""
-    L += ["", f"MMLU-Redux's expert label: `{R['error_type']}`.{ans} The panel never reads that label."]
+    L += ["", f"MMLU-Redux's expert label: `{R['error_type']}`.{ans}"]
     return "\n".join(L)
 
 

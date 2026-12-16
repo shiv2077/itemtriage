@@ -55,6 +55,9 @@ jobs:
           python -m itemtriage.cli code-docs
           python -m itemtriage.cli code-eval --split dev
           python -m itemtriage.cli code-eval --split test
+          python -m itemtriage.cli hle-eval --split dev
+          python -m itemtriage.cli hle-eval --split test
+          python -m itemtriage.cli hle-extras
           python scripts/system_design_numbers.py
           python scripts/make_headline_chart.py
           python -m itemtriage.cli example

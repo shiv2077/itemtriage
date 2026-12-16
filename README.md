@@ -12,8 +12,8 @@ label, and sends the riskiest slice to experts first.
 On MMLU-Redux 2.0, a confidential panel of five small local models finds an expert-labelled error every 15.4 [11.9, 21.1] expert-minutes, at an assumed 2 minutes per item, against 57.8 [48.4, 69.1] for random review. Those intervals resample items. With whole subjects resampled (exploratory), the panel's is 7.3 to 52.0. Most of that gain comes from one subject, virology, which holds 41 of the 117 errors.
 <!-- lede:end -->
 
-Three studies: Study 1 ranks MMLU-Redux items with a local panel, Study 2 varies panel size and strength, Study 3
-ranks code tasks.
+Four studies: ranking MMLU-Redux (1), panel size and strength (2), code tasks (3), and telling hard items from
+broken ones on HLE-Verified (4).
 
 ```bash
 pip install ".[gpu]"
@@ -106,6 +106,9 @@ From [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#8-failure-modes-ranked-by-wha
 | The same, with API models (H8) | inconclusive | +2.5 points (-15.0 to +17.5) |
 | The same, on planted errors (H9) | inconclusive (local), reversed (with API) | local -21.2 points (-39.4 to +3.0), with API -27.3 points (-45.5 to -3.0): solve rate beat consensus |
 | Cost of confidentiality on code (H10) | no decision rule | API models add +0.0 points (-7.5 to +10.0) on real errors, +3.0 points (+0.0 to +9.1) on planted |
+| On HLE-Verified, agreeing on one other answer beats plain disagreement (H11) | inconclusive | confirmatory, +1.9 points (-5.1 to +11.4) |
+| The same, minus the key's share (H12) | inconclusive | +6.5 points (-2.1 to +15.4) |
+| A panel beats one equal-cost verifier call (H13) | reversed | -22.7 points (-29.9 to -13.8) |
 
 `PREREG.md` set no test against random review, so the first row is a measurement, not a verdict. No added complexity clearly won.
 <!-- prereg:end -->
@@ -139,8 +142,6 @@ Each value is an assumption until a deployment supplies it
 | A shared cache adds the tenant to its key | A global content-addressed cache | [042](docs/DECISIONS.md#adr-042-a-shared-response-cache-keys-by-tenant) |
 | Splits by subject, frozen with a hash | A random item-level split | [023](docs/DECISIONS.md#adr-023-splits-are-by-subject-stratified-by-base-rate-and-frozen-with-a-hash) |
 | A global budget by default, per stratum on request | Per stratum by default | [038](docs/DECISIONS.md#adr-038-the-budget-policy-is-a-global-quantile-by-default-per-stratum-on-request) |
-| Diagrams generated from one source | Hand-drawn PNGs | [039](docs/DECISIONS.md#adr-039-diagrams-are-generated-as-svg-and-excalidraw-from-one-source) |
-| A fast CI job on every push, the full job on pull requests into `main` | The full job on every push | [041](docs/DECISIONS.md#adr-041-ci-runs-a-fast-job-on-every-push-and-the-full-determinism-job-nightly-and-on-demand) |
 
 ## Label quality
 
@@ -178,7 +179,7 @@ One real flagged test item, rank 3 of 3,380 by the local panel:
 | smollm2-1.7b | C | 0.003 |
 | granite-3.1-2b | C | under 0.001 |
 
-MMLU-Redux's expert label: `wrong_groundtruth`. Its suggested answer field reads `2`, which is C as a 0-based index. The panel never reads that label.
+MMLU-Redux's expert label: `wrong_groundtruth`. Its suggested answer field reads `2`, which is C as a 0-based index.
 <!-- reviewer:end -->
 
 ### Quick start
@@ -240,14 +241,14 @@ GPU-seconds per item, a 20-item sample, model load excluded:
 Both planted wrong keys, `chem-04` and `math-05`, were flagged, at ranks 1 and 2. The run took 1,268 seconds, mostly model loading and download.
 <!-- run:end -->
 
-[examples/README.md](examples/README.md) explains the two planted wrong keys.
+More in [examples/README.md](examples/README.md).
 
 ## Operations
 
-- **Rerun for free.** Every response is cached, so a second run makes no calls and a stopped run resumes.
+- **Rerun for free.** Responses are cached, so a stopped run resumes.
 - **Cost gate.** `run` projects the API cost first and stops above the panel's ceiling, also when live spend
   passes it. `--yes` raises the ceiling.
-- **Blind review.** `--blind` also writes a queue without model answers or probabilities.
+- **Blind review.** `--blind` also writes a queue without model answers.
 - **Confidential by default.** A panel with an API model must declare `confidential: false`, or `run` refuses
   it (ADR-037).
 - **Recalibrate once verdicts exist.** Learn-Then-Test turns verdicts into a risk-controlled cutoff.
@@ -318,16 +319,18 @@ The code is [MIT](LICENSE). Each dataset keeps its own licence, checked on 3 Dec
   from it, under `data/itemtriage/` and `results/itemtriage/`, carry that licence.
 - **platinum-bench:** [CC BY-SA 4.0](https://huggingface.co/datasets/madrylab/platinum-bench). The derived
   `data/itemtriage/matrix/gsm8k_*.parquet` files are share-alike and are not covered by MIT.
-- **tinyBenchmarks:** the repository is [MIT](https://github.com/felipemaiapolo/tinyBenchmarks/blob/main/LICENSE).
-  For the Open LLM Leaderboard outputs inside its matrix, the licence is not confirmed.
-- **HaluEval:** the original repository is [MIT](https://github.com/RUCAIBox/HaluEval/blob/main/LICENSE). The
-  [pminervini/HaluEval](https://huggingface.co/datasets/pminervini/HaluEval) copy used here lists Apache 2.0.
+- **tinyBenchmarks:** [MIT](https://github.com/felipemaiapolo/tinyBenchmarks/blob/main/LICENSE). The licence of the
+  Open LLM Leaderboard outputs inside it is not confirmed.
+- **HaluEval:** [MIT](https://github.com/RUCAIBox/HaluEval/blob/main/LICENSE). The
+  [copy used here](https://huggingface.co/datasets/pminervini/HaluEval) lists Apache 2.0.
+- **HLE-Verified** ([arXiv 2602.13964](https://arxiv.org/abs/2602.13964)): no stated licence. Its text is not
+  committed here.
 
 ## Acknowledgements and related work
 
 - **MMLU-Redux.** Gema et al., *Are We Done with MMLU?*, NAACL 2025.
 - **platinum-bench.** Vendrow et al., *Do Large Language Model Benchmarks Test Reliability?*, 2025.
-- **tinyBenchmarks and the Open LLM Leaderboard**, for the response matrix behind Study 2.
+- **tinyBenchmarks and the Open LLM Leaderboard**, for Study 2's response matrix.
 - **IRT auditing.** Land and Bikel, *Auditing LLM Benchmarks with Item Response Theory*,
   [arXiv 2605.30504](https://arxiv.org/abs/2605.30504).
 - **Fantastic Bugs.** Truong, Tu, Hardy et al., *Fantastic Bugs and Where to Find Them in AI Benchmarks*,

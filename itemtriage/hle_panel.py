@@ -16,6 +16,7 @@ import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import nullcontext
 
 from . import hle_data, panel_openrouter, paths
 
@@ -42,12 +43,14 @@ ROUTING = {"require_parameters": True, "data_collection": "deny", "quantizations
 SETTINGS = {"a": {"max_tokens": 64, "effort": "least"}, "b": {"max_tokens": 1536, "effort": "effort"},
             "b_effort": {"max_tokens": 8192, "effort": "effort"},
             "b_visible": {"max_tokens": 4096, "effort": "least"}}  # least hidden reasoning, working shown in the reply
+EXTRA = {"judge": {"max_tokens": 2048, "effort": "least", "temperature": 0.0}}  # study4_extras only, never piloted
 PANEL = ("muse-spark", "mistral-large-3", "deepseek-pro")  # chosen after the pilot
 SETTING = "b_visible"
 JUDGE, JUDGE_SETTING = "muse-spark", "b_effort"  # the single verifier
 TEMPERATURE, N_SAMPLES, SEED, WORKERS, TIMEOUT = 0.7, 3, 42, 16, 600
 PROMPT_VERSION = "hle-v1"
 VERIFY_VERSION = "hle-verify-v1"
+VERSIONS = {"sample": PROMPT_VERSION, "verify": VERIFY_VERSION, "judge": "routing-judge-v1", "verify_mc": "mmlu-verify-v1"}
 ANSWER_ONLY = "{q}\n\nReply with the final answer only, on one line, in the form:\nFinal answer: <answer>"
 REASONED = ("{q}\n\nWork out the answer, keeping any explanation short. End with one line in exactly this form:\n"
             "Final answer: <answer>")
@@ -100,9 +103,31 @@ def rows(slug: str) -> list[dict]:
     return out
 
 
+NOT_SENT = "not sent: the provider's content filter refused this question before"
+
+
 def filtered(r: dict) -> bool:
     """The provider's content filter refused the prompt. Final: a retry gives the same refusal."""
-    return "content management policy" in (r["error"] or "")
+    return "content management policy" in (r["error"] or "") or r["error"] == NOT_SENT
+
+
+def skip_refused(slug: str, kind: str, setting: str, todo: list[tuple[dict, int]]) -> list[tuple[dict, int]]:
+    """Drop calls whose question this model's provider has refused before, and cache each as refused, at no cost."""
+    refused = {r["item_id"] for r in rows(slug) if filtered(r)}
+    skip = [(i, s) for i, s in todo if i["item_id"] in refused]
+    with open(raw_path(slug), "a") if skip else nullcontext() as fh:
+        for i, s in skip:
+            fh.write(json.dumps({
+                "item_id": i["item_id"], "item_hash": i["item_hash"], "model": MODELS[slug]["model"], "kind": kind,
+                "prompt_version": VERSIONS[kind], "setting": setting, "sample": s, "text": "", "finish_reason": None,
+                "response_model": None, "host": None, "input_tokens": None, "output_tokens": None, "cost_usd": 0.0,
+                "seconds": 0.0, "reasoning_tokens": None, "error": NOT_SENT}) + "\n")
+    return [(i, s) for i, s in todo if i["item_id"] not in refused]
+
+
+def blocked(r: dict) -> bool:
+    """The provider has restricted the account. Every further call fails, so the run must stop at once."""
+    return "access has been restricted" in (r["error"] or "")
 
 
 def usable(r: dict) -> bool:
@@ -122,8 +147,8 @@ def text_of(message: dict) -> str:
 
 
 def body(slug: str, setting: str, text: str, sample: int) -> dict:
-    m, s = MODELS[slug], SETTINGS[setting]
-    b = {"model": m["model"], "messages": [{"role": "user", "content": text}], "temperature": TEMPERATURE,
+    m, s = MODELS[slug], (SETTINGS | EXTRA)[setting]
+    b = {"model": m["model"], "messages": [{"role": "user", "content": text}], "temperature": s.get("temperature", TEMPERATURE),
          "max_tokens": s["max_tokens"]}
     effort = m[s["effort"]]
     if m["provider"] == "openrouter":
@@ -136,7 +161,9 @@ def body(slug: str, setting: str, text: str, sample: int) -> dict:
 
 
 def render(kind: str, setting: str, item: dict) -> str:
-    if kind == "verify":
+    if kind == "judge":
+        return item["question"]
+    if kind in ("verify", "verify_mc"):
         return VERIFY.format(q=item["question"], k=item["key"])
     return (ANSWER_ONLY if setting == "a" else REASONED).format(q=item["question"])
 
@@ -170,7 +197,7 @@ def ask(slug: str, kind: str, setting: str, item: dict, sample: int, purpose: st
     use = {"input_tokens": ti, "output_tokens": to, "cost_usd": usd, "seconds": round(sec, 2),
            "reasoning_tokens": (u.get("completion_tokens_details") or {}).get("reasoning_tokens")}
     row = {"item_id": item["item_id"], "item_hash": item["item_hash"], "model": m["model"], "kind": kind,
-           "prompt_version": VERIFY_VERSION if kind == "verify" else PROMPT_VERSION, "setting": setting,
+           "prompt_version": VERSIONS[kind], "setting": setting,
            "sample": sample, "text": text_of(ch.get("message") or {}), "finish_reason": ch.get("finish_reason"),
            "response_model": resp.get("model"), "host": resp.get("provider"), **use,
            "error": None if err is None else str(err.get("message") if isinstance(err, dict) else err)[:300]}
@@ -194,19 +221,24 @@ def project(slug: str, kind: str, setting: str, items: list[dict], n_calls: int)
     p = price(slug)
     tin = sum(len(render(kind, setting, i)) for i in items) / max(len(items), 1) / 3  # 3 characters per token
     m = measured(slug, kind, setting)
-    return n_calls * (max(tin, m[0] if m else 0) * p[0] + (m[1] if m else SETTINGS[setting]["max_tokens"]) * p[1]) / 1e6
+    return n_calls * (max(tin, m[0] if m else 0) * p[0] + (m[1] if m else (SETTINGS | EXTRA)[setting]["max_tokens"]) * p[1]) / 1e6
 
 
 def run(slug: str, ids: list[str], kind: str = "sample", setting: str = SETTING, n: int = N_SAMPLES, purpose: str = "") -> dict:
-    """Make every call not yet cached. Any test item requires the committed preregistration."""
+    """HLE calls. Any test item requires the committed preregistration."""
     if set(ids) - set(hle_data.split_ids("dev")):
         hle_data.require_prereg()
+    return run_items(slug, hle_data.items(ids), kind, setting, n, purpose)
+
+
+def run_items(slug: str, items: list[dict], kind: str, setting: str, n: int, purpose: str = "") -> dict:
+    """Make every call not yet cached, behind the provider's cost gate."""
     prov, p = MODELS[slug]["provider"], price(slug)
-    items = hle_data.items(ids)
     done = {cache_key(r) for r in rows(slug) if usable(r)}
-    version = VERIFY_VERSION if kind == "verify" else PROMPT_VERSION
+    version = VERSIONS[kind]
     todo = [(i, s) for s in range(n) for i in items
             if (i["item_hash"], MODELS[slug]["model"], version, setting, s) not in done]
+    todo = skip_refused(slug, kind, setting, todo)
     usd, before = project(slug, kind, setting, [i for i, _ in todo], len(todo)), spent(prov)
     print(f"{slug} {kind} {setting}: {len(todo)} calls, projected ${usd:.2f}; {prov} spent ${before:.2f} of "
           f"${CAPS[prov]:.0f}", file=sys.stderr, flush=True)
@@ -219,10 +251,9 @@ def run(slug: str, ids: list[str], kind: str = "sample", setting: str = SETTING,
             r = f.result()
             errors += not usable(r)
             total += r["cost_usd"] or 0.0
-            if total > CAPS[prov] * 0.98 or errors > max(20, 0.2 * len(todo)):
+            if total > CAPS[prov] * 0.98 or errors > max(20, 0.2 * len(todo)) or blocked(r):
                 ex.shutdown(wait=False, cancel_futures=True)
-                print(f"{slug}: stopped early, ${total:.2f} spent, {errors} errors", file=sys.stderr, flush=True)
-                break
+                raise SystemExit(f"{slug}: stopped early, ${total:.2f} spent, {errors} errors. Last: {r['error']}")
             if k % 100 == 0:
                 print(f"{slug} {kind}: {k}/{len(todo)}, ${total - before:.2f}, {errors} errors", file=sys.stderr, flush=True)
     return {"slug": slug, "calls": len(todo), "errors": errors, "usd": round(spent(prov) - before, 4),

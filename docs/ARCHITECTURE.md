@@ -48,6 +48,16 @@ Labels are real errors, from EvalPlus's corrected tests, and planted errors (`it
 test split is MBPP and the dev split HumanEval. The design was preregistered in `docs/PREREG_3.md` and frozen
 with a sha256 and an OpenTimestamps proof before the test split ran. Results are in `docs/RESULTS.md`.
 
+## Study 4: hard or broken items
+
+Study 4 asks whether a panel can tell an item that is hard from an item whose key is wrong, on HLE-Verified. Three API
+models answer each item three times without seeing the key (`itemtriage/hle_panel.py`). A local verifier model groups the
+answers into clusters (`itemtriage/hle_match.py`), and label-free scorers read only the cluster numbers
+(`itemtriage/hle_scores.py`). One more call per item, `single_verifier`, sees the key and judges it. Labels come from
+HLE-Verified's own fields (`docs/LABELS_HLE.md`) and join in `itemtriage/hle_eval.py`. The design was preregistered in
+`docs/PREREG_4.md` and frozen before any test item was sent to a model. Question and answer text stays out of the
+repository, because HLE asks that it stay out of training corpora. Results are in `docs/RESULTS.md`.
+
 ## Keeping labels out of the scoring path
 
 - `itemtriage/labels.py` is the only reader of the labels files. Its allowlist names every module that may

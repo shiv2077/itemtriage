@@ -648,9 +648,97 @@ def study3_text(R: dict, title: str) -> list[str]:
     return L
 
 
+STUDY4_NAMES = ("single_verifier", "disagree", "hard_vs_broken", "consensus_against_key", "scatter", "length", "random")
+STUDY4_TESTS = (("H11", "consensus_against_key-disagree", "`consensus_against_key` minus `disagree`"),
+                ("H12", "hard_vs_broken-disagree", "`hard_vs_broken` minus `disagree`"),
+                ("H13", "matched_panel-single_verifier", "`disagree` on the matched-cost panel minus `single_verifier`"))
+
+
+def study4_text(R: dict) -> list[str]:
+    """Study 4 on HLE-Verified (itemtriage.hle_eval), read by PREREG_4's rules."""
+    r, f = R["results"], R["prereg"]
+    P, D = r["primary"], r["describe"]
+    usd, pairs = D["usd_per_item"], P["paired"]
+    L = ["## Study 4: hard or broken items on HLE-Verified", "",
+         f"Preregistered in `docs/PREREG_4.md`, frozen {f['frozen_utc']}, sha256 `{f['prereg_sha256']}`. Three API models answer each "
+         f"text-only item {f['samples_per_model']} times. `single_verifier` is one call that sees the question and the key.", "",
+         f"Primary evaluation, confirmatory: answer errors against Gold items at a 10% base rate. Each subset holds {P['negatives']} "
+         f"Gold items and {P['positives_per_subset']} of the {P['positives_available']} answer errors. Means over 1,000 subsets.", "",
+         "| scorer | precision at 10% | AP |", "|---|---|---|"]
+    for k in (*STUDY4_NAMES, "matched_panel"):
+        v = P["scorers"][k]
+        name = "`disagree`, matched-cost panel" if k == "matched_panel" else f"`{k}`"
+        L.append(f"| {name} | {pct(v['precision_0.1'])} | {num(v['ap'])} |")
+    L += ["", "| hypothesis | difference in precision at 10% | result |", "|---|---|---|"]
+    for h, k, what in STUDY4_TESTS:
+        res = R["hypotheses"][h]
+        res += ". The interval includes 0, so this test cannot decide" if res == "inconclusive" else ""
+        L.append(f"| {h}: {what} | {pp(pairs[k]['precision_0.1'])} | {res} |")
+    L += ["", f"Secondary, no decision rule. `disagree` on the full panel minus `single_verifier`, each at its actual cost: "
+          f"{pp(pairs['disagree-single_verifier']['precision_0.1'])}. List-price cost per item: full panel ${usd['panel']:.4f}, "
+          f"matched-cost panel ${usd['matched_panel']:.4f}, `single_verifier` ${usd['single_verifier']:.4f}.", "",
+          "Against the controls: " + "; ".join(f"`{a}` minus `{b}` {pp(pairs[f'{a}-{b}']['precision_0.1'])}" for a, b in (
+              ("disagree", "length"), ("disagree", "random"), ("single_verifier", "random"))) + ".", "",
+          "Secondary, natural base rates, precision at 10% and AUROC:", "",
+          "| positives | items | positives | base rate | " + " | ".join(
+              f"`{k}`" for k in ("single_verifier", "disagree", "hard_vs_broken", "consensus_against_key")) + " |",
+          "|---|---:|---:|---|---|---|---|---|"]
+    for k, name in (("answer_error", "answer errors"), ("statement_error", "statement errors"), ("all_revision", "all Revision items")):
+        b = r["natural_base_rate"][k]
+        L.append(f"| {name} | {b['n']} | {b['positives']} | {pct(b['base_rate'])} | " + " | ".join(
+            f"{pct(b['scorers'][s]['precision_0.1'])}, {num(b['scorers'][s]['auroc'])}"
+            for s in ("single_verifier", "disagree", "hard_vs_broken", "consensus_against_key")) + " |")
+    c = r["shared_categories"]
+    n = D["items"] * f["samples_per_model"]
+
+    def counts(d):
+        return ", ".join(f"`{k}` {round(v * n)}" for k, v in d.items())
+
+    L += ["", f"Secondary, only the {len(c['categories'])} categories that contain Revision items ({c['negatives']} Gold, "
+          f"{c['positives_available']} answer errors): " + ", ".join(
+              f"`{k}` {pct(c['scorers'][k]['precision_0.1'])}" for k in ("single_verifier", "disagree")) + ".", "",
+          f"Of {n} samples per model, matched to the key: {counts(D['key_match_share'])}. No parseable answer: "
+          f"{counts(D['unparsed_share'])}. `single_verifier` gave no verdict on {D['verifier_without_verdict']} of {D['items']} items, scored 0.5.", "",
+          "Deviations from PREREG_4, written down in `docs/worklog_study4.md` before any test label was used. Meta restricted the "
+          "account during sampling, after its content filter had refused questions more than once. A question it had refused "
+          "was never sent to it again: 4 test items have no verifier call and score 0.5, as PREREG_4 scores a missing "
+          "verdict. The last Muse Spark samples and all verifier calls were made about 19 hours after the rest.", "",
+          "HLE is public, so the API models may have seen these items or their corrected keys. HLE-Verified also used model "
+          "replication when it was built, so its labels are not independent of model behaviour.", ""]
+    return L
+
+
+def study4_extras_text(X: dict) -> list[str]:
+    """The two Study 4 extras (itemtriage.study4_extras), exploratory."""
+    r, m = X["routing"], X["mmlu"]
+    ids = X["judges"]
+    L = ["### Study 4 extras, exploratory", "", X["label"], "",
+         f"**Two more judges on the routing test answers.** {' and '.join(f'`{ids[s]}`' for s in ids)} graded the {r['answers']} "
+         "answers under routing's rubric. Kappa is over CORRECT, INCORRECT and AMBIGUOUS.", "",
+         "| pair | n | agreement | kappa |", "|---|---:|---|---|"]
+    rows = [(f"`{ids[s]}` and the two-judge consensus", v) for s, v in r["with_consensus"].items()]
+    rows += [(("the two-judge consensus" if s == "consensus" else f"`{ids[s]}`") + " and the human labels", v)
+             for s, v in r["with_human"].items()]
+    rows += [("the two new judges", r["between_new_judges"])]
+    L += [f"| {a} | {v['n']} | {pct(v['agreement'])} | {num(v['kappa'])} |" for a, v in rows]
+    L += ["", f"**One verifier call on MMLU-Redux.** `{X['verifier']}` checked the key of all {m['items']} test items with a primary "
+          f"label ({m['positives']} errors), at ${m['usd_per_10000_items']:.2f} per 10,000 items. The local panel has no API cost, so no "
+          "verifier run matches its cost in dollars. The scorers are compared at the same review budget instead.", "",
+          "| scorer | precision at 10% | AP | precision at 10%, virology excluded |", "|---|---|---|---|"]
+    names = {"verifier": f"`{X['verifier']}`, one call", "local5:conf_w": "local panel, `conf_w`", "gpt4o_panel:conf": "two GPT-4o models, `conf`"}
+    for k, name in names.items():
+        v = m["scorers"][k]
+        L.append(f"| {name} | {pct(v['precision_0.1'])} | {num(v['ap'])} | {pct(v['virology_excluded_0.1'])} |")
+    for key, what in (("paired_precision_diff", "Paired differences in precision at 10%"),
+                      ("paired_virology_excluded_diff", "The same with virology excluded")):
+        L += ["", f"{what}: " + "; ".join(f"verifier minus {names[b]} {pp(m[key][f'verifier-{b}'])}"
+                                          for b in ("local5:conf_w", "gpt4o_panel:conf")) + "."]
+    return L + ["", f"The verifier gave no verdict on {m['no_verdict']} items, scored 0.5.", ""]
+
+
 def study3_sections() -> list[str]:
-    """Sections for subjects, allocation, stronger panels, stage 2 and Study 3, each rendered only when its results file exists."""
-    from . import allocate, code_eval, stage2, stronger, subjects
+    """Sections for subjects, allocation, stronger panels, stage 2 and Studies 3 and 4, each rendered only when its results file exists."""
+    from . import allocate, code_eval, hle_eval, stage2, stronger, study4_extras, subjects
 
     L = []
     SJ = _load(subjects.OUT)
@@ -671,6 +759,11 @@ def study3_sections() -> list[str]:
         L += ["## Study 3: code benchmarks", ""]
     for R, title in runs:
         L += study3_text(R, title)
+    S4, X4 = _load(hle_eval.OUT), _load(study4_extras.OUT)
+    if S4 is not None:
+        L += study4_text(S4)
+    if X4 is not None:
+        L += study4_extras_text(X4)
     return L
 
 

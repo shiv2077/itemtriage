@@ -8,9 +8,10 @@ is itemtriage, the second is routing. Code triage on unit-tested tasks is done (
 - **Graded free-text answers.** `disagree` needs only a pass or fail per model and item, so it carries over to
   graded free-text answers as they are. `conf` needs a probability of the
   key: a sequence log-likelihood of the reference answer, or a P(True) call on it. The ranking, tie and
-  budget code does not change. The open question is whether pass/fail from a few strong models separates
+  budget code does not change. The open question was whether pass/fail from a few strong models separates
   flawed items from hard ones, since Study 2 shows that a coarse score with ties resolved at random loses to
-  a continuous one.
+  a continuous one. Study 4 (`docs/PREREG_4.md`) tested this on HLE-Verified: the panel did better than chance, and one
+  verifier call that sees the key did better than the panel.
 - **Power for the blind replication.** Platinum GSM8K flags 30 items at 10%, so H4's interval spans about
   ±5.5 points. It rules out a large advantage for strength and nothing finer. A test with 2-point resolution
   needs about eight times the positives.

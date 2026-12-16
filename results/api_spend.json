@@ -36,32 +36,38 @@
    "by_purpose": {
     "dev:sample": 11.9388,
     "dev:verify": 8.1913,
+    "extra:judge": 0.5972,
     "pilot:a": 0.0147,
     "pilot:b": 0.128,
     "pilot:b_effort": 0.3749,
-    "pilot:b_visible": 0.1564
+    "pilot:b_visible": 0.1564,
+    "test:sample": 28.9935,
+    "test:verify": 18.7509
    },
-   "calls": 1984,
+   "calls": 7574,
    "cap_usd": 90.0,
-   "failed_calls": 6,
-   "output_tokens": 4740203,
-   "reasoning_tokens": 4518591,
-   "usd": 20.8041
+   "failed_calls": 540,
+   "output_tokens": 15669910,
+   "reasoning_tokens": 14924821,
+   "usd": 69.1457
   },
   "mistral": {
    "by_purpose": {
     "dev:sample": 1.8413,
+    "extra:judge": 0.0904,
+    "extra:verify_mc": 1.3606,
     "pilot:a": 0.008,
     "pilot:b": 0.0648,
     "pilot:b_effort": 0.2471,
-    "pilot:b_visible": 0.173
+    "pilot:b_visible": 0.173,
+    "test:sample": 4.3056
    },
-   "calls": 1710,
+   "calls": 9047,
    "cap_usd": 40.0,
    "failed_calls": 187,
-   "output_tokens": 1331329,
+   "output_tokens": 4581405,
    "reasoning_tokens": 214472,
-   "usd": 2.3341
+   "usd": 8.0908
   },
   "openrouter": {
    "by_purpose": {
@@ -69,14 +75,15 @@
     "pilot:a": 0.0051,
     "pilot:b": 0.0442,
     "pilot:b_effort": 0.2043,
-    "pilot:b_visible": 0.0225
+    "pilot:b_visible": 0.0225,
+    "test:sample": 3.1086
    },
-   "calls": 1503,
+   "calls": 4860,
    "cap_usd": 12.0,
    "failed_calls": 0,
-   "output_tokens": 851568,
+   "output_tokens": 2518951,
    "reasoning_tokens": 147807,
-   "usd": 1.5506
+   "usd": 4.6591
   }
  }
 }
