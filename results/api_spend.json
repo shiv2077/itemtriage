@@ -69,6 +69,18 @@
    "reasoning_tokens": 214472,
    "usd": 8.0908
   },
+  "modal": {
+   "by_purpose": {
+    "strong_verifier:hle": 0.0,
+    "strong_verifier:mmlu": 0.0
+   },
+   "calls": 4519,
+   "cap_usd": 0.0,
+   "failed_calls": 0,
+   "output_tokens": 1003069,
+   "reasoning_tokens": 0,
+   "usd": 0.0
+  },
   "openrouter": {
    "by_purpose": {
     "dev:sample": 1.2743,

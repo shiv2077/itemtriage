@@ -9,7 +9,8 @@ from urllib.parse import unquote
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-MIN_WORDS, MAX_WORDS, MAX_INTERVALS, MAX_CODE_LINE = 1800, 2600, 12, 100
+# Raised from 2600 words and 12 intervals for the first screen (docs/worklog_enrichment.md, 21 December 2026).
+MIN_WORDS, MAX_WORDS, MAX_INTERVALS, MAX_CODE_LINE = 1800, 2800, 14, 100
 INTERVAL = re.compile(r"\[[+-]?\d[\d.,]*%?, [+-]?\d[\d.,]*%?\]")
 SECTIONS = ["Measured performance", "How the numbers were made", "What the preregistered tests found", "Requirements",
             "Design decisions", "Label quality", "Using itemtriage", "Operations", "Second application: routing",

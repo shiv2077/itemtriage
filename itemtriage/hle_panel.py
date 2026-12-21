@@ -21,7 +21,8 @@ from contextlib import nullcontext
 from . import hle_data, panel_openrouter, paths
 
 CALLS = paths.RESULTS / "study4_calls.jsonl"
-CAPS = {"meta": 90.0, "mistral": 40.0, "openrouter": 12.0}  # USD, Study 4 only
+CAPS = {"meta": 90.0, "mistral": 40.0, "openrouter": 12.0, "modal": 0.0}  # USD of token spend. Modal bills GPU time
+# instead, capped in strong_verifier.
 MODELS = {
     # USD per million tokens (input, output), list prices read 2026-12-13. OpenRouter's are read live.
     "muse-spark": {"provider": "meta", "model": "muse-spark-1.3", "price": (1.25, 4.25), "effort": "low",
@@ -33,10 +34,15 @@ MODELS = {
     # Piloted as an alternative: no hidden reasoning at all, so it takes no effort setting.
     "mistral-large-3": {"provider": "mistral", "model": "mistral-large-2512", "price": (0.50, 1.50), "effort": None,
                         "least": None, "seed": "random_seed", "per_minute": 28, "source": "https://mistral.ai/pricing/"},
+    # Self-hosted on one Modal GPU with vLLM (scripts/modal_verifier.py), for strong_verifier only. No token price.
+    # gpt-oss cannot switch reasoning off, so its least effort is low.
+    "gpt-oss-120b": {"provider": "modal", "model": "openai/gpt-oss-120b", "price": (0.0, 0.0), "effort": "low",
+                     "least": "low", "seed": "seed"},
 }
 URLS = {"meta": "https://api.meta.ai/v1/chat/completions", "mistral": "https://api.mistral.ai/v1/chat/completions",
-        "openrouter": panel_openrouter.URL}
-KEYS = {"meta": ("META_MODEL_API_KEY", "LLAMA_API_KEY"), "mistral": ("MISTRAL_API_KEY",), "openrouter": ("OPENROUTER_API_KEY",)}
+        "openrouter": panel_openrouter.URL, "modal": None}  # the Modal URL is set at run time by strong_verifier
+KEYS = {"meta": ("META_MODEL_API_KEY", "LLAMA_API_KEY"), "mistral": ("MISTRAL_API_KEY",), "openrouter": ("OPENROUTER_API_KEY",),
+        "modal": ("MODAL_VERIFIER_TOKEN",)}
 # One precision, hosts that do not collect prompts, and a price ceiling (USD per million tokens).
 ROUTING = {"require_parameters": True, "data_collection": "deny", "quantizations": ["fp8"], "sort": "price",
            "max_price": {"prompt": 1.4, "completion": 2.7}}
@@ -289,7 +295,7 @@ def pilot_ids(n: int = 20) -> list[str]:
 def pilot() -> dict:
     """20 dev items, one sample per model and setting."""
     ids, out = pilot_ids(), {}
-    for slug in MODELS:
+    for slug in (m for m in MODELS if MODELS[m]["provider"] != "modal"):
         for s in SETTINGS if MODELS[slug]["effort"] else ("b_visible",):
             run(slug, ids, setting=s, n=1, purpose=f"pilot:{s}")
             got = {r["item_id"]: r for r in rows(slug) if r["error"] is None and r["setting"] == s and r["sample"] == 0

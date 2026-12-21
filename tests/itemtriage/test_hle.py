@@ -196,10 +196,11 @@ def test_base_rate_subsets(monkeypatch):
 def test_match_run_handles_samples_without_an_answer(panel):
     hle_panel.run("muse-spark", ["d1"], n=2)
     p = hle_panel.raw_path("muse-spark")
-    a, b = map(json.loads, p.read_text().splitlines())
-    p.write_text(json.dumps(a) + "\n" + json.dumps({**b, "text": "", "finish_reason": "length"}) + "\n")
+    rows = [json.loads(x) for x in p.read_text().splitlines()]  # written in completion order, not sample order
+    rows = [{**r, "text": "", "finish_reason": "length"} if r["sample"] == 1 else r for r in rows]
+    p.write_text("".join(json.dumps(r) + "\n" for r in rows))
     df = hle_match.run(["d1"])
-    assert df["cluster"].tolist() == [0, -1] and "answer" not in df
+    assert dict(zip(df["sample"], df["cluster"])) == {0: 0, 1: -1} and "answer" not in df
 
 
 def test_verifier_runs_once_per_undecided_pair(tmp_path, monkeypatch):

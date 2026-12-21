@@ -1,0 +1,38 @@
+{
+ "backend": "Modal GPU compute, self-hosted vLLM (scripts/modal_verifier.py), not Modal Model APIs",
+ "billing_source": "modal billing report --for today --show-resources, read 2026-12-21T18:21Z, every app named itemtriage-verifier",
+ "concurrency": 64,
+ "gpu": "NVIDIA H100 80GB",
+ "gpu_hours": 0.435,
+ "includes": "the CPU weight download, one start-up that ran out of memory, one start-up that failed on a secret, and the runs",
+ "items_per_minute": 363.7,
+ "model_revision": "b5c939de8f754692c1647ca79fbf85e8c1e70f8a",
+ "muse_spark_verifier_calls_counted": 1115,
+ "muse_spark_verifier_mean_output_tokens_hle_test": 3853,
+ "reasoning_effort": "low",
+ "runs": {
+  "hle_test": {
+   "items": 1119,
+   "seconds": 398.0
+  },
+  "mmlu_test": {
+   "items": 3380,
+   "seconds": 344.2
+  },
+  "pilot_dev": {
+   "items": 20,
+   "seconds": 19.5
+  }
+ },
+ "stopped_utc": "2026-12-21T18:20:26Z",
+ "usd": 2.06,
+ "usd_breakdown": {
+  "CPU": 0.06,
+  "H100": 1.87,
+  "memory": 0.01,
+  "network_egress": 0.12
+ },
+ "usd_per_1000_items": 0.197,
+ "usd_per_gpu_hour": 4.2912,
+ "vllm_version": "0.18.1"
+}

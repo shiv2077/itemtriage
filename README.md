@@ -4,9 +4,32 @@
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
-Expert review is the expensive step in building a benchmark, and most items do not need it. itemtriage runs a
-panel of models over every multiple-choice item, turns their answers into a risk score without reading any
-label, and sends the riskiest slice to experts first.
+Expert review of benchmark answer keys is expensive, and most items do not need it.
+
+itemtriage runs a panel of models over every item and turns their answers into a risk score without reading any
+label. It sends the riskiest slice of each batch to experts first, so each expert-hour finds more broken keys.
+
+- **MMLU-Redux.** 13.0% precision at a 10% review budget, against 3.5% for random review. Without virology it ties
+  the item-length control.
+- **HLE-Verified.** One key-aware verifier call beat the model panel, 39.2% against 16.5% (preregistered H13,
+  reversed). Panel disagreement tracks difficulty: a third of the items no panel sample solved have a correct key.
+- **A self-hostable verifier (exploratory).** gpt-oss-120b on one GPU reached 21.5% [16.9, 26.6] on HLE-Verified,
+  well below the 39.2% verifier. On MMLU-Redux it reached 18.6%, against 13.0% for the local panel.
+- **Difficulty filtering (exploratory).** Keeping only the items no panel sample solved concentrates broken keys.
+  On HLE-Verified at a 10% base rate, their share rose 2.09 [1.84, 2.40] times. On MMLU-Redux it rose 3.04 times,
+  and 2.16 times without virology.
+- **No preregistered hypothesis held.** Every one is reported in [docs/RESULTS.md](docs/RESULTS.md).
+
+I found a label leak in my own earlier version, retracted its numbers, and rebuilt with label isolation and
+preregistration ([audit](docs/history/report1.md)).
+
+```bash
+python -m itemtriage.cli run --items examples/items.jsonl \
+  --panel examples/panel.local.yaml --out run1
+```
+
+Details: [results](docs/RESULTS.md), [system design](docs/SYSTEM_DESIGN.md), [decisions](docs/DECISIONS.md),
+[study design](docs/ARCHITECTURE.md), [related work](docs/related_work.md).
 
 <!-- lede:start -->
 On MMLU-Redux 2.0, a confidential panel of five small local models finds an expert-labelled error every 15.4 [11.9, 21.1] expert-minutes, at an assumed 2 minutes per item, against 57.8 [48.4, 69.1] for random review. Those intervals resample items. With whole subjects resampled (exploratory), the panel's is 7.3 to 52.0. Most of that gain comes from one subject, virology, which holds 41 of the 117 errors.

@@ -736,6 +736,93 @@ def study4_extras_text(X: dict) -> list[str]:
     return L + ["", f"The verifier gave no verdict on {m['no_verdict']} items, scored 0.5.", ""]
 
 
+def ratio(d, k=2):
+    return "n/a" if d is None else f"{d['est']:.{k}f} [{d['lo']:.{k}f}, {d['hi']:.{k}f}]"
+
+
+def filter_enrichment_text(F: dict) -> list[str]:
+    """Difficulty filtering and broken items (itemtriage.filter_enrichment), exploratory."""
+    h = F["hle"]
+    L = ["## Difficulty filtering and broken items (exploratory, post-hoc)", "", F["label"], "",
+         "Dataset builders often keep the items that models fail. A wrong key also makes models fail. This section asks "
+         "whether that filter concentrates broken items. Solve rate is the share of panel answers that match the key. "
+         "Enrichment is the error rate among kept items divided by the overall error rate. The odds ratio compares the odds "
+         "of an error among kept items with the odds among removed items.", "",
+         f"**HLE-Verified, Study 4 test split.** {h['gold']} Gold items and {h['answer_errors']} answer errors. Solve rate is "
+         f"the share of the 9 panel samples that match the key. {h['samples_unparsed']} of {h['samples']} samples have no "
+         "parseable answer and count as not solved. Natural base rate:", "",
+         "| solve rate | items | answer errors | error rate |", "|---|---:|---:|---|"]
+    L += [f"| {b['bin']} | {b['n']} | {b['errors']} | {pct(b['error_rate'])} |" for b in h["bins"]]
+    L += ["", "Filters, evaluated with Study 4's primary procedure at a 10% base rate (counts pooled over the subsets). The "
+          "procedure fixes the overall rate near 10%, so its interval is narrow by design:", "",
+          "| keep items with solve rate at most | items kept | error rate among kept | overall | enrichment | odds ratio |",
+          "|---|---:|---|---|---|---|"]
+    for name, v in h["filters"].items():
+        b = v["base_rate_0.1"]
+        L.append(f"| {name} | {v['kept_items']} of {h['items']} | {pct(b['kept_rate'])} | {pct(b['overall_rate'])} | "
+                 f"{ratio(b['enrichment'])} | {ratio(b['odds_ratio'])} |")
+    w = h["verifier_inside_filter"]
+    L += ["", f"Inside the filtered set (solve rate at most {w['filter']}), `single_verifier` reaches precision at 10% of "
+          f"{pct(w['single_verifier'])}, against {pct(w['random'])} for `random`, a paired difference of "
+          f"{pp(w['single_verifier-random'])}.", ""]
+    for part, title in (("all", "all subjects"), ("virology_excluded", "virology excluded")):
+        m = F["mmlu"][part]
+        L += [f"**MMLU-Redux, Study 1 test fold, {title}.** {m['items']} items with {m['errors']} errors, at the natural base "
+              "rate. Solve rate is the share of the 5 local models whose top answer is the key.", "",
+              "| solved by | items | errors | error rate |", "|---|---:|---:|---|"]
+        L += [f"| {b['bin']} | {b['n']} | {b['errors']} | {pct(b['error_rate'])} |" for b in m["bins"]]
+        L += ["", "| keep items solved by at most | items kept | errors kept | error rate among kept | overall | enrichment | odds ratio |",
+              "|---|---:|---:|---|---|---|---|"]
+        L += [f"| {name} | {v['kept_items']} | {v['kept_errors']} | {pct(v['kept_rate'])} | {pct(v['overall_rate'])} | "
+              f"{ratio(v['enrichment'])} | {ratio(v['odds_ratio'])} |" for name, v in m["filters"].items()]
+        L.append("")
+    return L + ["Caveats. " + " ".join(F["caveats"]), ""]
+
+
+def strong_verifier_text(V: dict) -> list[str]:
+    """Self-hosted gpt-oss-120b as the Study 4 single verifier (itemtriage.strong_verifier), exploratory."""
+    s, h = V["serving"], V["hle"]
+    p, d = h["primary"]["scorers"], h["primary"]["paired"]
+    L = ["## A strong open-weight verifier on your own hardware (exploratory)", "", V["label"], "",
+         f"`{V['model']}` (revision `{s['model_revision'][:8]}`) ran on one {s['gpu']} on Modal, served by vLLM {s['vllm_version']} "
+         "with an OpenAI-compatible API. These are open weights. The same server fits on one 80 GB GPU, so items need not "
+         "leave the owner's control. It read Study 4's single-verifier prompt with the same settings, parser and "
+         "missing-verdict rule (0.5) as the Muse Spark verifier.", "",
+         f"**HLE-Verified, Study 4 test split, primary procedure** ({h['primary']['negatives']} Gold items and "
+         f"{h['primary']['positives_per_subset']} of {h['primary']['positives_available']} answer errors per subset):", "",
+         "| scorer | precision at 10% | AP |", "|---|---|---|"]
+    for k, name in (("gpt_oss", f"`{V['model']}`, self-hosted"), ("single_verifier", "`single_verifier` (Muse Spark, Study 4)"),
+                    ("random", "`random`")):
+        L.append(f"| {name} | {pct(p[k]['precision_0.1'])} | {num(p[k]['ap'])} |")
+    L += ["", f"Paired difference in precision at 10% against the Muse Spark verifier: "
+          f"{pp(d['gpt_oss-single_verifier']['precision_0.1'])}. Against `random`: {pp(d['gpt_oss-random']['precision_0.1'])}.", "",
+          f"It answered {h['answered']} of {h['items']} test items. {h['no_verdict']} replies had no valid verdict and score 0.5, a parse "
+          f"rate of {100 * h['parse_rate']:.1f}%. {h['hit_token_cap']} replies hit the output cap. Mean output: "
+          f"{h['mean_output_tokens']:.0f} tokens. The Muse Spark verifier, at the same `low` effort setting, wrote "
+          f"{s['muse_spark_verifier_mean_output_tokens_hle_test']:,} tokens per item on the same items. The prompt and settings "
+          "were fixed before this run and not tuned after it.", ""]
+    m = V["mmlu"]
+    if m is not None:
+        names = {"gpt_oss": f"`{V['model']}`, self-hosted", "mistral_verifier": "Mistral verifier (Study 4 extras)",
+                 "local5:conf_w": "local panel, `conf_w`"}
+        L += [f"**MMLU-Redux, Study 1 test fold** ({m['items']} items, {m['positives']} errors), Study 4 extras' prompt:", "",
+              "| scorer | precision at 10% | AP | precision at 10%, virology excluded |", "|---|---|---|---|"]
+        L += [f"| {n} | {pct(m['scorers'][k]['precision_0.1'])} | {num(m['scorers'][k]['ap'])} | "
+              f"{pct(m['scorers'][k]['virology_excluded_0.1'])} |" for k, n in names.items()]
+        for key, what in (("paired_precision_diff", "Paired differences in precision at 10%"),
+                          ("paired_virology_excluded_diff", "The same with virology excluded")):
+            L += ["", f"{what}: " + ". ".join(f"gpt-oss minus {names[b]} {pp(m[key][f'gpt_oss-{b}'])}"
+                                              for b in ("mistral_verifier", "local5:conf_w")) + "."]
+        L += ["", f"{m['no_verdict']} of {m['items']} MMLU replies had no valid verdict and score 0.5.", ""]
+    L += [f"**Serving cost.** {s['gpu_hours']:.2f} H100-hours in all, including start-up and one failed start, at "
+          f"${s['usd_per_gpu_hour']:.2f} per hour (Modal list price). Modal billed ${s['usd']:.2f} with CPU, memory and "
+          f"network. Throughput on the test runs: {s['items_per_minute']:.0f} items per minute with {s['concurrency']} "
+          f"concurrent requests, about ${s['usd_per_1000_items']:.2f} per 1,000 items at that rate.", "",
+          "HLE and MMLU are public, so the model may have seen these items. Modal is a cloud host. A truly confidential run "
+          "needs the same weights on the owner's own GPU.", ""]
+    return L
+
+
 def study3_sections() -> list[str]:
     """Sections for subjects, allocation, stronger panels, stage 2 and Studies 3 and 4, each rendered only when its results file exists."""
     from . import allocate, code_eval, hle_eval, stage2, stronger, study4_extras, subjects
@@ -764,6 +851,13 @@ def study3_sections() -> list[str]:
         L += study4_text(S4)
     if X4 is not None:
         L += study4_extras_text(X4)
+    from . import filter_enrichment, strong_verifier
+
+    FE, SV = _load(filter_enrichment.OUT), _load(strong_verifier.OUT)
+    if FE is not None:
+        L += filter_enrichment_text(FE)
+    if SV is not None:
+        L += strong_verifier_text(SV)
     return L
 
 

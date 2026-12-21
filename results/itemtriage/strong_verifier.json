@@ -1,0 +1,276 @@
+{
+ "hle": {
+  "answered": 1119,
+  "hit_token_cap": 0,
+  "items": 1119,
+  "mean_output_tokens": 488.97497765862374,
+  "no_verdict": 35,
+  "parse_rate": 0.968722073279714,
+  "primary": {
+   "negatives": 402,
+   "paired": {
+    "gpt_oss-random": {
+     "ap": {
+      "est": 0.089380670013062,
+      "hi": 0.14786170343323662,
+      "lo": 0.05140109753234966
+     },
+     "precision_0.1": {
+      "est": 0.10899999999999978,
+      "hi": 0.17210180878552975,
+      "lo": 0.05155555555555558
+     }
+    },
+    "gpt_oss-single_verifier": {
+     "ap": {
+      "est": -0.15195692936976196,
+      "hi": -0.07655695937817561,
+      "lo": -0.23428261151557866
+     },
+     "precision_0.1": {
+      "est": -0.17751111111110926,
+      "hi": -0.08977246376811579,
+      "lo": -0.2542238095238097
+     }
+    }
+   },
+   "positives_available": 366,
+   "positives_per_subset": 45,
+   "scorers": {
+    "gpt_oss": {
+     "ap": {
+      "est": 0.19619374718519061,
+      "hi": 0.2533711544451125,
+      "lo": 0.16278279378861074
+     },
+     "precision_0.1": {
+      "est": 0.2146666666666673,
+      "hi": 0.26637121212121206,
+      "lo": 0.1688840579710145
+     }
+    },
+    "random": {
+     "ap": {
+      "est": 0.10681307717212861,
+      "hi": 0.12646116273332458,
+      "lo": 0.09406064716048511
+     },
+     "precision_0.1": {
+      "est": 0.10566666666666753,
+      "hi": 0.1443478260869565,
+      "lo": 0.0660792270531401
+     }
+    },
+    "single_verifier": {
+     "ap": {
+      "est": 0.3481506765549526,
+      "hi": 0.43089314986320776,
+      "lo": 0.2907376158393379
+     },
+     "precision_0.1": {
+      "est": 0.39217777777777657,
+      "hi": 0.4595354005167959,
+      "lo": 0.31739130434782614
+     }
+    }
+   }
+  }
+ },
+ "label": "Exploratory, post-unblinding: run in December 2026, outside PREREG_4.",
+ "mmlu": {
+  "answered": 3380,
+  "hit_token_cap": 0,
+  "items": 3380,
+  "mean_output_tokens": 132.51804733727812,
+  "no_verdict": 10,
+  "paired_precision_diff": {
+   "gpt_oss-local5:conf_w": {
+    "est": 0.0562130177514793,
+    "hi": 0.08875739644970415,
+    "lo": 0.02366863905325442,
+    "n_boot_valid": 2000,
+    "share_resamples_at_or_below_zero": 0.0005
+   },
+   "gpt_oss-mistral_verifier": {
+    "est": 0.008875739644970432,
+    "hi": 0.03254437869822485,
+    "lo": -0.014792899408284016,
+    "n_boot_valid": 2000,
+    "share_resamples_at_or_below_zero": 0.2945
+   }
+  },
+  "paired_virology_excluded_diff": {
+   "gpt_oss-local5:conf_w": {
+    "est": 0.033536585365853654,
+    "hi": 0.06097560975609757,
+    "lo": 0.0060975609756097615,
+    "n_boot_valid": 2000,
+    "share_resamples_at_or_below_zero": 0.011
+   },
+   "gpt_oss-mistral_verifier": {
+    "est": 0.009146341463414628,
+    "hi": 0.03048780487804878,
+    "lo": -0.01219512195121951,
+    "n_boot_valid": 2000,
+    "share_resamples_at_or_below_zero": 0.2525
+   }
+  },
+  "parse_rate": 0.9970414201183432,
+  "positives": 117,
+  "scorers": {
+   "gpt_oss": {
+    "ap": {
+     "est": 0.2530607570088613,
+     "hi": 0.34654890011285383,
+     "lo": 0.17986955144648528,
+     "n_boot_valid": 2000
+    },
+    "expert_minutes_per_error_assumed": {
+     "est": 10.73015873015873,
+     "hi": 13.795918367346939,
+     "lo": 8.666666666666666,
+     "n_boot_valid": 2000
+    },
+    "items_per_error": {
+     "est": 5.365079365079365,
+     "hi": 6.8979591836734695,
+     "lo": 4.333333333333333,
+     "n_boot_valid": 2000
+    },
+    "precision_0.1": {
+     "est": 0.1863905325443787,
+     "hi": 0.23076923076923078,
+     "lo": 0.14497041420118342,
+     "n_boot_valid": 2000
+    },
+    "virology_excluded_0.1": {
+     "est": 0.09146341463414634,
+     "hi": 0.125,
+     "lo": 0.06097560975609756,
+     "n_boot_valid": 2000
+    },
+    "within_subject_ap": {
+     "est": 0.4750851136662335,
+     "hi": 0.5589946324199921,
+     "lo": 0.3577548980111006,
+     "n_boot_valid": 2000
+    }
+   },
+   "local5:conf_w": {
+    "ap": {
+     "est": 0.18996067768976474,
+     "hi": 0.2678890445007614,
+     "lo": 0.12326985973292258,
+     "n_boot_valid": 2000
+    },
+    "expert_minutes_per_error_assumed": {
+     "est": 15.363636363636363,
+     "hi": 21.125,
+     "lo": 11.859649122807017,
+     "n_boot_valid": 2000
+    },
+    "items_per_error": {
+     "est": 7.681818181818182,
+     "hi": 10.5625,
+     "lo": 5.9298245614035086,
+     "n_boot_valid": 2000
+    },
+    "precision_0.1": {
+     "est": 0.1301775147928994,
+     "hi": 0.16863905325443787,
+     "lo": 0.09467455621301775,
+     "n_boot_valid": 2000
+    },
+    "virology_excluded_0.1": {
+     "est": 0.057926829268292686,
+     "hi": 0.08536585365853659,
+     "lo": 0.03353658536585366,
+     "n_boot_valid": 2000
+    },
+    "within_subject_ap": {
+     "est": 0.35347735719008333,
+     "hi": 0.4376470940712643,
+     "lo": 0.24698503761156235,
+     "n_boot_valid": 2000
+    }
+   },
+   "mistral_verifier": {
+    "ap": {
+     "est": 0.23031108010942097,
+     "hi": 0.3129444202536796,
+     "lo": 0.15842731064440393,
+     "n_boot_valid": 2000
+    },
+    "expert_minutes_per_error_assumed": {
+     "est": 11.266666666666667,
+     "hi": 14.382978723404257,
+     "lo": 9.013333333333334,
+     "n_boot_valid": 2000
+    },
+    "items_per_error": {
+     "est": 5.633333333333334,
+     "hi": 7.1914893617021285,
+     "lo": 4.506666666666667,
+     "n_boot_valid": 2000
+    },
+    "precision_0.1": {
+     "est": 0.17751479289940827,
+     "hi": 0.22189349112426035,
+     "lo": 0.1390532544378698,
+     "n_boot_valid": 2000
+    },
+    "virology_excluded_0.1": {
+     "est": 0.08231707317073171,
+     "hi": 0.11585365853658537,
+     "lo": 0.054878048780487805,
+     "n_boot_valid": 2000
+    },
+    "within_subject_ap": {
+     "est": 0.45440752350880775,
+     "hi": 0.5518978881185362,
+     "lo": 0.33190608019032614,
+     "n_boot_valid": 2000
+    }
+   }
+  }
+ },
+ "model": "openai/gpt-oss-120b",
+ "serving": {
+  "backend": "Modal GPU compute, self-hosted vLLM (scripts/modal_verifier.py), not Modal Model APIs",
+  "billing_source": "modal billing report --for today --show-resources, read 2026-12-21T18:21Z, every app named itemtriage-verifier",
+  "concurrency": 64,
+  "gpu": "NVIDIA H100 80GB",
+  "gpu_hours": 0.435,
+  "includes": "the CPU weight download, one start-up that ran out of memory, one start-up that failed on a secret, and the runs",
+  "items_per_minute": 363.7,
+  "model_revision": "b5c939de8f754692c1647ca79fbf85e8c1e70f8a",
+  "muse_spark_verifier_calls_counted": 1115,
+  "muse_spark_verifier_mean_output_tokens_hle_test": 3853,
+  "reasoning_effort": "low",
+  "runs": {
+   "hle_test": {
+    "items": 1119,
+    "seconds": 398.0
+   },
+   "mmlu_test": {
+    "items": 3380,
+    "seconds": 344.2
+   },
+   "pilot_dev": {
+    "items": 20,
+    "seconds": 19.5
+   }
+  },
+  "stopped_utc": "2026-12-21T18:20:26Z",
+  "usd": 2.06,
+  "usd_breakdown": {
+   "CPU": 0.06,
+   "H100": 1.87,
+   "memory": 0.01,
+   "network_egress": 0.12
+  },
+  "usd_per_1000_items": 0.197,
+  "usd_per_gpu_hour": 4.2912,
+  "vllm_version": "0.18.1"
+ }
+}

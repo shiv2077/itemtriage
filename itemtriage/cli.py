@@ -71,6 +71,10 @@ def main(argv=None) -> int:
     hx.add_argument("--sample", choices=["routing", "mmlu"], help="make one part's API calls")
     hx.add_argument("--collect", action="store_true", help="rebuild the tracked verdicts from the raw cache")
     sub.add_parser("hle-freeze", help="write prereg4_freeze.json from PREREG_4.md and the dev choices")
+    sub.add_parser("filter-enrichment", help="exploratory: does keeping items that models fail concentrate broken items")
+    sv = sub.add_parser("strong-verifier", help="exploratory: self-hosted gpt-oss-120b as the Study 4 single verifier")
+    sv.add_argument("--sample", choices=["pilot", "hle", "mmlu"], help="make calls to the running Modal endpoint")
+    sv.add_argument("--collect", action="store_true", help="rebuild the tracked verdicts from the raw cache")
     vf = sub.add_parser("verify", help="stage-2 check of a run's review queue by one API model (not confidential)")
     vf.add_argument("--out", required=True, help="a `run` output folder")
     vf.add_argument("--model", default="openai/gpt-oss-120b", help="OpenRouter model id")
@@ -276,6 +280,20 @@ def main(argv=None) -> int:
                 study4_extras.collect()
             study4_extras.run()
             print(f"wrote {study4_extras.OUT.relative_to(study4_extras.paths.ROOT)}")
+    elif a.cmd == "filter-enrichment":
+        from . import filter_enrichment
+        filter_enrichment.run()
+        print(f"wrote {filter_enrichment.OUT.relative_to(filter_enrichment.paths.ROOT)}")
+    elif a.cmd == "strong-verifier":
+        from . import hle_panel, strong_verifier
+        if a.sample:
+            ids = hle_panel.pilot_ids() if a.sample == "pilot" else None
+            print(strong_verifier.sample("hle" if a.sample == "pilot" else a.sample, ids))
+        else:
+            if a.collect:
+                strong_verifier.collect()
+            strong_verifier.run()
+            print(f"wrote {strong_verifier.OUT.relative_to(strong_verifier.paths.ROOT)}")
     elif a.cmd == "hle-freeze":
         from . import hle_eval
         print(json.dumps(hle_eval.freeze(), indent=1))

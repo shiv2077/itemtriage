@@ -354,6 +354,100 @@ The same with virology excluded: verifier minus local panel, `conf_w` +2.4 [+0.0
 
 The verifier gave no verdict on 2 items, scored 0.5.
 
+## Difficulty filtering and broken items (exploratory, post-hoc)
+
+Exploratory, post-hoc: added in December 2026, after every test split here was unblinded. No preregistration and no decision rule.
+
+Dataset builders often keep the items that models fail. A wrong key also makes models fail. This section asks whether that filter concentrates broken items. Solve rate is the share of panel answers that match the key. Enrichment is the error rate among kept items divided by the overall error rate. The odds ratio compares the odds of an error among kept items with the odds among removed items.
+
+**HLE-Verified, Study 4 test split.** 402 Gold items and 366 answer errors. Solve rate is the share of the 9 panel samples that match the key. 448 of 6912 samples have no parseable answer and count as not solved. Natural base rate:
+
+| solve rate | items | answer errors | error rate |
+|---|---:|---:|---|
+| 0 | 384 | 263 | 68.5% [63.7, 72.9] |
+| (0, 1/3] | 302 | 92 | 30.5% [25.5, 35.9] |
+| (1/3, 2/3] | 75 | 9 | 12.0% [6.4, 21.3] |
+| (2/3, 1] | 7 | 2 | 28.6% [8.2, 64.1] |
+
+Filters, evaluated with Study 4's primary procedure at a 10% base rate (counts pooled over the subsets). The procedure fixes the overall rate near 10%, so its interval is narrow by design:
+
+| keep items with solve rate at most | items kept | error rate among kept | overall | enrichment | odds ratio |
+|---|---:|---|---|---|---|
+| 0 | 384 of 768 | 21.1% [18.4, 24.0] | 10.1% [9.9, 10.1] | 2.09 [1.84, 2.40] | 5.91 [4.25, 8.35] |
+| 1/3 | 686 of 768 | 11.7% [11.0, 12.1] | 10.1% [9.9, 10.1] | 1.16 [1.11, 1.21] | 7.15 [3.60, 18.75] |
+
+Inside the filtered set (solve rate at most 1/3), `single_verifier` reaches precision at 10% of 39.9% [32.0, 48.7], against 11.8% [7.3, 16.7] for `random`, a paired difference of +28.1 [+19.5, +37.5] points.
+
+**MMLU-Redux, Study 1 test fold, all subjects.** 3380 items with 117 errors, at the natural base rate. Solve rate is the share of the 5 local models whose top answer is the key.
+
+| solved by | items | errors | error rate |
+|---|---:|---:|---|
+| 0/5 | 456 | 48 | 10.5% [8.0, 13.7] |
+| 1/5 | 525 | 25 | 4.8% [3.2, 6.9] |
+| 2/5 | 451 | 11 | 2.4% [1.4, 4.3] |
+| 3/5 | 458 | 11 | 2.4% [1.3, 4.2] |
+| 4/5 | 554 | 10 | 1.8% [1.0, 3.3] |
+| 5/5 | 936 | 12 | 1.3% [0.7, 2.2] |
+
+| keep items solved by at most | items kept | errors kept | error rate among kept | overall | enrichment | odds ratio |
+|---|---:|---:|---|---|---|---|
+| 0/5 | 456 | 48 | 10.5% [7.9, 13.5] | 3.5% [2.9, 4.1] | 3.04 [2.43, 3.72] | 4.87 [3.32, 7.14] |
+| 1/5 | 981 | 73 | 7.4% [5.9, 9.1] | 3.5% [2.9, 4.1] | 2.15 [1.84, 2.44] | 4.30 [2.93, 6.27] |
+
+**MMLU-Redux, Study 1 test fold, virology excluded.** 3280 items with 76 errors, at the natural base rate. Solve rate is the share of the 5 local models whose top answer is the key.
+
+| solved by | items | errors | error rate |
+|---|---:|---:|---|
+| 0/5 | 419 | 21 | 5.0% [3.3, 7.5] |
+| 1/5 | 512 | 18 | 3.5% [2.2, 5.5] |
+| 2/5 | 443 | 9 | 2.0% [1.1, 3.8] |
+| 3/5 | 451 | 9 | 2.0% [1.1, 3.7] |
+| 4/5 | 539 | 10 | 1.9% [1.0, 3.4] |
+| 5/5 | 916 | 9 | 1.0% [0.5, 1.9] |
+
+| keep items solved by at most | items kept | errors kept | error rate among kept | overall | enrichment | odds ratio |
+|---|---:|---:|---|---|---|---|
+| 0/5 | 419 | 21 | 5.0% [3.0, 7.2] | 2.3% [1.8, 2.9] | 2.16 [1.39, 2.97] | 2.69 [1.49, 4.39] |
+| 1/5 | 931 | 39 | 4.2% [2.9, 5.6] | 2.3% [1.8, 2.9] | 1.81 [1.40, 2.18] | 2.73 [1.70, 4.21] |
+
+Caveats. Post-hoc and exploratory. HLE-Verified labels were partly built with model replication, so they are not independent of model failure. HLE was itself built by adversarial filtering against frontier models. MMLU-Redux errors are concentrated in virology.
+
+## A strong open-weight verifier on your own hardware (exploratory)
+
+Exploratory, post-unblinding: run in December 2026, outside PREREG_4.
+
+`openai/gpt-oss-120b` (revision `b5c939de`) ran on one NVIDIA H100 80GB on Modal, served by vLLM 0.18.1 with an OpenAI-compatible API. These are open weights. The same server fits on one 80 GB GPU, so items need not leave the owner's control. It read Study 4's single-verifier prompt with the same settings, parser and missing-verdict rule (0.5) as the Muse Spark verifier.
+
+**HLE-Verified, Study 4 test split, primary procedure** (402 Gold items and 45 of 366 answer errors per subset):
+
+| scorer | precision at 10% | AP |
+|---|---|---|
+| `openai/gpt-oss-120b`, self-hosted | 21.5% [16.9, 26.6] | 0.196 [0.163, 0.253] |
+| `single_verifier` (Muse Spark, Study 4) | 39.2% [31.7, 46.0] | 0.348 [0.291, 0.431] |
+| `random` | 10.6% [6.6, 14.4] | 0.107 [0.094, 0.126] |
+
+Paired difference in precision at 10% against the Muse Spark verifier: -17.8 [-25.4, -9.0] points. Against `random`: +10.9 [+5.2, +17.2] points.
+
+It answered 1119 of 1119 test items. 35 replies had no valid verdict and score 0.5, a parse rate of 96.9%. 0 replies hit the output cap. Mean output: 489 tokens. The Muse Spark verifier, at the same `low` effort setting, wrote 3,853 tokens per item on the same items. The prompt and settings were fixed before this run and not tuned after it.
+
+**MMLU-Redux, Study 1 test fold** (3380 items, 117 errors), Study 4 extras' prompt:
+
+| scorer | precision at 10% | AP | precision at 10%, virology excluded |
+|---|---|---|---|
+| `openai/gpt-oss-120b`, self-hosted | 18.6% [14.5, 23.1] | 0.253 [0.180, 0.347] | 9.1% [6.1, 12.5] |
+| Mistral verifier (Study 4 extras) | 17.8% [13.9, 22.2] | 0.230 [0.158, 0.313] | 8.2% [5.5, 11.6] |
+| local panel, `conf_w` | 13.0% [9.5, 16.9] | 0.190 [0.123, 0.268] | 5.8% [3.4, 8.5] |
+
+Paired differences in precision at 10%: gpt-oss minus Mistral verifier (Study 4 extras) +0.9 [-1.5, +3.3] points (29.4% of resamples at or below zero). gpt-oss minus local panel, `conf_w` +5.6 [+2.4, +8.9] points (0.1% of resamples at or below zero).
+
+The same with virology excluded: gpt-oss minus Mistral verifier (Study 4 extras) +0.9 [-1.2, +3.0] points (25.2% of resamples at or below zero). gpt-oss minus local panel, `conf_w` +3.4 [+0.6, +6.1] points (1.1% of resamples at or below zero).
+
+10 of 3380 MMLU replies had no valid verdict and score 0.5.
+
+**Serving cost.** 0.43 H100-hours in all, including start-up and one failed start, at $4.29 per hour (Modal list price). Modal billed $2.06 with CPU, memory and network. Throughput on the test runs: 364 items per minute with 64 concurrent requests, about $0.20 per 1,000 items at that rate.
+
+HLE and MMLU are public, so the model may have seen these items. Modal is a cloud host. A truly confidential run needs the same weights on the owner's own GPU.
+
 ## Limitations
 
 - Two benchmarks, both with few errors: MMLU-Redux (short multiple-choice items, a 3.5% [2.9, 4.1] error base rate) and 300 platinum GSM8K items with 33 errors, where intervals are wide.
